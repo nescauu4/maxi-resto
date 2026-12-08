@@ -1,0 +1,49 @@
+### Consultar o menu
+GET /menu
+
+### Consultar as mesas
+GET /mesas
+
+### Reservar a mesa 3 das 20:00 às 21:00
+POST /reservas
+Content-Type: application/json
+
+{
+  "mesa_id": 3,
+  "nome_cliente": "Reserva por telefone",
+  "pessoas": 4,
+  "inicio": "2026-12-12T20:00"
+}
+
+### Abrir um pedido na mesa 1
+POST /pedidos
+Content-Type: application/json
+
+{
+  "mesa_id": 1,
+  "itens": [
+    {"prato_id": 2, "quantidade": 1},
+    {"prato_id": 4, "quantidade": 2, "observacao": "Sem gelo"}
+  ]
+}
+
+### Consultar a fila da cozinha
+GET /pedidos/cozinha
+
+### Marcar o pedido 1 como pronto
+PATCH /pedidos/1/estado
+Content-Type: application/json
+
+{"estado": "pronto"}
+
+### Marcar o pedido 1 como servido
+PATCH /pedidos/1/estado
+Content-Type: application/json
+
+{"estado": "servido"}
+
+### Registar o pagamento do pedido 1 e fechar a conta
+POST /pedidos/1/pagamento
+Content-Type: application/json
+
+{"metodo": "carteira_movel"}
