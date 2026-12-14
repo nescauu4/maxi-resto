@@ -4,7 +4,7 @@
 <div class="row g-4"><section class="col-lg-7"><div class="workspace-card">
 <div class="d-flex justify-content-between gap-3"><h2 class="h5">Produtos confirmados</h2><span class="status-pill">{{ $sale->credit() > 0 ? 'Crédito a devolver' : ($sale->balance() === 0 ? 'Liquidada' : 'Por liquidar') }}</span></div>
 <p class="small text-secondary">Documento interno de ensaio · Não é fatura nem comprovativo fiscal.</p>
-<div class="table-responsive"><table class="table"><thead><tr><th>Produto</th><th>Quantidade</th><th>Total</th></tr></thead><tbody>@foreach($sale->lines as $line)<tr><td>{{ $line->name }}</td><td>{{ $line->quantity }} {{ $line->unit }}</td><td class="text-nowrap">{{ \App\Support\Money::display($line->total_cents) }}</td></tr>@endforeach</tbody></table></div>
+<div class="table-responsive"><table class="table"><thead><tr><th>Produto</th><th>Quantidade</th><th>Total</th></tr></thead><tbody>@foreach($sale->lines as $line)<tr><td>{{ $line->name }}</td><td>{{ \App\Support\Money::quantityDisplay($line->quantity) }} {{ $line->unit }}</td><td class="text-nowrap">{{ \App\Support\Money::display($line->total_cents) }}</td></tr>@endforeach</tbody></table></div>
 <dl class="row"><dt class="col-6">Venda original</dt><dd class="col-6 text-end">{{ \App\Support\Money::display($sale->total_cents) }}</dd>
 @if($sale->discount_cents > 0)<dt class="col-6">Desconto incluído</dt><dd class="col-6 text-end">{{ \App\Support\Money::display($sale->discount_cents) }}</dd>@endif
 <dt class="col-6">Correções comerciais</dt><dd class="col-6 text-end">{{ \App\Support\Money::display($sale->adjusted_cents) }}</dd>

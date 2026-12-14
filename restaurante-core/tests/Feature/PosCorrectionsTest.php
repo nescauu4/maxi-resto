@@ -220,6 +220,16 @@ class PosCorrectionsTest extends FoundationTestCase
         $this->assertDatabaseCount('cash_movements', 1);
     }
 
+    public function test_sale_page_shows_compact_quantities_and_hides_correction_form_when_nothing_remains(): void
+    {
+        $sale = $this->sale();
+        $this->get(route('pos.sales.show', $sale))->assertOk()->assertSee('3 un')->assertDontSee('3.000000')->assertSee('Autorizar correção da venda');
+        $this->adjust($sale, '1')->assertOk();
+        $this->get(route('pos.sales.show', $sale))->assertOk()->assertSee('já corrigido 1')->assertSee('Autorizar correção da venda');
+        $this->adjust($sale->fresh(), '1', ['kind' => 'cancel'])->assertOk();
+        $this->get(route('pos.sales.show', $sale))->assertOk()->assertSee('Todas as quantidades desta venda já foram corrigidas.')->assertDontSee('Autorizar correção da venda');
+    }
+
     public function test_refund_requires_real_received_credit_permission_and_handed_cash(): void
     {
         $sale = $this->sale();

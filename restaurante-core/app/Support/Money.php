@@ -45,6 +45,18 @@ final class Money
         return intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
+    /** Quantity for form inputs without trailing zeros, e.g. "3.000000" → "3", "1.500000" → "1.5". */
+    public static function quantityInput(string $quantity): string
+    {
+        return (string) BigDecimal::of($quantity)->strippedOfTrailingZeros();
+    }
+
+    /** Quantity for display with decimal comma, e.g. "1.500000" → "1,5". */
+    public static function quantityDisplay(string $quantity): string
+    {
+        return str_replace('.', ',', self::quantityInput($quantity));
+    }
+
     /** Allocate exact cents by largest remainder; line ID breaks ties. */
     public static function allocate(int $amount, array $weights): array
     {

@@ -19,6 +19,7 @@ use App\Models\ReceivingAccount;
 use App\Models\Sale;
 use App\Support\Audit;
 use App\Support\PosTerminal;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -120,6 +121,7 @@ final class CounterController extends Controller
         $adjustments = DB::table('sale_adjustments')->where('sale_id', $sale->id)->orderBy('id')->get();
         $adjustmentLines = DB::table('sale_adjustment_lines')->join('sale_lines', 'sale_lines.id', '=', 'sale_adjustment_lines.sale_line_id')->whereIn('adjustment_id', $adjustments->pluck('id'))->get(['sale_adjustment_lines.*', 'sale_lines.name', 'sale_lines.unit'])->groupBy('adjustment_id');
         $returned = DB::table('sale_adjustment_lines')->whereIn('adjustment_id', $adjustments->pluck('id'))->selectRaw('sale_line_id, SUM(quantity) AS quantity, SUM(amount_cents) AS amount_cents')->groupBy('sale_line_id')->get()->keyBy('sale_line_id');
+        $correctableLines = $sale->lines->filter(fn ($line) => BigDecimal::of($line->quantity)->isGreaterThan((string) ($returned->get($line->id)?->quantity ?? '0')))->values();
         $accounts = ReceivingAccount::where('establishment_id', $request->user()->establishment_id)->where('active', true)->orderBy('name')->get();
         $canReceive = CashSession::where('establishment_id', $request->user()->establishment_id)->where('device_id', $this->terminal($request)->id)
             ->where('operator_id', $request->user()->id)->where('state', 'open')->exists();
@@ -127,7 +129,7 @@ final class CounterController extends Controller
             return response()->json(['sale' => $sale, 'balance_cents' => $sale->balance(), 'credit_cents' => $sale->credit()]);
         }
 
-        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned'));
+        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned', 'correctableLines'));
     }
 
     public function pending(Request $request): mixed
