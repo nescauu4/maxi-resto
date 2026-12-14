@@ -8,6 +8,7 @@ use App\Actions\Pos\Corrections;
 use App\Actions\Pos\Orders;
 use App\Actions\Pos\Payments;
 use App\Actions\Pos\Refunds;
+use App\Actions\Pos\TableService;
 use App\Http\Controllers\Controller;
 use App\Models\CashSession;
 use App\Models\Device;
@@ -18,6 +19,7 @@ use App\Models\Product;
 use App\Models\ReceivingAccount;
 use App\Models\Sale;
 use App\Support\Audit;
+use App\Support\Money;
 use App\Support\PosTerminal;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
@@ -128,8 +130,11 @@ final class CounterController extends Controller
         if ($request->expectsJson()) {
             return response()->json(['sale' => $sale, 'balance_cents' => $sale->balance(), 'credit_cents' => $sale->credit()]);
         }
+        // Equal split by people is a calculation over the open balance; each parcel is a normal payment of the same sale.
+        $people = (int) $request->query('pessoas', 0);
+        $split = $people >= 2 && $people <= 50 && $sale->balance() > 0 ? Money::split($sale->balance(), $people) : null;
 
-        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned', 'correctableLines'));
+        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned', 'correctableLines', 'people', 'split'));
     }
 
     public function pending(Request $request): mixed
@@ -143,7 +148,7 @@ final class CounterController extends Controller
         return view('pos.pending', compact('payments', 'refunds'));
     }
 
-    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds): mixed
+    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables): mixed
     {
         $operations = [
             'open' => [$cash, 'open'], 'move' => [$cash, 'move'], 'count' => [$cash, 'count'],
@@ -153,6 +158,9 @@ final class CounterController extends Controller
             'payment' => [$payments, 'record'], 'verify' => [$payments, 'verify'],
             'discount' => [$orders, 'discount'], 'adjust' => [$corrections, 'adjust'], 'reject-payment' => [$corrections, 'rejectPayment'],
             'refund' => [$refunds, 'request'], 'confirm-refund' => [$refunds, 'confirm'], 'void-refund' => [$refunds, 'void'], 'reauthorize-refund' => [$refunds, 'reauthorize'],
+            'table-open' => [$tables, 'open'], 'table-add' => [$tables, 'addTable'], 'table-release' => [$tables, 'releaseTable'],
+            'table-item' => [$tables, 'item'], 'table-cancel-item' => [$tables, 'cancelItem'], 'table-transfer' => [$tables, 'transfer'],
+            'table-merge' => [$tables, 'merge'], 'table-sell' => [$tables, 'sell'], 'table-close' => [$tables, 'close'],
         ];
         abort_unless(isset($operations[$operation]), 404);
         try {
@@ -165,7 +173,7 @@ final class CounterController extends Controller
             return response()->json($result);
         }
         $route = match ($result['type']) {
-            'pos_order' => 'pos.orders.show', 'sale' => 'pos.sales.show', default => 'pos.cash',
+            'pos_order' => 'pos.orders.show', 'sale' => 'pos.sales.show', 'service_account' => 'pos.tables.show', default => 'pos.cash',
         };
         if ($operation === 'close') {
             return redirect()->route('pos.closures.show', $result['id']);

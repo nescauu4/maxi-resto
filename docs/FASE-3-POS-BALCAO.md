@@ -76,16 +76,41 @@ Navegador, com base local de ensaio: venda de 3 × 350,00 paga em dinheiro (entr
 
 Correção de portabilidade: a validação de valores (`App\Support\Money::decimal`) tinha um espaço dentro do quantificador da expressão regular. PCRE2 ≥ 10.43 (PHP para Windows) aceita-o, mas PCRE2 10.42 (Ubuntu 24.04/Debian 12) recusava todos os montantes. Corrigido; relevante para o servidor do restaurante.
 
+## Terceiro incremento — POS-F mesas e divisão de conta (14/12/2026)
+
+Migration aditiva `2026_12_14_133703_create_pos_table_service`: `service_accounts` (atendimento), `service_account_tables` (uma associação ativa por mesa, por coluna gerada única), `service_items` (consumo com preço aceite e quantidades vendida/cancelada/transferida) e `service_item_cancellations`. `sales` e `sale_lines` passam a aceitar origem em atendimento (`service_account_id`, `service_item_id`); vendas de balcão não mudam.
+
+| Área | Implementação |
+| --- | --- |
+| Mesas | Ecrã `/pos/mesas` por salão: livre/ocupada derivada, valor por cobrar; abrir atendimento com uma ou várias mesas e número de pessoas informativo |
+| Juntar/libertar | Juntar mesa livre ao atendimento; libertar mantém pelo menos uma mesa; libertar não apaga consumo, vendas nem pagamentos |
+| Consumo | Adicionar produtos ao atendimento sem caixa aberto; preço e versões fixados no pedido; observação; limite de 200 itens |
+| Cancelar item não vendido | Gerente com `sales.reverse.approve`, motivo, quantidade e estado físico «Ainda não usado» / «Já usado» com destino |
+| Transferir | Quantidades não vendidas para outro atendimento aberto; aprovação com `orders.transfer` e motivo; a cópia conserva preço e aponta para a origem |
+| Juntar atendimentos | Move mesas e itens por resolver; o atendimento de origem fica `merged` e tem de estar liquidado; vendas/pagamentos não são copiados |
+| Dividir por itens | Cobrar quantidades selecionadas cria uma venda; RN-01: soma vendida/cancelada/transferida nunca excede o pedido (CHECK MySQL); arredondamento cumulativo conserva o preço total |
+| Dividir por pessoas | Na venda, saldo ÷ N com cêntimos restantes nas primeiras parcelas (100,00 / 3 → 33,34 + 33,33 + 33,33); cada parcela é um pagamento normal |
+| Encerrar | Exige itens resolvidos, vendas liquidadas, nenhum digital pendente, divergência ou reembolso por concluir; liberta as mesas |
+
+As vendas de mesa reutilizam pagamentos, confirmação digital, correções, reembolsos e fecho de caixa. O atendimento não pertence à sessão de caixa: pode atravessar turnos; a venda pertence à sessão de quem cobra.
+
+**Evidência (14/12/2026): 103 testes / 989 asserções em MySQL** (Linux: 102/103, só falha a verificação de MySQL 8.4 deste ambiente). Novos: 10 testes funcionais (TS-18, TS-19, TS-31, ocupação, juntar/libertar, cancelamento, junção, encerramento com digital/reembolso, páginas) e três de concorrência com processos independentes: dois terminais a abrir a mesma mesa (uma abertura), dois caixas a cobrar os mesmos itens (uma venda) e repetição concorrente de transferência (move uma vez).
+
+Navegador: Mesa 1 + Mesa 2 com 4 pessoas; 3 pratos e 4 sumos; 1 sumo transferido para a Mesa 3; 1 prato cancelado «Ainda não usado»; cobrança de 1 000,00 dividida em 333,34 + 333,33 + 333,33 em dinheiro; encerramento liberta as mesas 1 e 2 e a Mesa 3 mantém 100,00 por cobrar. Sem erros na consola nem respostas 5xx.
+
+Limites deste incremento: sem desconto em atendimento; sem passagem a crédito no encerramento; nada é enviado à cozinha (POS-G); o garçom ainda não tem acesso ao POS (`cash.read`), pelo que a operação de mesa é feita pelo caixa até ao MVL-A; cancelamentos não movimentam stock.
+
 ## Estado do backlog e limites
 
 | Incremento | Estado real |
 | --- | --- |
 | POS-A | Catálogo simples e rascunho implementados; variantes/extras/receitas ficam para catálogo completo |
 | POS-B | Aprovação síncrona, abertura, sangria/suprimento; sem transferência entre caixas |
-| POS-C | Venda integral do rascunho, dinheiro, troco, parciais/mistos; divisão por itens/pessoas segue em POS-F |
+| POS-C | Venda integral do rascunho, dinheiro, troco, parciais/mistos; divisão por itens/pessoas implementada em POS-F para mesas |
 | POS-D | Registo/confirmação manual, referência, pendências/divergências, rejeição e reembolso de divergências |
 | POS-E | Fecho/recontagem, descontos, cancelamentos, devoluções parciais e reembolsos em dinheiro/digitais |
-| POS-F a POS-H | Mesas, divisão/transferências, KDS, takeaway/delivery e impressão ainda ausentes |
+| POS-F | Mesas, juntar/libertar, transferências, junção de atendimentos, divisão por itens e por pessoas, encerramento |
+| POS-G e POS-H | KDS, takeaway/delivery e impressão ainda ausentes |
 
 Não há stock, receitas/produção, entrega física confirmada, crédito, despesas, emissão fiscal, integração de pagamentos, cloud ou MVL. O rascunho de balcão não representa tarefa enviada à cozinha. Observações não modelam extras nem alterações de ingredientes.
 
@@ -93,7 +118,7 @@ Divergências preservam recebimentos externos e podem ser devolvidas com autoriz
 
 Sessões pertencem ao operador. Não há substituição forçada do responsável ausente ou transferência de custódia. Recuperação de identidade/dispositivo usa os procedimentos administrativos existentes; não apagar sessões abertas para resolver bloqueios.
 
-Próximo incremento: POS-F (mesas, juntar/transferir consumos e divisão por produtos ou valor/pessoas). Depois POS-G (KDS) e POS-H, respeitando dependências ERP e ensaios físicos.
+Próximo incremento: POS-G (KDS e preparação por parcelas, com envio de itens de mesa à cozinha). Depois POS-H, respeitando dependências ERP e ensaios físicos.
 
 ## Iniciar ensaio local
 

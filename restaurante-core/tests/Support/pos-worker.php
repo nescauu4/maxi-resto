@@ -3,6 +3,7 @@
 use App\Actions\Pos\CashRegister;
 use App\Actions\Pos\Payments;
 use App\Actions\Pos\Refunds;
+use App\Actions\Pos\TableService;
 use App\Models\User;
 use App\Support\PosTerminal;
 use Illuminate\Contracts\Console\Kernel;
@@ -30,6 +31,9 @@ try {
         'verify' => [app(Payments::class), 'verify'],
         'refund' => [app(Refunds::class), 'request'],
         'confirm-refund' => [app(Refunds::class), 'confirm'],
+        'table-open' => [app(TableService::class), 'open'],
+        'table-sell' => [app(TableService::class), 'sell'],
+        'table-transfer' => [app(TableService::class), 'transfer'],
     };
     $result = $action($actor, $terminal, $input['data']);
     echo json_encode(['status' => 200, 'result' => $result])."\n";

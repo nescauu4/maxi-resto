@@ -57,6 +57,21 @@ final class Money
         return str_replace('.', ',', self::quantityInput($quantity));
     }
 
+    /**
+     * Split cents into equal parcels; leftover cents go to the first parcels in stable order.
+     * Example: 10000 / 3 → [3334, 3333, 3333].
+     *
+     * @return list<int>
+     */
+    public static function split(int $cents, int $parts): array
+    {
+        abort_if($cents < 0 || $parts < 1, 422, 'Divisão inválida.');
+        $base = intdiv($cents, $parts);
+        $rest = $cents % $parts;
+
+        return array_map(fn (int $index) => $base + ($index < $rest ? 1 : 0), range(0, $parts - 1));
+    }
+
     /** Allocate exact cents by largest remainder; line ID breaks ties. */
     public static function allocate(int $amount, array $weights): array
     {

@@ -45,6 +45,11 @@ class Sale extends Model
         return max(0, $this->netPaid() - $this->netTotal());
     }
 
+    public function serviceAccount()
+    {
+        return $this->belongsTo(ServiceAccount::class);
+    }
+
     public function refunds()
     {
         return $this->hasMany(PaymentRefund::class);

@@ -6,14 +6,19 @@ use App\Actions\Pos\CashRegister;
 use App\Actions\Pos\Corrections;
 use App\Actions\Pos\Orders;
 use App\Actions\Pos\Payments;
+use App\Actions\Pos\TableService;
 use App\Models\Category;
 use App\Models\Device;
 use App\Models\Establishment;
+use App\Models\Hall;
 use App\Models\PaymentAttempt;
 use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Models\ReceivingAccount;
+use App\Models\RestaurantTable;
 use App\Models\Sale;
+use App\Models\ServiceAccount;
+use App\Models\ServiceItem;
 use App\Models\User;
 use App\Support\PosTerminal;
 use Database\Seeders\AccessSeeder;
@@ -240,5 +245,70 @@ class PosConcurrencyTest extends TestCase
         $this->assertEquals($results[0]['result'], $results[1]['result']);
         $this->assertDatabaseCount('payment_refunds', 1);
         $this->assertSame(1, DB::table('cash_movements')->where('kind', 'refund')->count());
+    }
+
+    /** Two open service accounts; the first has three units of one product. */
+    private function tableAccounts(): array
+    {
+        app(CashRegister::class)->open($this->first, $this->terminal($this->one), $this->opening($this->first));
+        app(CashRegister::class)->open($this->second, $this->terminal($this->two), $this->opening($this->second));
+        $hall = Hall::create(['establishment_id' => $this->establishment->id, 'code' => 'S01', 'name' => 'Sala']);
+        $tables = collect(['M01', 'M02'])->map(fn ($code) => RestaurantTable::create(['establishment_id' => $this->establishment->id, 'hall_id' => $hall->id, 'code' => $code, 'name' => $code]));
+        $category = Category::create(['establishment_id' => $this->establishment->id, 'code' => 'CAT', 'name' => 'Ensaio']);
+        $product = Product::create(['establishment_id' => $this->establishment->id, 'category_id' => $category->id, 'code' => 'P01',
+            'name' => 'Produto de ensaio', 'base_unit' => 'un', 'active' => true, 'pos_enabled' => true, 'version' => 1]);
+        ProductPrice::create(['establishment_id' => $this->establishment->id, 'product_id' => $product->id, 'version' => 1, 'unit_price' => '100', 'valid_from' => now()->subMinute()]);
+        $service = app(TableService::class);
+        $accounts = $tables->map(fn ($table) => $service->open($this->first, $this->terminal($this->one), ['command_key' => (string) Str::uuid(), 'tables' => [$table->id]])['id']);
+        $service->item($this->first, $this->terminal($this->one), ['command_key' => (string) Str::uuid(), 'account_id' => $accounts[0], 'version' => 1, 'product_id' => $product->id, 'quantity' => '3']);
+
+        return [ServiceAccount::findOrFail($accounts[0]), ServiceAccount::findOrFail($accounts[1])];
+    }
+
+    public function test_two_terminals_cannot_open_the_same_table_twice(): void
+    {
+        $hall = Hall::create(['establishment_id' => $this->establishment->id, 'code' => 'S01', 'name' => 'Sala']);
+        $table = RestaurantTable::create(['establishment_id' => $this->establishment->id, 'hall_id' => $hall->id, 'code' => 'M01', 'name' => 'Mesa 1']);
+        $results = $this->race([
+            $this->worker($this->first, $this->one, 'table-open', ['command_key' => (string) Str::uuid(), 'tables' => [$table->id]]),
+            $this->worker($this->second, $this->two, 'table-open', ['command_key' => (string) Str::uuid(), 'tables' => [$table->id]]),
+        ]);
+        $codes = array_column($results, 'status');
+        sort($codes);
+        $this->assertSame([200, 409], $codes);
+        $this->assertDatabaseCount('service_accounts', 1);
+        $this->assertSame(1, DB::table('service_account_tables')->whereNull('released_at')->count());
+    }
+
+    public function test_two_cashiers_cannot_sell_the_same_table_items_twice(): void
+    {
+        [$account] = $this->tableAccounts();
+        $item = ServiceItem::firstOrFail();
+        $data = ['account_id' => $account->id, 'version' => $account->version, 'quantities' => [$item->id => '3']];
+        $results = $this->race([
+            $this->worker($this->first, $this->one, 'table-sell', $data + ['command_key' => (string) Str::uuid()]),
+            $this->worker($this->second, $this->two, 'table-sell', $data + ['command_key' => (string) Str::uuid()]),
+        ]);
+        $codes = array_column($results, 'status');
+        sort($codes);
+        $this->assertSame([200, 409], $codes);
+        $this->assertSame(1, Sale::count());
+        $this->assertSame('3.000000', $item->fresh()->sold_quantity);
+        $this->assertSame(30000, Sale::firstOrFail()->total_cents);
+    }
+
+    public function test_concurrent_retry_of_transfer_moves_quantity_once(): void
+    {
+        [$source, $target] = $this->tableAccounts();
+        $item = ServiceItem::firstOrFail();
+        $data = ['command_key' => (string) Str::uuid(), 'account_id' => $source->id, 'version' => $source->version, 'target_account_id' => $target->id,
+            'quantities' => [$item->id => '2'], 'manager_username' => $this->first->username, 'manager_password' => $this->password, 'reason' => 'Transferência sintética concorrente'];
+        $input = $this->worker($this->first, $this->one, 'table-transfer', $data);
+        $results = $this->race([$input, $input]);
+        $this->assertSame([200, 200], array_column($results, 'status'));
+        $this->assertEquals($results[0]['result'], $results[1]['result']);
+        $this->assertSame('2.000000', $item->fresh()->transferred_quantity);
+        $this->assertSame(1, ServiceItem::where('service_account_id', $target->id)->count());
+        $this->assertSame(30000, ServiceItem::all()->sum(fn ($line) => $line->remainingCents()));
     }
 }

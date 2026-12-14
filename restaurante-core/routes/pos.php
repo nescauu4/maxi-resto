@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Pos\CatalogController;
 use App\Http\Controllers\Pos\CounterController;
+use App\Http\Controllers\Pos\TableController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('pos')->name('pos.')->group(function () {
@@ -19,6 +20,8 @@ Route::prefix('pos')->name('pos.')->group(function () {
         Route::get('/pedidos/{id}', [CounterController::class, 'order'])->whereNumber('id')->name('orders.show');
         Route::get('/vendas/{id}', [CounterController::class, 'sale'])->whereNumber('id')->name('sales.show');
         Route::get('/pendentes', [CounterController::class, 'pending'])->name('pending');
+        Route::get('/mesas', [TableController::class, 'index'])->name('tables');
+        Route::get('/mesas/atendimentos/{id}', [TableController::class, 'show'])->whereNumber('id')->name('tables.show');
         Route::post('/operacoes/{operation}', [CounterController::class, 'command'])->middleware('throttle:90,1')->name('command');
     });
 });

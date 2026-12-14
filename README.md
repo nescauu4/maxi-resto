@@ -4,7 +4,7 @@ Quatro interfaces — POS, ERP, ADM e MVL — sobre um único núcleo Laravel e 
 
 ## Estado real — 14/12/2026
 
-**Fase 3 em curso — POS de balcão com correções e reembolsos implementado e verificado.** Catálogo, pedidos, vendas internas, caixa, pagamentos manuais, troco, fecho, descontos, cancelamentos, devoluções e reembolsos sobre o núcleo partilhado em `restaurante-core/`. Suíte: **89 testes / 802 asserções em MySQL**, incluindo concorrência real. Fundação Técnica e ADM básico continuam disponíveis.
+**Fase 3 em curso — POS de balcão e mesas implementado e verificado.** Catálogo, pedidos, vendas internas, caixa, pagamentos manuais, troco, fecho, descontos, cancelamentos, devoluções, reembolsos e atendimento de mesas (juntar/libertar, transferências, divisão por itens e por pessoas) sobre o núcleo partilhado em `restaurante-core/`. Suíte: **103 testes / 989 asserções em MySQL**, incluindo concorrência real. Cozinha (KDS), takeaway e delivery ainda não existem. Fundação Técnica e ADM básico continuam disponíveis.
 
 A conta do primeiro administrador ainda deve ser criada pelo responsável, com palavra-passe escolhida no terminal. Não existem funcionários nem credenciais padrão na base de desenvolvimento.
 

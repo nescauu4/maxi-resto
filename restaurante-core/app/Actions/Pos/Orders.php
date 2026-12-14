@@ -52,13 +52,7 @@ final class Orders
             $before = $line->exists ? $line->only(['product_id', 'quantity', 'unit_price', 'total_cents', 'note']) : [];
             abort_if($line->exists && $line->product_id !== $product->id, 409);
             abort_if(! $line->exists && $order->lines()->count() >= 100, 422, 'Limite de 100 linhas por pedido neste ensaio.');
-            $quantity = Money::decimal($data['quantity'] ?? null, 'quantity', 6, 6);
-            if (BigDecimal::of($quantity)->isZero()) {
-                throw ValidationException::withMessages(['quantity' => 'Indique uma quantidade positiva. Produtos por unidade exigem quantidade inteira.']);
-            }
-            if ($product->base_unit === 'un' && trim(explode('.', $quantity)[1], '0') !== '') {
-                throw ValidationException::withMessages(['quantity' => 'Produtos por unidade exigem quantidade inteira.']);
-            }
+            $quantity = self::quantity($product->base_unit, $data['quantity'] ?? null);
             $line->fill($this->snapshot($product, $quantity) + ['establishment_id' => $actor->establishment_id,
                 'pos_order_id' => $order->id, 'product_id' => $product->id, 'note' => $data['note'] ?? null]);
             $line->save();
@@ -169,7 +163,21 @@ final class Orders
         return $invalidated;
     }
 
-    private function product(User $actor, int $id): Product
+    /** Validated positive quantity with six decimals; products sold by unit require whole quantities. */
+    public static function quantity(string $unit, mixed $value, string $field = 'quantity'): string
+    {
+        $quantity = Money::decimal($value, $field, 6, 6);
+        if (BigDecimal::of($quantity)->isZero()) {
+            throw ValidationException::withMessages([$field => 'Indique uma quantidade positiva. Produtos por unidade exigem quantidade inteira.']);
+        }
+        if ($unit === 'un' && trim(explode('.', $quantity)[1], '0') !== '') {
+            throw ValidationException::withMessages([$field => 'Produtos por unidade exigem quantidade inteira.']);
+        }
+
+        return $quantity;
+    }
+
+    public function product(User $actor, int $id): Product
     {
         $product = Product::where('establishment_id', $actor->establishment_id)->findOrFail($id);
         abort_unless($product->active && $product->pos_enabled && $product->category->active, 409, 'Produto indisponível para o POS.');
@@ -177,7 +185,8 @@ final class Orders
         return $product;
     }
 
-    private function snapshot(Product $product, string $quantity): array
+    /** Catalogue snapshot (name, unit, current price and versions) for a quantity of a product. */
+    public function snapshot(Product $product, string $quantity): array
     {
         $price = Catalog::currentPrice($product);
         abort_unless($price, 409, 'O produto ainda não tem preço em vigor.');
