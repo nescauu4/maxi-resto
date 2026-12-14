@@ -16,6 +16,7 @@ Route::middleware(['auth', 'active.session'])->group(function () {
     Route::get('/', fn () => view('home'))->name('home');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     require __DIR__.'/pos.php';
+    require __DIR__.'/erp.php';
     Route::get('/palavra-passe', [AuthController::class, 'editPassword'])->name('password.edit');
     Route::put('/palavra-passe', [AuthController::class, 'updatePassword'])->name('password.update');
     Route::prefix('adm')->name('adm.')->group(function () {

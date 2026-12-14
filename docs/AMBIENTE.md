@@ -120,3 +120,7 @@ Nona migration aditiva (`2026_12_14_140607_create_pos_kitchen_tickets`); aplicar
 ## Atualização POS-H (takeaway, impressão, transferências) — 14/12/2026
 
 Décima a décima segunda migrations aditivas (`2026_12_14_150636_add_pos_takeaway_delivery`, `2026_12_14_151457_create_pos_print_jobs`, `2026_12_14_152012_add_pos_cash_transfers`); aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **118 testes/1 289 asserções MySQL**. Para ensaiar entregas, criar pelo menos uma zona em ADM → «Zonas de entrega» (código, nome e taxa). Takeaway e entregas em `/pos/takeaway`. A impressão usa o diálogo do navegador do terminal (papel de 80 mm recomendado).
+
+## Atualização ERP-B (stock) — 14/12/2026
+
+Décima terceira migration aditiva (`2026_12_14_152916_create_erp_stock_tables`); aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **125 testes/1 422 asserções MySQL**. Para ensaiar: no ADM criar «Locais de stock» (ex.: ARM armazém, COZ cozinha, BAR bar); criar um utilizador com o perfil Stock; no catálogo marcar «Controla stock» (e lote/validade quando aplicável) nos ingredientes e bebidas; em `/erp/fornecedores` criar um fornecedor; registar o inventário de abertura em «Entrada sem compra» ou fazer uma compra.

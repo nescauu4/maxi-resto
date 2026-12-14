@@ -37,6 +37,7 @@ Em 12/12/2026, a fase 3 autorizada em DEC-009 tem o [primeiro incremento POS de 
 | [Entrega da fase 1](FASE-1-IMPLEMENTADA.md) | O que foi implementado e testado na fundação? |
 | [Entrega da fase 2](FASE-2-IMPLEMENTADA.md) | O que está disponível no ADM básico e quais os seus limites? |
 | [Fase 3 — POS de balcão](FASE-3-POS-BALCAO.md) | Que percurso POS já funciona e o que ainda falta? |
+| [Fase 4 — ERP-B stock](FASE-4-ERP-STOCK.md) | Que compras, lotes, movimentos e contagens já funcionam e o que falta? |
 
 ## Estados utilizados
 

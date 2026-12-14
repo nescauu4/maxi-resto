@@ -6,7 +6,10 @@ use App\Models\DeliveryZone;
 use App\Models\Device;
 use App\Models\Establishment;
 use App\Models\Hall;
+use App\Models\PurchaseOrder;
 use App\Models\RestaurantTable;
+use App\Models\StockBalance;
+use App\Models\StockLocation;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\Money;
@@ -19,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 
 final class ManageInstallation
 {
-    public const TYPES = ['halls' => Hall::class, 'tables' => RestaurantTable::class, 'devices' => Device::class, 'zones' => DeliveryZone::class];
+    public const TYPES = ['halls' => Hall::class, 'tables' => RestaurantTable::class, 'devices' => Device::class, 'zones' => DeliveryZone::class, 'locations' => StockLocation::class];
 
     public function permission(string $kind): string
     {
@@ -64,6 +67,9 @@ final class ManageInstallation
             if ($kind === 'zones') {
                 $rules['fee'] = ['required'];
             }
+            if ($kind === 'locations') {
+                $rules['kind'] = ['required', Rule::in(array_keys(StockLocation::KINDS))];
+            }
             $valid = Validator::make($data, $rules)->validate();
             if ($kind === 'zones') {
                 $valid['fee_cents'] = Money::cents($valid['fee'], 'fee');
@@ -74,6 +80,10 @@ final class ManageInstallation
             }
             if ($kind === 'tables' && $valid['active'] && ! Hall::whereKey($valid['hall_id'])->where('active', true)->exists()) {
                 throw ValidationException::withMessages(['hall_id' => 'Uma mesa ativa precisa de um salão ativo.']);
+            }
+            if ($kind === 'locations' && $id && ! $valid['active'] && (StockBalance::where('location_id', $model->id)->where('quantity', '<>', 0)->exists()
+                || PurchaseOrder::where('location_id', $model->id)->whereIn('state', ['draft', 'submitted', 'approved'])->exists())) {
+                throw ValidationException::withMessages(['active' => 'Transfira o stock e conclua as compras deste local antes de o desativar.']);
             }
             if ($kind === 'devices') {
                 if ($valid['active'] && ! $model->credential_hash) {

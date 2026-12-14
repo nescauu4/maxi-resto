@@ -10,6 +10,11 @@ class Product extends Model
 
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return ['active' => 'boolean', 'pos_enabled' => 'boolean', 'stock_tracked' => 'boolean', 'lot_tracked' => 'boolean', 'expiry_required' => 'boolean', 'version' => 'integer'];
+    }
+
     public function category()
     {
         return $this->belongsTo(Category::class);

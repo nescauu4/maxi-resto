@@ -1,0 +1,1 @@
+<div class="col-md-6"><label class="form-label" for="{{ $prefix }}-current-password">A sua palavra-passe</label><input class="form-control" type="password" id="{{ $prefix }}-current-password" name="current_password" autocomplete="current-password" required></div>

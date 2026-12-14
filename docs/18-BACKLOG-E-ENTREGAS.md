@@ -58,7 +58,7 @@ Uma primeira venda interna de ensaio não equivale a autorização de faturaçã
 | ID | Trabalho | Dependência | Evidência de conclusão |
 | --- | --- | --- | --- |
 | ERP-A | Catálogo completo, parceiros, unidades e preços | FT-E/POS catálogo; PR-07 | Unidades/extras/tipos sem conflito de stock |
-| ERP-B | Compras, receções, locais, lotes, contagens e movimentos | ERP-A; PR-07 a PR-09 | TS-33, TS-34, TS-38 a TS-42 |
+| ERP-B | Compras, receções, locais, lotes, contagens e movimentos | ERP-A; PR-07 a PR-09 | TS-33, TS-34, TS-38 a TS-42 — implementado em 14/12/2026 com pré-requisitos mínimos do ERP-A ([relatório](FASE-4-ERP-STOCK.md)) |
 | ERP-C | Receitas versionadas, preparação e produção | ERP-B/POS-G; PR-06 | TS-35 a TS-37, TS-43/TS-44; sem consumo duplicado |
 | ERP-D | B2B, cotações, sinais, crédito e entregas | ERP-C/POS pagamentos; PR-10 | TS-45 a TS-47 |
 | ERP-E | Despesas, obrigações, alocações e reconciliação | ERP-D; PR-11 | TS-48/TS-49; origem única |

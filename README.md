@@ -4,7 +4,7 @@ Quatro interfaces — POS, ERP, ADM e MVL — sobre um único núcleo Laravel e 
 
 ## Estado real — 14/12/2026
 
-**Fase 3 — POS completo (POS-A a POS-H) implementado e verificado.** Catálogo, pedidos, vendas internas, caixa, pagamentos manuais, troco, fecho, descontos, cancelamentos, devoluções, reembolsos e atendimento de mesas (juntar/libertar, transferências, divisão por itens e por pessoas) ecrã de cozinha (envio, preparação, pronto e entrega), takeaway e entregas por zonas, comprovativos impressos (original/reimpressão), desconto em atendimento e transferência entre caixas sobre o núcleo partilhado em `restaurante-core/`. Suíte: **118 testes / 1 289 asserções em MySQL**, incluindo concorrência real. O consumo de ingredientes ainda não existe (ERP). Fundação Técnica e ADM básico continuam disponíveis.
+**Fase 3 — POS completo (POS-A a POS-H) implementado e verificado.** Catálogo, pedidos, vendas internas, caixa, pagamentos manuais, troco, fecho, descontos, cancelamentos, devoluções, reembolsos e atendimento de mesas (juntar/libertar, transferências, divisão por itens e por pessoas) ecrã de cozinha (envio, preparação, pronto e entrega), takeaway e entregas por zonas, comprovativos impressos (original/reimpressão), desconto em atendimento e transferência entre caixas sobre o núcleo partilhado em `restaurante-core/`. **ERP-B — stock** disponível em `/erp`: compras com aprovação e receção integral, lotes com custo de compra, transferências, desperdícios/ajustes aprovados, contagens e faltas. Suíte: **125 testes / 1 422 asserções em MySQL**, incluindo concorrência real. O consumo de ingredientes na cozinha ainda não existe (ERP-C). Fundação Técnica e ADM básico continuam disponíveis.
 
 A conta do primeiro administrador ainda deve ser criada pelo responsável, com palavra-passe escolhida no terminal. Não existem funcionários nem credenciais padrão na base de desenvolvimento.
 
@@ -34,6 +34,7 @@ O instalador usa `.tools/`, sem alterar o PATH permanente. Não substitui bases 
 
 - [Índice e regras aprovadas](docs/00-INDICE.md)
 - [Fase 3 — POS de balcão e próximos incrementos](docs/FASE-3-POS-BALCAO.md)
+- [Fase 4 — ERP-B stock, compras e contagens](docs/FASE-4-ERP-STOCK.md)
 - [Entrega da fase 2 — ADM básico](docs/FASE-2-IMPLEMENTADA.md)
 - [Entrega da fase 1 e limites](docs/FASE-1-IMPLEMENTADA.md)
 - [Ambiente, arranque e recuperação](docs/AMBIENTE.md)

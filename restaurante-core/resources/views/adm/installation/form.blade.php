@@ -1,5 +1,5 @@
 @extends('adm.layout')
-@php($singular=['halls'=>'salão','tables'=>'mesa','devices'=>'dispositivo','zones'=>'zona de entrega'])
+@php($singular=['halls'=>'salão','tables'=>'mesa','devices'=>'dispositivo','zones'=>'zona de entrega','locations'=>'local de stock'])
 @section('heading',($record?'Editar ':'Criar ').$singular[$kind])
 @section('description','Identificação única dentro do estabelecimento.')
 @section('actions')<a class="btn btn-outline-secondary" href="{{ route('adm.installation.index',$kind) }}">Voltar à lista</a>@endsection
@@ -7,7 +7,7 @@
 <form method="post" action="{{ $record?route('adm.installation.update',['kind'=>$kind,'id'=>$record->id]):route('adm.installation.store',$kind) }}" class="workspace-card">
     @csrf @if($record)@method('PUT')<input type="hidden" name="version" value="{{ old('version',$record->version) }}">@endif
     <div class="row g-3">
-        <div class="col-md-4"><label for="code" class="form-label">Código</label><input id="code" class="form-control" name="code" value="{{ old('code',$record?->code) }}" pattern="[a-zA-Z0-9_-]{1,40}" maxlength="40" required><div class="form-text">Ex.: {{ ['halls'=>'S01','tables'=>'M01','devices'=>'POS01','zones'=>'Z01'][$kind] }}</div></div>
+        <div class="col-md-4"><label for="code" class="form-label">Código</label><input id="code" class="form-control" name="code" value="{{ old('code',$record?->code) }}" pattern="[a-zA-Z0-9_-]{1,40}" maxlength="40" required><div class="form-text">Ex.: {{ ['halls'=>'S01','tables'=>'M01','devices'=>'POS01','zones'=>'Z01','locations'=>'ARM01'][$kind] }}</div></div>
         <div class="col-md-8"><label for="name" class="form-label">Nome</label><input id="name" class="form-control" name="name" value="{{ old('name',$record?->name) }}" maxlength="120" required></div>
         @if($kind==='tables')
         <div class="col-md-6"><label for="hall_id" class="form-label">Salão</label><select id="hall_id" class="form-select" name="hall_id" required><option value="">Escolher salão</option>@foreach($halls as $hall)<option value="{{ $hall->id }}" @selected(old('hall_id',$record?->hall_id)==$hall->id)>{{ $hall->name }}{{ $hall->active?'':' (inativo)' }}</option>@endforeach</select></div>
@@ -15,6 +15,9 @@
         @endif
         @if($kind==='zones')
         <div class="col-md-6"><label for="fee" class="form-label">Taxa de entrega (MZN)</label><input id="fee" class="form-control" name="fee" inputmode="decimal" value="{{ old('fee',$record?\App\Support\Money::input($record->fee_cents):'') }}" required><div class="form-text">Mostrada ao cliente e copiada para cada pedido. Mudar a taxa não altera pedidos já registados.</div></div>
+        @endif
+        @if($kind==='locations')
+        <div class="col-md-6"><label for="kind" class="form-label">Tipo de local</label><select id="kind" class="form-select" name="kind">@foreach(\App\Models\StockLocation::KINDS as $code=>$name)<option value="{{ $code }}" @selected(old('kind',$record?->kind)===$code)>{{ $name }}</option>@endforeach</select><div class="form-text">Armazém, cozinha, bar e câmaras têm stock separado.</div></div>
         @endif
         @if($kind==='devices')
         <div class="col-md-6"><label for="kind" class="form-label">Tipo de dispositivo</label><select id="kind" class="form-select" name="kind">@foreach(['POS'=>'POS / caixa','KDS'=>'KDS / cozinha','TV'=>'TV','PRINT'=>'Impressora'] as $code=>$name)<option value="{{ $code }}" @selected(old('kind',$record?->kind)===$code)>{{ $name }}</option>@endforeach</select></div>

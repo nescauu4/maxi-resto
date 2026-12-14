@@ -91,6 +91,8 @@ Atualização 14/12/2026 (POS-F): `service_account` e `account_table` existem co
 | production_output | batch, good_quantity, loss_quantity, output_lot?, output_movement?, cost_status | Entrada de produto bom uma vez |
 | cost_adjustment | affected_source, previous_cost, new_cost, delta, period, approver | Preserva custo anterior/razão; sem reescrita oculta |
 
+Atualização 14/12/2026 (ERP-B): implementados `stock_locations`, `suppliers`, `purchase_orders`/`purchase_lines` (linhas por revisão), `goods_receipts`/`goods_receipt_lines` (confirmada ou divergente; uma confirmada por compra), `stock_lots` (um registo por origem de custo, com `unit_cost`; reúne `stock_lot` e `stock_cost_origin`), `stock_balances` (saldo por produto/local/lote; saldo sem lote = exceção de falta, nunca positivo), `stock_movements`, `stock_transfers`, `shortage_cases`, `stock_counts`/`stock_count_lines`. Produtos ganham `stock_tracked`, `lot_tracked`, `expiry_required`. Ajustes e desperdícios são movimentos com aprovação em `pos_approvals`. Ainda não existem reservas, receitas/produção, devoluções nem obrigações a fornecedor.
+
 ## Compras, B2B e finanças
 
 | Entidade | Campos essenciais | Restrições/relações |

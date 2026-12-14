@@ -57,6 +57,15 @@ final class Money
         return str_replace('.', ',', self::quantityInput($quantity));
     }
 
+    /** Unit cost or price with at least two decimals and decimal comma, e.g. "1.500000" → "1,50", "0.125000" → "0,125". */
+    public static function unitDisplay(string $value): string
+    {
+        $plain = (string) BigDecimal::of($value)->strippedOfTrailingZeros();
+        $scale = max(2, strlen(explode('.', $plain.'.')[1]));
+
+        return str_replace('.', ',', (string) BigDecimal::of($value)->toScale($scale));
+    }
+
     /**
      * Split cents into equal parcels; leftover cents go to the first parcels in stable order.
      * Example: 10000 / 3 → [3334, 3333, 3333].

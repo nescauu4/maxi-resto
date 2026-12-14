@@ -6,12 +6,15 @@ use App\Models\Category;
 use App\Models\PosOrderLine;
 use App\Models\Product;
 use App\Models\ProductPrice;
+use App\Models\PurchaseLine;
 use App\Models\ReceivingAccount;
+use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\Money;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class Catalog
 {
@@ -35,7 +38,7 @@ final class Catalog
     {
         return $this->commands->run($actor, null, 'catalog.manage', 'pos.product.saved', $data, function () use ($actor, $data) {
             $record = isset($data['id']) ? Product::where('establishment_id', $actor->establishment_id)->findOrFail($data['id']) : new Product;
-            $before = $record->exists ? $record->only(['code', 'name', 'category_id', 'base_unit', 'active', 'pos_enabled', 'version']) : [];
+            $before = $record->exists ? $record->only(['code', 'name', 'category_id', 'base_unit', 'active', 'pos_enabled', 'stock_tracked', 'lot_tracked', 'expiry_required', 'version']) : [];
             if ($record->exists) {
                 ExecuteCommand::version($record, $data);
             }
@@ -46,18 +49,28 @@ final class Catalog
                 'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('establishment_id', $actor->establishment_id)->where('active', true)],
                 'base_unit' => ['required', Rule::in(['un', 'kg', 'L'])],
                 'active' => ['required', 'boolean'], 'pos_enabled' => ['required', 'boolean'],
+                'stock_tracked' => ['sometimes', 'boolean'], 'lot_tracked' => ['sometimes', 'boolean'], 'expiry_required' => ['sometimes', 'boolean'],
                 'reason' => ['required', 'string', 'min:5', 'max:500'],
             ])->validate();
             // Historical quantities retain their unit. Reclassifying a used product needs a new code.
             abort_if($record->exists && $record->base_unit !== $valid['base_unit']
                 && PosOrderLine::where('product_id', $record->id)->exists(), 409, 'Este produto já foi usado. Crie um novo código para outra unidade.');
+            $valid += ['stock_tracked' => $record->stock_tracked ?? false, 'lot_tracked' => $record->lot_tracked ?? false, 'expiry_required' => $record->expiry_required ?? false];
+            if ($valid['lot_tracked'] && ! $valid['stock_tracked'] || $valid['expiry_required'] && ! $valid['lot_tracked']) {
+                throw ValidationException::withMessages(['lot_tracked' => 'Lote exige controlo de stock e validade exige lote.']);
+            }
+            // Stock history keeps its unit and lot rules: once a product has movements those settings are fixed.
+            $stockChanged = $record->exists && ($record->base_unit !== $valid['base_unit'] || (bool) $record->stock_tracked !== (bool) $valid['stock_tracked']
+                || (bool) $record->lot_tracked !== (bool) $valid['lot_tracked'] || (bool) $record->expiry_required !== (bool) $valid['expiry_required']);
+            abort_if($stockChanged && (StockMovement::where('product_id', $record->id)->exists() || PurchaseLine::where('product_id', $record->id)->exists()), 409,
+                'Este produto já tem compras ou movimentos de stock. A unidade e as regras de stock e lote não podem mudar.');
             unset($valid['reason']);
             $record->fill($valid);
             $record->establishment_id = $actor->establishment_id;
             $record->version = $record->exists ? $record->version + 1 : 1;
             $record->save();
 
-            return ['type' => 'product', 'id' => $record->id, 'before' => $before, 'name' => $record->name, 'code' => $record->code, 'category_id' => $record->category_id, 'base_unit' => $record->base_unit, 'active' => (bool) $record->active, 'pos_enabled' => (bool) $record->pos_enabled, 'version' => $record->version, 'reason' => $data['reason']];
+            return ['type' => 'product', 'id' => $record->id, 'before' => $before, 'name' => $record->name, 'code' => $record->code, 'category_id' => $record->category_id, 'base_unit' => $record->base_unit, 'active' => (bool) $record->active, 'pos_enabled' => (bool) $record->pos_enabled, 'stock_tracked' => $record->stock_tracked, 'lot_tracked' => $record->lot_tracked, 'expiry_required' => $record->expiry_required, 'version' => $record->version, 'reason' => $data['reason']];
         });
     }
 
