@@ -1,0 +1,48 @@
+<?php
+
+use App\Http\Controllers\Adm\AuditController;
+use App\Http\Controllers\Adm\DashboardController;
+use App\Http\Controllers\Adm\IdentityController;
+use App\Http\Controllers\Adm\InstallationController;
+use App\Http\Controllers\AuthController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'create'])->name('login');
+    Route::post('/login', [AuthController::class, 'store'])->name('login.store');
+});
+Route::get('/device/{kind}/identity', [InstallationController::class, 'deviceIdentity'])->middleware('throttle:30,1')->where('kind', 'POS|KDS|TV|PRINT');
+Route::middleware(['auth', 'active.session'])->group(function () {
+    Route::get('/', fn () => view('home'))->name('home');
+    Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+    require __DIR__.'/pos.php';
+    Route::get('/palavra-passe', [AuthController::class, 'editPassword'])->name('password.edit');
+    Route::put('/palavra-passe', [AuthController::class, 'updatePassword'])->name('password.update');
+    Route::prefix('adm')->name('adm.')->group(function () {
+        Route::get('/', DashboardController::class)->middleware('can:adm.access')->name('index');
+        Route::middleware('can:identity.users.manage')->group(function () {
+            Route::get('/users', [IdentityController::class, 'index'])->name('users.index');
+            Route::get('/users/create', [IdentityController::class, 'create'])->name('users.create');
+            Route::post('/users', [IdentityController::class, 'store'])->name('users.store');
+            Route::get('/users/{user}', [IdentityController::class, 'show'])->name('users.show');
+            Route::put('/users/{user}', [IdentityController::class, 'update'])->name('users.update');
+            Route::put('/users/{user}/active', [IdentityController::class, 'active'])->name('users.active');
+            Route::post('/users/{user}/recovery', [IdentityController::class, 'recover'])->name('users.recover');
+        });
+        Route::put('/users/{user}/permissions', [IdentityController::class, 'permissions'])->middleware('can:identity.permissions.manage')->name('users.permissions');
+        Route::get('/installation/{kind}', [InstallationController::class, 'index'])->name('installation.index');
+        Route::get('/installation/{kind}/create', [InstallationController::class, 'form'])->name('installation.create');
+        Route::get('/installation/{kind}/{id}/edit', [InstallationController::class, 'form'])->whereNumber('id')->name('installation.edit');
+        Route::post('/installation/{kind}', [InstallationController::class, 'save'])->name('installation.store');
+        Route::put('/installation/{kind}/{id}', [InstallationController::class, 'save'])->whereNumber('id')->name('installation.update');
+        Route::post('/devices/{id}/credential/{operation}', [InstallationController::class, 'credential'])->middleware('can:devices.manage')->whereNumber('id')->where('operation', 'issue|revoke')->name('devices.credential');
+        Route::get('/settings', [InstallationController::class, 'settings'])->middleware('can:settings.manage')->name('settings');
+        Route::put('/settings', [InstallationController::class, 'updateSettings'])->middleware('can:settings.manage')->name('settings.update');
+        Route::get('/diagnosis', [DashboardController::class, 'diagnosis'])->middleware('can:settings.manage')->name('diagnosis');
+        Route::middleware('can:audit.read')->group(function () {
+            Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
+            Route::post('/audit/export', [AuditController::class, 'export'])->middleware('can:audit.export')->name('audit.export');
+            Route::get('/audit/{id}', [AuditController::class, 'show'])->whereNumber('id')->name('audit.show');
+        });
+    });
+});

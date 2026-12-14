@@ -1,0 +1,16 @@
+@extends('adm.layout')
+@php($titles=['halls'=>'Salões','tables'=>'Mesas','devices'=>'Dispositivos'])
+@section('heading',$titles[$kind])
+@section('description', $kind==='devices'?'POS, KDS, TVs e impressoras identificados individualmente.':'Organize os espaços do restaurante sem apagar o histórico.')
+@section('actions')<a class="btn btn-dark" href="{{ route('adm.installation.create',$kind) }}">Criar registo</a>@endsection
+@section('adm-content')
+<form method="get" class="filter-bar row g-2 mb-4"><div class="col-md-7"><label class="form-label small" for="q">Código ou nome</label><input name="q" id="q" class="form-control" value="{{ request('q') }}" maxlength="120"></div><div class="col-md-3"><label for="active" class="form-label small">Estado</label><select id="active" name="active" class="form-select"><option value="">Todos</option><option value="1" @selected(request('active')==='1')>Ativos</option><option value="0" @selected(request('active')==='0')>Inativos</option></select></div><div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-dark">Filtrar</button></div></form>
+<div class="table-responsive list-panel"><table class="table align-middle mb-0"><thead><tr><th>Código</th><th>Nome</th>@if($kind==='tables')<th>Salão / lugares</th>@endif @if($kind==='devices')<th>Tipo</th><th>Credencial</th>@endif<th>Estado</th><th><span class="visually-hidden">Ações</span></th></tr></thead><tbody>
+@forelse($records as $record)<tr><td class="fw-semibold">{{ $record->code }}</td><td>{{ $record->name }}</td>@if($kind==='tables')<td>{{ $record->hall->name }} · {{ $record->capacity??'—' }}</td>@endif
+@if($kind==='devices')<td>{{ $record->kind }}</td><td>{{ $record->credential_issued_at?'Emitida':'Não emitida' }}</td>@endif
+<td><span class="status-pill {{ $record->active?'status-active':'' }}">{{ $record->active?'Ativo':'Inativo' }}</span></td><td class="text-end"><a class="btn btn-outline-dark btn-sm" href="{{ route('adm.installation.edit',['kind'=>$kind,'id'=>$record->id]) }}">Editar</a></td></tr>
+@empty<tr><td colspan="7" class="text-center text-secondary py-5">Nenhum registo encontrado. Pode criar o primeiro acima.</td></tr>@endforelse
+</tbody></table></div><div class="mt-3">{{ $records->links() }}</div>
+@if($kind==='devices')<p class="small text-secondary mt-3">Ativo significa autorizado. Não indica que o equipamento esteja ligado. A operação do POS, KDS e TVs será integrada nas próximas fases.</p>@endif
+@endsection
+

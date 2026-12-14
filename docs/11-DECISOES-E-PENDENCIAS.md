@@ -1,0 +1,95 @@
+# Registo de decisões e pendências
+
+Versão 0.2 · 09/12/2026. A redação foi aprofundada a pedido do utilizador. Cada pendência tem agora uma solução proposta ou um procedimento concreto de validação. Isto conclui a redação das alternativas de trabalho, não substitui decisões comerciais nem evidência externa.
+
+## Decisões registadas nesta etapa
+
+| ID | Data | Decisão | Origem e efeito |
+| --- | --- | --- | --- |
+| DEC-001 | 09/12/2026 | Trabalhar primeiro na documentação, regras e definições | Pedido atual do utilizador; adia instalação/código |
+| DEC-002 | 09/12/2026 | Reescrever documentos mantendo decisões anteriores como base | Resposta explícita do utilizador; preserva stack, módulos e regras confirmadas |
+| DEC-003 | 09/12/2026 | Completar autonomamente a documentação em profundidade | Pedido «termina todos documentos»; autoriza redação e propostas, não aprovação comercial presumida |
+| DEC-004 | 09/12/2026 | Validação pela ordem dos 20 pontos apresentados. O utilizador pediu esclarecimento nos pontos 5, 8, 9 e 19. Aprovou os restantes, com confirmação digital pelo operador no POS e opção de indicar uso dos ingredientes. | Resposta do utilizador nesta conversa. A aprovação abrange as políticas apresentadas. |
+| DEC-005 | 09/12/2026 | Resposta «sim, nao, nao, sim» aos pontos 5, 8, 9 e 19. PR-05 aprovada, PR-08/PR-09 rejeitadas. PR-19 aguarda esclarecimento porque a pergunta final oferecia duas opções. | Aplicada a ordem das quatro perguntas da mensagem anterior. |
+| DEC-006 | 09/12/2026 | Resposta «sim, tudo de uma vez, sim propiro pedido». Aprovado preço de compra por lote, receção integral das compras e acesso do cliente apenas aos próprios pedidos. | Substitui as propostas rejeitadas em PR-08 e PR-09 e esclarece PR-19. |
+| DEC-007 | 11/12/2026 | «inicia fase 1»: autorização para iniciar a Fundação Técnica, incluindo ambiente, aplicação Laravel oficial, identidade/acessos e dados partilhados. | Pedido explícito do utilizador. Substitui a restrição temporal a documentação de DEC-001 para esta entrega; preserva as regras aprovadas e a sequência ADM → POS → ERP → MVL. |
+| DEC-008 | 11/12/2026 | «agora inicia a fase 2, ADM básico», seguido de «continua». | Autoriza implementar ADM-A a ADM-D sobre a fundação: equipa/acessos, instalação, auditoria, configurações e diagnóstico. Preserva as regras aprovadas; não autoriza antecipar os módulos comerciais completos. |
+| DEC-009 | 11/12/2026; continuação em 12/12 | «agora inicia a fase 3, POS», seguido de «continua». | Autoriza os incrementos POS sobre Fundação/ADM. Primeiro incremento de balcão entregue em 12/12, com limites em FASE-3-POS-BALCAO.md. Preserva políticas aprovadas; não ratifica propostas adicionais nem antecipa ERP/MVL, cloud ou emissão fiscal. |
+
+As confirmações herdadas estão em [regras](03-REGRAS-DE-NEGOCIO.md) e [visão](01-VISAO-E-ESCOPO.md), com evidência no [contexto](CONTEXTO.md). A nova redação não constitui aprovação de propostas adicionais.
+
+## Etapa A — POS, pagamentos e operação
+
+| ID | Questão por resolver | Documentos afetados | Necessária antes de |
+| --- | --- | --- | --- |
+| D-01 | Dividir conta por itens, por valor/pessoas ou outra combinação? Pode haver várias contas por mesa, junção e transferência? | POS, dados, OP-06 | Implementar mesas/contas |
+| D-02 | Um operador por caixa ou turnos partilhados? Como tratar fundo inicial, sangrias, suprimentos, diferenças e fecho com pendências? | POS, permissões, dados | Implementar caixa |
+| D-03 | Quem confirma M-Pesa/e-Mola/cartão e que referência/evidência regista? Como detetar referência já usada e corrigir erro? | POS, permissões, finanças | Implementar pagamentos |
+| D-04 | Como aprova o gerente? Pode aprovar operação própria? Existe delegado? Quando uma aprovação expira ou deixa de valer? | Permissões, POS, ERP | Implementar aprovações |
+| D-05 | Quando se confirma venda e se entrega produto com saldo pendente? Como tratar troco, reembolso, alteração de preço e cancelamento parcial? | POS, dados, finanças | Implementar venda |
+| D-06 | Que ação confirma preparação/produção e consome ingredientes? Como tratar produção parcial, substituição e cancelamento após consumo? | POS/KDS, ERP, ST-04 | Implementar preparação/produção |
+
+A divisão da conta, a responsabilidade por turno e a confirmação dos pagamentos pelo operador do caixa foram validadas em DEC-004.
+
+## Etapa B — ERP
+
+| ID | Questão por resolver | Documentos afetados | Necessária antes de |
+| --- | --- | --- | --- |
+| D-07 | Quais unidades/conversões, variantes/extras, seleção de lotes e tratamento de vencidos? A exceção por falta gera saldo negativo? | Catálogo, stock, produção | Modelar catálogo/stock detalhados |
+| D-08 | Qual método de custeio/valorização e como tratar custos adicionais e revisões? | ERP, relatórios | Calcular custo/margem |
+| D-09 | Receção parcial/excedente, diferença de preço, devolução e alteração de compra aprovada: que regras? | Compras, stock, finanças | Implementar compras |
+| D-10 | Como funcionam cotação, preços por volume, sinais, crédito, limites, entregas parciais e ligação B2B à produção? | B2B, produção, finanças | Implementar B2B |
+| D-11 | Financeiro operacional ou contabilidade formal? Quem aprova despesas, como reconciliar e cobrar saldos? | ERP, acessos | Implementar financeiro |
+
+## Etapa C — Administração, canais e requisitos transversais
+
+| ID | Questão por resolver | Documentos afetados | Necessária antes de |
+| --- | --- | --- | --- |
+| D-12 | Perfis acumuláveis? Administrador pode exercer papel de gerente? Qual precedência de restrição individual sobre perfil? | Permissões, ADM | Implementar autorização |
+| D-13 | Login por email/nome/PIN? Recuperação local, suspensão, sessões simultâneas e proteção do último administrador? | ADM, segurança | Implementar autenticação |
+| D-14 | Dados exigidos no takeaway/delivery, taxas, zonas, responsáveis e estados de entrega? | POS, dados | Implementar estes canais |
+| D-15 | Modelos/conexões de impressoras, gaveta, caixas, KDS e TVs? Resoluções, formatos e reprodução local? | ADM, UX, infraestrutura | Integrar equipamentos |
+| D-16 | Que documentos, dados fiscais, impostos, séries, arredondamentos e requisitos oficiais se aplicam? | POS, ERP, dados | Implementar emissão fiscal real |
+| D-17 | Volume esperado, metas de resposta, backup/restauro, retenção e responsáveis por falhas? | Operação, aceitação | Fechar requisitos operacionais/piloto |
+| D-18 | Quais relatórios são essenciais e como se define cada indicador/período? | ERP, aceitação | Implementar relatórios |
+| D-19 | Como validar QR/mesa e proteger dados? QR local sem Internet? Regras de chamada, rejeição e notificações? | MVL, POS, segurança | Implementar MVL |
+| D-20 | Nome do produto, identidade visual e dispositivos de referência? | Visão, UX | Fechar identidade e mockups |
+
+## Como encerrar uma pendência
+
+Adicionar decisão com data, resposta do utilizador, regra resultante, motivo quando conhecido e documentos/cenários afetados. Marcar pendência resolvida com referência à decisão. Se uma decisão mudar, preservar o registo anterior como substituído.
+
+Questões fiscais, hardware e capacidade podem exigir evidência externa, ensaio ou consulta especializada; uma preferência do utilizador não substitui essa validação. Não pesquisar nem declarar conformidade sem contexto suficiente sobre a operação.
+
+## Soluções de referência da versão 0.2
+
+A coluna Estado regista a validação das políticas apresentadas ao utilizador. Os detalhes técnicos e os ensaios dos módulos mantêm a identificação própria.
+
+| ID | Pendência | Estado | Solução e limites |
+| --- | --- | --- | --- |
+| PR-01 | D-01 | Aprovada | Divisão por itens/quantidade e por montante/pessoas. Uma conta de atendimento por mesa, com várias vendas de liquidação; pagamentos por pessoa podem liquidar a mesma venda. Transferência de itens só antes de incluídos numa venda confirmada. Mesas associadas a uma conta podem ser agrupadas com histórico. |
+| PR-02 | D-02 | Aprovada | Um operador responsável por sessão e uma sessão aberta por terminal. Mudança de operador exige fecho autorizado e nova abertura. Fundo inicial declarado; suprimentos/sangrias com motivo e gerente; contagem cega; diferença nunca corrigida silenciosamente. Fecho pode preservar pagamentos digitais pendentes num registo de reconciliação explicitamente aceite pelo gerente. |
+| PR-03 | D-03 | Aprovada com esclarecimento | O operador de caixa confirma no POS os pagamentos por M-Pesa/e-Mola/cartão após verificar o recebimento por fonte independente do cliente. Registar meio, conta recebedora, referência, montante e instante. Gerente resolve discrepâncias e estornos. Não guardar número completo de cartão, CVV ou credenciais. |
+| PR-04 | D-04 | Aprovada | Aprovação com reautenticação individual do gerente, alvo, versão, motivo e efeito único. Não reutilizar; alteração invalida. Gerente com competência de executor pode autorizar a própria operação após reautenticação, marcada como autoaprovação para auditoria. Sem bypass se não houver gerente autorizado. |
+| PR-05 | D-05 | Aprovada | Pedido/conta antecedem venda. No checkout, confirmar uma venda interna imutável com as quantidades selecionadas, antes do primeiro pagamento. Pagamentos parciais liquidam essa venda; novos consumos geram outra venda. Entrega imediata exige liquidação ou exceção de crédito aprovada e cliente identificado. Documento fiscal é entidade separada, sujeito a validação. |
+| PR-06 | D-06 | Aprovada com esclarecimento | A ação explícita «Confirmar preparação» inicia a preparação e lança ingredientes da quantidade confirmada. «Pronto» não lança de novo. Fabrico para stock usa ordens: confirmar parcela consome ingredientes; concluir parcela dá entrada no produto bom. Ao cancelar, a cozinha indica «Já usado» ou «Ainda não usado» para apurar o destino e registar apenas o desperdício efetivo. |
+| PR-07 | D-07 | Aprovada | Unidades base kg, L e un com conversões explícitas da mesma dimensão; quantidades até seis casas. Lotes sugeridos por validade mais próxima entre lotes utilizáveis. Vencidos bloqueados. Exceção de falta pode gerar saldo negativo num saldo de exceção não utilizável como lote físico, com custo provisório e tarefa de regularização. |
+| PR-08 | D-08 | Aprovada com alteração | Custo pelo preço de compra de cada lote. O consumo identifica o lote e usa o respetivo custo. Consumo de vários lotes soma os custos das quantidades utilizadas. Transferências preservam a origem e o custo. |
+| PR-09 | D-09 | Aprovada com alteração | Receber cada compra integralmente, de uma vez. A confirmação compara todas as linhas com as quantidades aprovadas. Uma entrega incompleta permanece por resolver e não confirma entrada parcial no stock disponível. |
+| PR-10 | D-10 | Aprovada | Cotação com validade explicitamente preenchida; sem percentagem de sinal fixa. Crédito desativado até gerente definir cliente, limite e vencimento. Produção B2B gerada por ação explícita, não automática ao aceitar cotação. Entregas parciais com quantidades e saldo; adiantamento recebido é crédito do cliente até alocação a venda. |
+| PR-11 | D-11 | Aprovada | Financeiro operacional, não contabilidade estatutária. Saldos, despesas, contas a pagar/receber e reconciliação com origem rastreável. Gerente aprova despesas e exceções; pagamento de despesa em dinheiro passa por sessão de caixa. Sem diário contabilístico ou submissão fiscal automática nesta versão. |
+| PR-12 | D-12 | Aprovada | Perfis acumuláveis; administrador não herda competência de gerente. Negação explícita por utilizador prevalece sobre concessões; permissão requer âmbito válido e conta ativa. Sem autoelevação de direitos. Alteração de permissões exige reautenticação do administrador e auditoria. |
+| PR-13 | D-13 | Aprovada | Login por nome de utilizador único e password. Sem PIN como única credencial nem registo público. Recuperação por administrador local com credencial temporária de uso único. Último administrador ativo não pode ser desativado; procedimento de recuperação de emergência registado. POS exige um terminal/sessão de caixa, ainda que existam outras sessões web autorizadas. |
+| PR-14 | D-14 | Aprovada | Takeaway com nome/apelido e referência; contacto facultativo. Delivery com contacto e endereço necessários, zona/taxa explícitas e responsável; sem rastreamento GPS nesta entrega. Pagamento antecipado por defeito proposto; cobrança na entrega desativada até fluxo próprio aprovado. |
+| PR-15 | D-15 | Aprovada | Impressão por fila local autenticada; ensaios físicos por modelo antes de suportar. TVs abrem leitor local com manifesto e ficheiros locais; cache do último conteúdo validado. Não presumir compatibilidade do browser das TVs. Inventário e ensaios em 19. |
+| PR-16 | D-16 | Aprovada | Adaptador fiscal separado e emissão real bloqueada até dossier validado. Referências internas não imitam séries fiscais. Pré-conta identificada como não fiscal. Taxas, documentos, arredondamentos e retenção são parâmetros sem valores legais inventados. |
+| PR-17 | D-17 | Aprovada | Metas de ensaio, backup, recuperação e retenção operacional propostas no documento 16; confirmar equipamento, responsáveis e requisitos legais antes do piloto. Sem promessa de disponibilidade baseada apenas em desenho. |
+| PR-18 | D-18 | Aprovada | Relatórios: vendas líquidas, recebimentos, pendências, caixa, stock/validade, compras, produção/desperdício e B2B. Cada indicador tem fórmula, data de referência e exclusões no ERP; margens provisórias claramente identificadas. |
+| PR-19 | D-19 | Aprovada com esclarecimento | Cada cliente vê apenas os próprios pedidos através da sua sessão no QR da mesa. O funcionário aprova pedidos antes da cozinha. O caixa consulta a conta completa. Acesso local sem Internet depende de ensaio da rede. |
+| PR-20 | D-20 | Aprovada | Nome neutro «Sistema de Restaurante» em documentação/interface provisória, sem logotipo inventado. Branco, texto escuro, estados legíveis e layouts responsivos; dimensões de ensaio no documento 10. Marca final não bloqueia o desenho funcional. |
+
+## Situação das decisões após a redação
+
+As 20 políticas apresentadas estão validadas. DEC-006 substitui as alternativas rejeitadas de PR-08/PR-09 e esclarece PR-19. A validação física, fiscal e operacional exige a evidência indicada no documento 19.
+
+PR-12 e PR-13 estão aprovadas para o planeamento da Fundação Técnica. A documentação passa a incorporar as decisões finais de negócio, preservando as propostas técnicas identificadas e os ensaios futuros.

@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Actions\Pos;
+
+use App\Models\Category;
+use App\Models\PosOrderLine;
+use App\Models\Product;
+use App\Models\ProductPrice;
+use App\Models\ReceivingAccount;
+use App\Models\User;
+use App\Support\Money;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+final class Catalog
+{
+    public function __construct(private ExecuteCommand $commands) {}
+
+    public function category(User $actor, array $data): array
+    {
+        return $this->commands->run($actor, null, 'catalog.manage', 'pos.category.created', $data, function () use ($actor, $data) {
+            $data['code'] = Str::upper(trim($data['code'] ?? ''));
+            $valid = Validator::make($data, [
+                'code' => ['required', 'regex:/^[A-Z0-9_-]{1,40}$/', Rule::unique('categories', 'code')->where('establishment_id', $actor->establishment_id)],
+                'name' => ['required', 'string', 'max:120'],
+            ])->validate();
+            $record = Category::create($valid + ['establishment_id' => $actor->establishment_id, 'active' => true]);
+
+            return ['type' => 'category', 'id' => $record->id, 'name' => $record->name];
+        });
+    }
+
+    public function product(User $actor, array $data): array
+    {
+        return $this->commands->run($actor, null, 'catalog.manage', 'pos.product.saved', $data, function () use ($actor, $data) {
+            $record = isset($data['id']) ? Product::where('establishment_id', $actor->establishment_id)->findOrFail($data['id']) : new Product;
+            $before = $record->exists ? $record->only(['code', 'name', 'category_id', 'base_unit', 'active', 'pos_enabled', 'version']) : [];
+            if ($record->exists) {
+                ExecuteCommand::version($record, $data);
+            }
+            $data['code'] = Str::upper(trim($data['code'] ?? ''));
+            $valid = Validator::make($data, [
+                'code' => ['required', 'regex:/^[A-Z0-9_-]{1,40}$/', Rule::unique('products', 'code')->where('establishment_id', $actor->establishment_id)->ignore($record->id)],
+                'name' => ['required', 'string', 'max:160'],
+                'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('establishment_id', $actor->establishment_id)->where('active', true)],
+                'base_unit' => ['required', Rule::in(['un', 'kg', 'L'])],
+                'active' => ['required', 'boolean'], 'pos_enabled' => ['required', 'boolean'],
+                'reason' => ['required', 'string', 'min:5', 'max:500'],
+            ])->validate();
+            // Historical quantities retain their unit. Reclassifying a used product needs a new code.
+            abort_if($record->exists && $record->base_unit !== $valid['base_unit']
+                && PosOrderLine::where('product_id', $record->id)->exists(), 409, 'Este produto já foi usado. Crie um novo código para outra unidade.');
+            unset($valid['reason']);
+            $record->fill($valid);
+            $record->establishment_id = $actor->establishment_id;
+            $record->version = $record->exists ? $record->version + 1 : 1;
+            $record->save();
+
+            return ['type' => 'product', 'id' => $record->id, 'before' => $before, 'name' => $record->name, 'code' => $record->code, 'category_id' => $record->category_id, 'base_unit' => $record->base_unit, 'active' => (bool) $record->active, 'pos_enabled' => (bool) $record->pos_enabled, 'version' => $record->version, 'reason' => $data['reason']];
+        });
+    }
+
+    public function price(User $actor, array $data): array
+    {
+        return $this->commands->run($actor, null, 'prices.change', 'pos.price.changed', $data, function () use ($actor, $data) {
+            $product = Product::where('establishment_id', $actor->establishment_id)->findOrFail($data['id'] ?? 0);
+            ExecuteCommand::version($product, $data);
+            Validator::make($data, ['reason' => ['required', 'string', 'min:5', 'max:500']])->validate();
+            $price = Money::decimal($data['unit_price'] ?? null, 'unit_price', 6, 6);
+            $latest = $product->prices()->orderByDesc('version')->first();
+            $instant = now()->startOfSecond();
+            abort_if($latest && $latest->valid_from->gte($instant), 409, 'Aguarde um instante e reveja o preço antes de alterar novamente.');
+            $product->prices()->whereNull('valid_to')->update(['valid_to' => $instant]);
+            $record = ProductPrice::create([
+                'establishment_id' => $actor->establishment_id, 'product_id' => $product->id,
+                'version' => ($latest?->version ?? 0) + 1, 'unit_price' => $price, 'currency' => 'MZN', 'valid_from' => $instant,
+            ]);
+            $product->increment('version');
+
+            return ['type' => 'product', 'id' => $product->id, 'before' => $latest?->only(['unit_price', 'version']) ?? [], 'unit_price' => $price, 'price_version' => $record->version, 'reason' => $data['reason']];
+        });
+    }
+
+    public function account(User $actor, array $data): array
+    {
+        return $this->commands->run($actor, null, 'payments.reconcile', 'pos.account.created', $data, function () use ($actor, $data) {
+            $data['code'] = Str::upper(trim($data['code'] ?? ''));
+            $valid = Validator::make($data, [
+                'code' => ['required', 'regex:/^[A-Z0-9_-]{1,40}$/', Rule::unique('receiving_accounts', 'code')->where('establishment_id', $actor->establishment_id)],
+                'method' => ['required', Rule::in(['mpesa', 'emola', 'card'])], 'name' => ['required', 'string', 'max:120'],
+            ])->validate();
+            $account = ReceivingAccount::create($valid + ['establishment_id' => $actor->establishment_id]);
+
+            return ['type' => 'receiving_account', 'id' => $account->id, 'name' => $account->name, 'method' => $account->method];
+        });
+    }
+
+    public static function currentPrice(Product $product): ?ProductPrice
+    {
+        return $product->prices()->where('valid_from', '<=', now())->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>', now()))->orderByDesc('version')->first();
+    }
+}

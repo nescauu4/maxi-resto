@@ -1,0 +1,84 @@
+# Fase 3 — POS de balcão, primeiro incremento
+
+Entrega local de **12/12/2026**, autorizada por «agora inicia a fase 3, POS» e pelos pedidos de continuação. DEC-009. **A fase 3 está em curso; este relatório não declara o POS completo.**
+
+## Funcionalidades disponíveis
+
+| Área | Implementação |
+| --- | --- |
+| Catálogo partilhado | Categorias; criação/edição/desativação de produtos; habilitação POS; unidades un/kg/L; preços versionados com permissão própria |
+| Terminal | Vínculo do navegador autenticado com credencial POS emitida no ADM; revogação/rotação invalida o vínculo |
+| Abertura | Fundo em MZN; gerente reautentica; uma sessão ativa por terminal e operador |
+| Pedido de balcão | Criar/retomar rascunho; pesquisar produtos; adicionar, editar/remover linhas; observações; preços calculados no servidor |
+| Venda interna | Confirmar todo o pedido antes de pagar; snapshot de quantidades, nomes, unidades e preços; retomar venda já confirmada |
+| Dinheiro | Parciais, entregue, aplicado e troco separados; só o líquido entra no caixa |
+| Digitais manuais | M-Pesa, e-Mola e cartão; conta recebedora cadastrada; referência única normalizada; operador verifica fonte independente no POS |
+| Mistos e pendentes | Pendentes não reduzem saldo; confirmação posterior; excedente digital preservado como divergência sem dupla liquidação |
+| Movimentos | Sangria/suprimento autorizados pelo gerente, com motivo e origem/destino |
+| Fecho | Contagem cega; bloqueio de movimentos; conferência de diferenças; recontagem autorizada; aceitação explícita de digitais pendentes |
+| Histórico | Fecho congelado; confirmação posterior conserva sessão de origem e identifica sessão da verificação; auditoria das operações |
+
+Rotas: `/pos`, `/pos/catalogo`, `/pos/caixa`, `/pos/pedidos/{id}`, `/pos/vendas/{id}`, `/pos/pendentes` e `/pos/fechos/{id}`.
+
+## Integridade e opções técnicas
+
+A referência de negócio continua a ser [03](03-REGRAS-DE-NEGOCIO.md). Aplicam-se as políticas pertinentes ao balcão, sem substituir partes ainda por implementar.
+
+- Identidade autenticada determina estabelecimento/operador. Terminal vem do vínculo na sessão, verificado contra a credencial ativa em cada operação.
+- Permissões são reavaliadas no servidor dentro da transação. Administrador sem competência de gerente não autoriza abertura/fecho. Autoaprovação exige também competência de executor e fica identificada.
+- Aprovação síncrona inclui operação, alvo, versão/valores, motivo, solicitante, gerente e instante. É criada e consumida junto do efeito; não há aprovação genérica reutilizável.
+- Cada comando tem UUID: mesma intenção/conteúdo devolve resultado guardado; chave reutilizada com conteúdo diferente devolve conflito. A chave não substitui autorização.
+- Escritas POS bloqueiam primeiro o estabelecimento. A implementação conservadora serializa comandos do restaurante. Capacidade para quatro equipamentos físicos ainda requer medição.
+- Unicidade MySQL impede sessões ativas duplicadas, duas vendas do mesmo pedido, linha vendida duas vezes e referência digital reutilizada na mesma conta.
+- Dinheiro final é inteiro em centavos. Quantidades/preços são decimais exatos; multiplicação usa Brick Math. Arredondamento de ensaio: metade para cima por linha, conforme hipótese técnica de 13; não representa validação fiscal.
+- Produtos por unidade exigem quantidade inteira; kg/L aceitam até seis casas. Limites de ensaio: 100 linhas por pedido, seis dígitos inteiros por quantidade/preço unitário e total até 999 999 999 999,99 MZN. Escala/overflow inválidos são recusados, nunca truncados.
+- Mudança do catálogo exige revisão explícita do rascunho. Venda confirmada conserva preços/linhas.
+- Falha de auditoria reverte efeitos. Credenciais/passwords não entram no resultado guardado, auditoria ou dados antigos do formulário.
+- CSS/JS são locais. Não existe confirmação fictícia no navegador quando servidor/LAN falham.
+
+Estas escolhas técnicas descrevem o código; não são novas decisões comerciais atribuídas ao utilizador.
+
+## Evidência
+
+**71 testes / 551 asserções passaram em MySQL**: 51 anteriores, 17 novos de fluxo/segurança e três testes com processos e ligações independentes. Build Vite e formatação PHP passaram.
+
+Cobertura nova: gerente/autoaprovação, limite de reautenticação, vínculo/revogação do terminal, âmbito por estabelecimento, preço adulterado/desatualizado, snapshots, quantidades/escala, troco/mistos, pendentes, referência duplicada, excedente digital, versões/repetição, contagem cega/recontagem, fecho e confirmação posterior. Falha simulada de auditoria prova rollback da venda/linhas.
+
+Concorrência real:
+1. Dois operadores abrem o mesmo terminal: uma sessão, um fundo, uma aprovação.
+2. Dois caixas confirmam dois recebimentos externos de 600,00 para venda de 600,00: uma liquidação e uma divergência preservada.
+3. Dois processos repetem a mesma intenção de dinheiro: um pagamento e um movimento líquido.
+
+Navegador, exclusivamente em `restaurante_test`: entrada, vínculo POS, abertura autorizada, pedido, venda de 650,00, digital pendente de 500,00, confirmação, dinheiro entregue 200,00/aplicado 150,00/troco 50,00 e saldo zero. Fecho: fundo 1 000,00 + dinheiro líquido 150,00 = esperado/contado 1 150,00; digital separado de 500,00. Sessão encerrada, servidor temporário parado e base isolada reconstruída sem contas temporárias.
+
+Migrations aplicadas à base de desenvolvimento sem apagar dados: seis migrations. Nenhum funcionário, produto ou venda demonstrativa foi criado nessa base por esta entrega.
+
+## Estado do backlog e limites
+
+| Incremento | Estado real |
+| --- | --- |
+| POS-A | Catálogo simples e rascunho implementados; variantes/extras/receitas ficam para catálogo completo |
+| POS-B | Aprovação síncrona, abertura, sangria/suprimento; sem transferência entre caixas |
+| POS-C | Venda integral do rascunho, dinheiro, troco, parciais/mistos; divisão por itens/pessoas segue em POS-F |
+| POS-D | Registo/confirmação manual, referência e lista de pendências/divergências; falta resolução financeira |
+| POS-E | Fecho/recontagem; faltam descontos, cancelamentos, devoluções e reembolsos |
+| POS-F a POS-H | Mesas, divisão/transferências, KDS, takeaway/delivery e impressão ainda ausentes |
+
+Não há stock, receitas/produção, entrega física confirmada, crédito, despesas, emissão fiscal, integração de pagamentos, cloud ou MVL. O rascunho de balcão não representa tarefa enviada à cozinha. Observações não modelam extras nem alterações de ingredientes.
+
+Divergências preservam recebimentos externos, mas **ainda não permitem crédito, reembolso ou resolução pelo gerente**. Referências registadas não são apagadas para forçar reutilização. O responsável deve manter um único código por conta recebedora real; ainda não há editor da identidade de contas usadas.
+
+Sessões pertencem ao operador. Não há substituição forçada do responsável ausente ou transferência de custódia. Recuperação de identidade/dispositivo usa os procedimentos administrativos existentes; não apagar sessões abertas para resolver bloqueios.
+
+Próximo incremento: concluir POS-D/POS-E com resolução de divergências, descontos, cancelamentos/devoluções e reembolsos rastreáveis. Depois POS-F (mesas/divisão), POS-G (KDS) e POS-H, respeitando dependências ERP e ensaios físicos.
+
+## Iniciar ensaio local
+
+1. Criar o primeiro administrador com `scripts/criar-administrador.ps1`, escolhendo a palavra-passe. Não existe password padrão.
+2. No ADM, criar gerente e operador com competências adequadas. Administrador não herda poderes de caixa/gerente.
+3. Cadastrar POS e emitir credencial; criar categoria/produtos e preços por perfil competente. Gerente/financeiro cadastra contas recebedoras.
+4. Entrar como operador em `/pos`, vincular credencial e solicitar abertura autorizada.
+5. Executar o percurso de ensaio. Piloto real exige completar âmbito, stock, validação fiscal e equipamentos.
+
+Arranque e testes: [AMBIENTE.md](AMBIENTE.md).
+

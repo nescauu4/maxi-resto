@@ -1,0 +1,105 @@
+# Ambiente de desenvolvimento
+
+Atualizado em **11/12/2026**, Windows x64, PowerShell, Africa/Maputo.
+
+## Ferramentas verificadas
+
+| Componente | Versão / localização |
+| --- | --- |
+| PHP | 8.4.28 NTS x64, `.tools/php/php.exe` |
+| Composer | 2.11.4, `.tools/composer.phar` |
+| Laravel framework | 13.46.0, criado a partir do skeleton oficial 13.11.0 |
+| MySQL Community | 8.4.13, `.tools/mysql-8.4.13-winx64/` |
+| Node / npm | 24.19.0 / 11.17.0 |
+| Vite | 8.4.2 |
+| Git | 2.55.0.windows.3 |
+
+PHP, Composer e MySQL foram instalados de forma portátil neste projeto. As ferramentas globais e o PATH permanente não foram alterados. PHP tem as extensões necessárias, incluindo pdo_mysql, mbstring, curl, openssl, intl, fileinfo e zip; `composer check-platform-reqs` passou.
+
+Referências utilizadas: [requisitos Laravel 13](https://laravel.com/php/docs/deployment), [distribuição PHP para Windows](https://www.php.net/downloads.php?os=windows), [verificação do instalador Composer](https://getcomposer.org/doc/faqs/how-to-install-composer-programmatically.md), [MySQL Community 8.4](https://dev.mysql.com/downloads/mysql/8.4.html?os=3) e [inicialização de dados MySQL](https://dev.mysql.com/doc/refman/8.4/en/data-directory-initialization.html).
+
+## Configuração local
+
+- MySQL escuta apenas em `127.0.0.1:3307`; MySQL X está desativado.
+- Base `restaurante`, utilizador `restaurante_dev`.
+- Base `restaurante_test`, utilizador `restaurante_test`, sem acesso à base de desenvolvimento.
+- Credenciais aleatórias em `restaurante-core/.env`, `.env.testing` e `.tools/mysql-private.json`; todos ignorados pelo Git.
+- Cada ambiente tem a própria APP_KEY. Não regenerar uma chave de instalação já utilizada sem planeamento.
+- APP_DEBUG=false; sessões encriptadas e persistidas em MySQL; CSRF ativo; cookies HttpOnly/SameSite.
+- Datas armazenadas em UTC; fuso de apresentação Africa/Maputo; idioma pt; moeda MZN.
+- Sem serviço Windows permanente. Arranque explícito dos processos locais.
+- Aplicação de desenvolvimento em `127.0.0.1:8000`, sem exposição à LAN ou Internet. A implantação no servidor do restaurante e HTTPS pertencem à preparação do piloto.
+
+## Comandos a partir da raiz
+
+```powershell
+# Reproduzir dependências e preparar o ambiente sem substituir dados existentes
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\preparar-local.ps1
+
+# Criar primeiro administrador: perguntas interativas; palavra-passe oculta
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\criar-administrador.ps1
+
+# Arrancar aplicação e MySQL
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-local.ps1
+
+# Apenas MySQL
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-local.ps1 -SoBaseDeDados
+
+# Diagnóstico e testes
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-ambiente.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\testar.ps1
+```
+
+O parâmetro ExecutionPolicy vale apenas para esse processo; não muda a política permanente do Windows. O instalador verifica SHA-256 do PHP, SHA-384 do instalador Composer e o checksum MD5 publicado do arquivo MySQL, obtidos por HTTPS. Downloads antigos podem passar a arquivos do fornecedor; nesse caso atualizar URL/hash após verificação, sem ignorar a verificação.
+
+## Recuperação de acesso
+
+Na pasta `restaurante-core/`:
+
+```powershell
+& ..\.tools\php\php.exe artisan restaurant:recover NOME_DO_UTILIZADOR
+```
+
+Executar no terminal local pelo responsável pela manutenção. O comando pede motivo e confirmação, revoga sessões, inutiliza a palavra-passe anterior e apresenta uma única vez um segredo aleatório válido por 30 minutos. Entrar com esse segredo exige criar nova palavra-passe. Um segundo uso é recusado mesmo antes da troca. Não executar com transcrição do terminal ativa, nem colocar o segredo em documentação.
+
+A aplicação também tem ação interna de recuperação para administrador autenticado, com reautenticação e motivo. A interface de gestão de funcionários será construída no ADM básico.
+
+## Dados demonstrativos opcionais
+
+```powershell
+cd restaurante-core
+& ..\.tools\php\php.exe artisan db:seed --class=DemoSeeder
+```
+
+Cria estabelecimento DEMO, um salão, 20 mesas, quatro POS, um KDS e duas TVs, de forma repetível. Dispositivos permanecem inativos, sem credenciais nem ligação a equipamentos. Não cria empregados ou palavras-passe. Não foi aplicado à base de desenvolvimento nesta entrega; foi validado na base de testes. Para uma instalação demonstrativa sem contas, criar o primeiro administrador com `restaurant:admin --establishment=DEMO`.
+
+## Atualização ADM básico — 11/12/2026
+
+A fase 2 acrescentou uma migration de campos administrativos e versão dos cadastros, 18 testes e ecrãs de gestão. Resultado dessa entrega: **51 testes / 289 asserções em MySQL**. Acesso em `/adm`, conforme as permissões. [Entrega e limites](FASE-2-IMPLEMENTADA.md).
+
+Foi acrescentada a dependência de desenvolvimento Laravel Boost 2.11.1; as suas funcionalidades web/logs do navegador estão desativadas por defeito. O arranque continua sem dependência de Internet ou deste assistente.
+
+## Resultados observados na fase 1
+
+- Criação inicial das quatro migrations em MySQL e repetição sem alterações.
+- Seed de sete perfis e catálogo de direitos; sem contas predefinidas.
+- **33 testes passaram, 140 asserções** em `restaurante_test`.
+- Testes recusam SQLite, base sem sufixo `_test` ou DB_URL; proteção antes de executar as migrations de teste.
+- Build Vite concluído; CSS/JS em `public/build/`, sem CDN operacional.
+- Templates Blade compilados; ecrã de login devolve HTTP 200 e foi verificado no navegador.
+- Instalador repetido com base existente: preservou configuração e dados, sem reinicialização.
+- MySQL reiniciado após retirar o ficheiro SQL de inicialização.
+- Dependências Composer/npm instaladas sem alertas de vulnerabilidade reportados nessa instalação. Não equivale a auditoria de segurança completa.
+
+Os testes podem limpar a base cujo nome termina em `_test`; nunca apontar testes a dados reais. Não executar migrate:fresh na base de desenvolvimento. Guardar os ficheiros privados e `.tools/mysql-data/` de forma apropriada antes de mover ou reinstalar o ambiente.
+
+## Atualização POS de balcão — 12/12/2026
+
+Sexta migration aditiva aplicada à base de desenvolvimento; nenhum reset dessa base. Suíte: **71 testes/551 asserções MySQL**, com processos independentes para concorrência. Mesmos scripts de arranque/teste, sem dependências novas. CSS/JS recompilados localmente.
+
+Entrada em `/pos`; catálogo em `/pos/catalogo`. Requer conta de operador, permissões, dispositivo POS ativo com credencial emitida no ADM e gerente para abertura/fecho. A primeira conta continua a ser criada pelo responsável com `scripts/criar-administrador.ps1`.
+
+A base de desenvolvimento continua sem funcionários de demonstração. O ensaio de navegador usou outra porta e exclusivamente `restaurante_test`; esse servidor foi parado, a sessão terminada e as contas sintéticas removidas. Não divulgar credenciais nem confundir a base isolada com a instalação.
+
+[Entrega, limites e próximo incremento](FASE-3-POS-BALCAO.md). Os totais de ensaio não são faturação fiscal e não movimentam inventário.
+

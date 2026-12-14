@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Http\Controllers\Pos;
+
+use App\Actions\Pos\CashRegister;
+use App\Actions\Pos\Catalog;
+use App\Actions\Pos\Corrections;
+use App\Actions\Pos\Orders;
+use App\Actions\Pos\Payments;
+use App\Actions\Pos\Refunds;
+use App\Http\Controllers\Controller;
+use App\Models\CashSession;
+use App\Models\Device;
+use App\Models\PaymentAttempt;
+use App\Models\PaymentRefund;
+use App\Models\PosOrder;
+use App\Models\Product;
+use App\Models\ReceivingAccount;
+use App\Models\Sale;
+use App\Support\Audit;
+use App\Support\PosTerminal;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+final class CounterController extends Controller
+{
+    public function terminal(Request $request): PosTerminal
+    {
+        $binding = $request->session()->get('pos_terminal', []);
+        $terminal = new PosTerminal((int) ($binding['id'] ?? 0), (string) ($binding['fingerprint'] ?? ''));
+        $terminal->resolve($request->user());
+
+        return $terminal;
+    }
+
+    public function bind(Request $request): mixed
+    {
+        $data = $request->validate(['terminal_secret' => ['required', 'string', 'size:64']]);
+        $device = Device::where('establishment_id', $request->user()->establishment_id)->where('kind', 'POS')->where('active', true)
+            ->where('credential_hash', hash('sha256', $data['terminal_secret']))->first();
+        abort_unless($device, 422, 'A credencial não corresponde a um POS ativo deste restaurante.');
+        $request->session()->put('pos_terminal', ['id' => $device->id, 'fingerprint' => $device->credential_hash]);
+        Audit::record($request->user(), 'pos.terminal.bound', context: ['source' => $device->code]);
+
+        return redirect()->route('pos.index')->with('status', 'Terminal vinculado.');
+    }
+
+    public function unbind(Request $request): mixed
+    {
+        $request->session()->forget('pos_terminal');
+
+        return redirect()->route('pos.index');
+    }
+
+    public function index(Request $request): mixed
+    {
+        if (! $request->session()->has('pos_terminal')) {
+            return view('pos.bind');
+        }
+        try {
+            $terminal = $this->terminal($request)->resolve($request->user());
+        } catch (HttpException $exception) {
+            if ($request->expectsJson()) {
+                throw $exception;
+            }
+
+            return view('pos.bind', ['revoked' => true]);
+        }
+        $session = CashSession::where('establishment_id', $request->user()->establishment_id)
+            ->where('device_id', $terminal->id)->where('state', '<>', 'closed')->with('operator')->first();
+        $orders = PosOrder::where('establishment_id', $request->user()->establishment_id)->where('operator_id', $request->user()->id)
+            ->where('state', 'draft')->where('cash_session_id', $session?->id)->withCount('lines')->latest('id')->get();
+        $sales = Sale::where('establishment_id', $request->user()->establishment_id)->latest('id')->limit(15)->get();
+        $closures = CashSession::where('establishment_id', $request->user()->establishment_id)->where('state', 'closed')->latest('id')->limit(10)->get();
+
+        return view('pos.index', compact('terminal', 'session', 'orders', 'sales', 'closures'));
+    }
+
+    public function cash(Request $request): mixed
+    {
+        $terminal = $this->terminal($request)->resolve($request->user());
+        $session = CashSession::where('establishment_id', $request->user()->establishment_id)->where('operator_id', $request->user()->id)
+            ->where('device_id', $terminal->id)->where('state', '<>', 'closed')->first();
+        $pending = $session ? PaymentAttempt::where('cash_session_id', $session->id)->unresolved()->get() : collect();
+        $refunds = $session ? PaymentRefund::where('cash_session_id', $session->id)->where('state', 'pending')->get() : collect();
+
+        return view('pos.cash', compact('terminal', 'session', 'pending', 'refunds'));
+    }
+
+    public function closure(Request $request, int $id): mixed
+    {
+        $this->terminal($request);
+        $session = CashSession::where('establishment_id', $request->user()->establishment_id)->where('state', 'closed')->with(['device', 'operator'])->findOrFail($id);
+        $approval = DB::table('pos_approvals')->where('establishment_id', $request->user()->establishment_id)
+            ->where('operation', 'close')->where('snapshot->session_id', $id)->first();
+
+        return view('pos.closure', compact('session', 'approval'));
+    }
+
+    public function order(Request $request, int $id): mixed
+    {
+        $this->terminal($request);
+        $order = PosOrder::where('establishment_id', $request->user()->establishment_id)->where('operator_id', $request->user()->id)->with('lines')->findOrFail($id);
+        if ($order->state === 'confirmed') {
+            return redirect()->route('pos.sales.show', $order->sale);
+        }
+        $products = Product::where('establishment_id', $request->user()->establishment_id)->where('active', true)->where('pos_enabled', true)
+            ->whereHas('category', fn ($q) => $q->where('active', true))->with('category')->orderBy('name')->get();
+        $prices = $products->mapWithKeys(fn ($product) => [$product->id => Catalog::currentPrice($product)]);
+
+        return view('pos.order', compact('order', 'products', 'prices'));
+    }
+
+    public function sale(Request $request, int $id): mixed
+    {
+        $this->terminal($request);
+        $sale = Sale::where('establishment_id', $request->user()->establishment_id)->with(['lines', 'payments.account', 'refunds'])->findOrFail($id);
+        $adjustments = DB::table('sale_adjustments')->where('sale_id', $sale->id)->orderBy('id')->get();
+        $adjustmentLines = DB::table('sale_adjustment_lines')->join('sale_lines', 'sale_lines.id', '=', 'sale_adjustment_lines.sale_line_id')->whereIn('adjustment_id', $adjustments->pluck('id'))->get(['sale_adjustment_lines.*', 'sale_lines.name', 'sale_lines.unit'])->groupBy('adjustment_id');
+        $returned = DB::table('sale_adjustment_lines')->whereIn('adjustment_id', $adjustments->pluck('id'))->selectRaw('sale_line_id, SUM(quantity) AS quantity, SUM(amount_cents) AS amount_cents')->groupBy('sale_line_id')->get()->keyBy('sale_line_id');
+        $accounts = ReceivingAccount::where('establishment_id', $request->user()->establishment_id)->where('active', true)->orderBy('name')->get();
+        $canReceive = CashSession::where('establishment_id', $request->user()->establishment_id)->where('device_id', $this->terminal($request)->id)
+            ->where('operator_id', $request->user()->id)->where('state', 'open')->exists();
+        if ($request->expectsJson()) {
+            return response()->json(['sale' => $sale, 'balance_cents' => $sale->balance(), 'credit_cents' => $sale->credit()]);
+        }
+
+        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned'));
+    }
+
+    public function pending(Request $request): mixed
+    {
+        $this->terminal($request);
+        $payments = PaymentAttempt::where('establishment_id', $request->user()->establishment_id)->unresolved()
+            ->with('account')->orderBy('id')->paginate(25);
+
+        $refunds = PaymentRefund::where('establishment_id', $request->user()->establishment_id)->where('state', 'pending')->orderBy('id')->get();
+
+        return view('pos.pending', compact('payments', 'refunds'));
+    }
+
+    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds): mixed
+    {
+        $operations = [
+            'open' => [$cash, 'open'], 'move' => [$cash, 'move'], 'count' => [$cash, 'count'],
+            'submit-count' => [$cash, 'submitCount'], 'close' => [$cash, 'close'], 'recount' => [$cash, 'recount'],
+            'order' => [$orders, 'create'], 'line' => [$orders, 'line'], 'remove-line' => [$orders, 'remove'],
+            'refresh' => [$orders, 'refresh'], 'confirm' => [$orders, 'confirm'],
+            'payment' => [$payments, 'record'], 'verify' => [$payments, 'verify'],
+            'discount' => [$orders, 'discount'], 'adjust' => [$corrections, 'adjust'], 'reject-payment' => [$corrections, 'rejectPayment'],
+            'refund' => [$refunds, 'request'], 'confirm-refund' => [$refunds, 'confirm'], 'void-refund' => [$refunds, 'void'], 'reauthorize-refund' => [$refunds, 'reauthorize'],
+        ];
+        abort_unless(isset($operations[$operation]), 404);
+        try {
+            $result = $operations[$operation]($request->user(), $this->terminal($request), $request->except(['_token', '_method']));
+        } catch (ValidationException|HttpException $e) {
+            Audit::record($request->user(), 'pos.operation.denied', context: ['source' => $operation, 'reason' => 'Operação recusada sem efeitos.']);
+            throw $e;
+        }
+        if ($request->expectsJson()) {
+            return response()->json($result);
+        }
+        $route = match ($result['type']) {
+            'pos_order' => 'pos.orders.show', 'sale' => 'pos.sales.show', default => 'pos.cash',
+        };
+        if ($operation === 'close') {
+            return redirect()->route('pos.closures.show', $result['id']);
+        }
+
+        return redirect()->route($route, $result['type'] === 'cash_session' ? [] : [$result['id']])
+            ->with('status', ($result['discount_invalidated'] ?? false) ? 'Pedido alterado. O desconto anterior foi retirado e precisa de nova autorização.' : (($result['state'] ?? '') === 'divergent' ? 'Recebimento preservado como divergência. Pode ser devolvido com autorização do gerente; a venda não recebeu uma segunda liquidação.' : 'Operação registada.'));
+    }
+}

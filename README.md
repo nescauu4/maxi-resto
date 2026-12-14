@@ -1,0 +1,46 @@
+# Sistema integrado de restaurante
+
+Quatro interfaces — POS, ERP, ADM e MVL — sobre um único núcleo Laravel e uma base MySQL. Primeira instalação prevista: um restaurante, um salão com 20 mesas, quatro caixas, um KDS e duas TVs independentes.
+
+## Estado real — 12/12/2026
+
+**Fase 3 em curso — primeiro incremento do POS de balcão implementado e verificado.** Catálogo, pedidos, vendas internas, caixa, pagamentos manuais, troco e fecho sobre o núcleo partilhado em `restaurante-core/`. Suíte: **71 testes / 551 asserções em MySQL**, incluindo concorrência real. Fundação Técnica e ADM básico continuam disponíveis.
+
+A conta do primeiro administrador ainda deve ser criada pelo responsável, com palavra-passe escolhida no terminal. Não existem funcionários nem credenciais padrão na base de desenvolvimento.
+
+O POS está disponível para **ensaio interno**, sem stock nem emissão fiscal. Ainda faltam resolução financeira de divergências, descontos/devoluções/reembolsos, mesas, KDS, takeaway/delivery e impressão. ERP e MVL seguem depois. Ver [entrega e limites do POS](docs/FASE-3-POS-BALCAO.md).
+
+## Abrir e criar o primeiro acesso
+
+Na raiz deste projeto, em PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\criar-administrador.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-local.ps1
+```
+
+Abrir [aplicação local](http://127.0.0.1:8000/login). O primeiro comando pede nome do restaurante, nome do administrador, utilizador e palavra-passe oculta. O segundo mantém a aplicação aberta; Ctrl+C para o servidor web. O MySQL continua local.
+
+Instalação/reprodução do ambiente Windows e verificações:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\preparar-local.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\testar.ps1
+```
+
+O instalador usa `.tools/`, sem alterar o PATH permanente. Não substitui bases ou ficheiros privados existentes. Requer Windows x64, Node/npm, Git, curl, tar e runtime Microsoft Visual C++ 2022 disponível. As dependências de PHP e frontend estão fixadas pelos lockfiles.
+
+## Documentação
+
+- [Índice e regras aprovadas](docs/00-INDICE.md)
+- [Fase 3 — POS de balcão e próximos incrementos](docs/FASE-3-POS-BALCAO.md)
+- [Entrega da fase 2 — ADM básico](docs/FASE-2-IMPLEMENTADA.md)
+- [Entrega da fase 1 e limites](docs/FASE-1-IMPLEMENTADA.md)
+- [Ambiente, arranque e recuperação](docs/AMBIENTE.md)
+- [Checklist da Fundação Técnica](docs/FUNDACAO-TECNICA.md)
+- [Catálogo de regras de negócio](docs/03-REGRAS-DE-NEGOCIO.md)
+- [Decisões e pendências](docs/11-DECISOES-E-PENDENCIAS.md)
+- [Arquitetura](docs/ARQUITETURA.md)
+
+As 20 políticas de negócio foram validadas em DEC-004 a DEC-006. Autorizações: Fundação Técnica em DEC-007, ADM básico em DEC-008 e POS em DEC-009. Sequência: **Documentação → Fundação Técnica → ADM básico → POS → ERP → MVL**.
+
