@@ -19,3 +19,5 @@ Ler README.md e docs/00-INDICE.md antes de trabalhar. Em 11/12/2026 o utilizador
 - Não apresentar documentos ou mockups como funcionalidades implementadas.
 
 Fase 3 autorizada em DEC-009. Primeiro incremento de POS de balcão implementado em 12/12/2026; estado e limites em docs/FASE-3-POS-BALCAO.md. Suíte: 71 testes/551 asserções MySQL, incluindo duas ligações concorrentes. Próximo incremento: completar reconciliação/correções/reembolsos antes de mesas/KDS. Não apresentar o POS completo nem stock/fiscal como prontos.
+
+Segundo incremento do POS (correções/reembolsos) verificado em 14/12/2026: 89 testes/802 asserções MySQL e percurso no navegador; detalhes em docs/FASE-3-POS-BALCAO.md. POS-D/POS-E concluídos. Próximo incremento: POS-F (mesas e divisão de conta). O trabalho é partilhado entre ferramentas pelo branch `php` do GitHub: fazer `git pull` antes de começar e commit/push ao terminar.

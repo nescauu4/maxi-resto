@@ -103,3 +103,8 @@ A base de desenvolvimento continua sem funcionários de demonstração. O ensaio
 
 [Entrega, limites e próximo incremento](FASE-3-POS-BALCAO.md). Os totais de ensaio não são faturação fiscal e não movimentam inventário.
 
+## Atualização correções e reembolsos — 14/12/2026
+
+Sétima migration aditiva (`2026_12_12_073004_add_pos_corrections_and_refunds`). Numa base de desenvolvimento existente, aplicar com `artisan migrate` (nunca `migrate:fresh`). Suíte: **89 testes/802 asserções MySQL**.
+
+Verificação adicional em Linux (Ubuntu 24.04, PHP 8.4, MySQL 8.0): 88/89; o único teste falhado exige MySQL 8.4, a versão fixada deste ambiente Windows. Em Linux, arrancar o servidor de desenvolvimento a partir de `public/` com o `server.php` do Laravel quando o PHP depende de `PHPRC`, porque `artisan serve` não transmite essa variável.

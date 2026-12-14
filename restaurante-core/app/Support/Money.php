@@ -13,7 +13,7 @@ final class Money
 
     public static function decimal(mixed $value, string $field, int $scale = 2, int $digits = 12): string
     {
-        if ((! is_string($value) && ! is_int($value)) || ! preg_match('/^(0|[1-9][0-9]{0,'.($digits - 1).' })(\.[0-9]{1,'.$scale.'})?$/xD', (string) $value)) {
+        if ((! is_string($value) && ! is_int($value)) || ! preg_match('/^(0|[1-9][0-9]{0,'.($digits - 1).'})(\.[0-9]{1,'.$scale.'})?$/xD', (string) $value)) {
             throw ValidationException::withMessages([$field => "Use um número positivo, sem separador de milhares e com até {$scale} casas decimais."]);
         }
 

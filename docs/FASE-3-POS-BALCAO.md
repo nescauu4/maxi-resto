@@ -53,6 +53,29 @@ Navegador, exclusivamente em `restaurante_test`: entrada, vínculo POS, abertura
 
 Migrations aplicadas à base de desenvolvimento sem apagar dados: seis migrations. Nenhum funcionário, produto ou venda demonstrativa foi criado nessa base por esta entrega.
 
+## Segundo incremento — correções e reembolsos (12–14/12/2026)
+
+Iniciado no Codex em 12/12/2026 e verificado em 14/12/2026. Migration aditiva `2026_12_12_073004_add_pos_corrections_and_refunds`.
+
+| Área | Implementação |
+| --- | --- |
+| Descontos | Valor ou percentagem sobre o rascunho, com aprovação do gerente; distribuição exata por linha em centavos; editar linhas retira o desconto e exige nova aprovação; autoridade revogada bloqueia a confirmação |
+| Devolução parcial | Quantidade de uma linha vendida; limites acumulados por linha; estado físico «Ainda não usado» / «Já usado» com destino obrigatório no segundo caso |
+| Cancelamento | Todas as quantidades ainda não corrigidas; venda original e linhas conservadas; venda não paga não gera reembolso |
+| Rejeição de recebimento | Digital pendente rejeitado com aprovação; referência conservada; nunca origina reembolso |
+| Reembolso em dinheiro | Só sobre crédito realmente recebido, a partir do recebimento de origem; confirmação de entrega ao cliente; saída de dinheiro uma única vez |
+| Reembolso digital | Pedido reserva o crédito até confirmação com referência única e evidência; anulação liberta a reserva; reembolso confirmado não pode ser anulado; aprovador revogado exige reautorização |
+| Divergências | Excedente digital pode ser devolvido com autorização, sem alterar a alocação da venda |
+| Fecho | Reembolso após fecho não altera o snapshot congelado |
+
+Estas correções são comerciais: não movimentam stock nem registam desperdício automaticamente (stock pertence ao ERP).
+
+**Evidência (14/12/2026): 89 testes / 802 asserções em MySQL**, incluindo 16 testes de correções e quatro de concorrência com processos independentes. Dois caixas não conseguem reembolsar o mesmo recebimento duas vezes e a repetição concorrente do mesmo reembolso gera uma única saída de dinheiro.
+
+Navegador, com base local de ensaio: venda de 3 × 350,00 paga em dinheiro (entregue 1 100,00, troco 50,00), devolução parcial de 1 unidade «Ainda não usado» e reembolso em dinheiro de 350,00 (líquido 700,00, saldo 0); venda de 200,00 em M-Pesa confirmada, cancelamento «Já usado» com destino, reembolso digital reservado e confirmado com referência própria. Sem erros na consola.
+
+Correção de portabilidade: a validação de valores (`App\Support\Money::decimal`) tinha um espaço dentro do quantificador da expressão regular. PCRE2 ≥ 10.43 (PHP para Windows) aceita-o, mas PCRE2 10.42 (Ubuntu 24.04/Debian 12) recusava todos os montantes. Corrigido; relevante para o servidor do restaurante.
+
 ## Estado do backlog e limites
 
 | Incremento | Estado real |
@@ -60,17 +83,17 @@ Migrations aplicadas à base de desenvolvimento sem apagar dados: seis migration
 | POS-A | Catálogo simples e rascunho implementados; variantes/extras/receitas ficam para catálogo completo |
 | POS-B | Aprovação síncrona, abertura, sangria/suprimento; sem transferência entre caixas |
 | POS-C | Venda integral do rascunho, dinheiro, troco, parciais/mistos; divisão por itens/pessoas segue em POS-F |
-| POS-D | Registo/confirmação manual, referência e lista de pendências/divergências; falta resolução financeira |
-| POS-E | Fecho/recontagem; faltam descontos, cancelamentos, devoluções e reembolsos |
+| POS-D | Registo/confirmação manual, referência, pendências/divergências, rejeição e reembolso de divergências |
+| POS-E | Fecho/recontagem, descontos, cancelamentos, devoluções parciais e reembolsos em dinheiro/digitais |
 | POS-F a POS-H | Mesas, divisão/transferências, KDS, takeaway/delivery e impressão ainda ausentes |
 
 Não há stock, receitas/produção, entrega física confirmada, crédito, despesas, emissão fiscal, integração de pagamentos, cloud ou MVL. O rascunho de balcão não representa tarefa enviada à cozinha. Observações não modelam extras nem alterações de ingredientes.
 
-Divergências preservam recebimentos externos, mas **ainda não permitem crédito, reembolso ou resolução pelo gerente**. Referências registadas não são apagadas para forçar reutilização. O responsável deve manter um único código por conta recebedora real; ainda não há editor da identidade de contas usadas.
+Divergências preservam recebimentos externos e podem ser devolvidas com autorização do gerente; **ainda não existe crédito de cliente**. Referências registadas não são apagadas para forçar reutilização. O responsável deve manter um único código por conta recebedora real; ainda não há editor da identidade de contas usadas.
 
 Sessões pertencem ao operador. Não há substituição forçada do responsável ausente ou transferência de custódia. Recuperação de identidade/dispositivo usa os procedimentos administrativos existentes; não apagar sessões abertas para resolver bloqueios.
 
-Próximo incremento: concluir POS-D/POS-E com resolução de divergências, descontos, cancelamentos/devoluções e reembolsos rastreáveis. Depois POS-F (mesas/divisão), POS-G (KDS) e POS-H, respeitando dependências ERP e ensaios físicos.
+Próximo incremento: POS-F (mesas, juntar/transferir consumos e divisão por produtos ou valor/pessoas). Depois POS-G (KDS) e POS-H, respeitando dependências ERP e ensaios físicos.
 
 ## Iniciar ensaio local
 
