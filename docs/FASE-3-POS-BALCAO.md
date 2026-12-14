@@ -139,6 +139,22 @@ Migration aditiva `2026_12_14_150636_add_pos_takeaway_delivery`: `delivery_zones
 
 Testes: `PosChannelsTest` (5 testes: takeaway completo com cozinha, entrega com zonas/taxa/pagamento antes da saída, entrega falhada sem reembolso automático, cancelamento com aprovação e recusa quando há dinheiro recebido, zonas no ADM). Suíte: 113 testes / 1 204 asserções em MySQL (Linux: 112/113, só a verificação de MySQL 8.4). Navegador: takeaway T-1 pago, levantamento recusado antes da cozinha, KDS, levantamento; entrega E-2 com taxa de 150,00, saída com responsável e entrega confirmada; sem respostas 5xx.
 
+## Sexto incremento — POS-H comprovativos e impressão (14/12/2026)
+
+Migration aditiva `2026_12_14_151457_create_pos_print_jobs`: `print_jobs` guarda cada cópia (documento, número da cópia, original/reimpressão, estado, motivo, quem pediu, em que dispositivo, quem registou o resultado).
+
+| Área | Implementação (PR-15, RN-22, TS-53) |
+| --- | --- |
+| Comprovativo da venda | Na venda, «Imprimir comprovativo» abre uma página de 80 mm (estabelecimento, venda, operador, origem, linhas, desconto, correções, total, pagamentos confirmados com entregue/troco, reembolsado, saldo) com a menção **«Comprovativo interno — não é fatura nem documento fiscal»** (PG-10/D-16 por validar) |
+| Pedido de cozinha | No KDS, «Imprimir» por cartão, num separador novo para o ecrã continuar a funcionar; o cartão mostra «Impressão: não saiu / resultado incerto» |
+| Resultado | Depois de imprimir, o operador indica «Saiu», «Não saiu» ou «Não sei». Com uma cópia por confirmar ou incerta não se pode imprimir outra: verifica-se o papel primeiro |
+| Original e reimpressão | Enquanto nenhuma cópia saiu, a próxima continua «Original». Depois de uma cópia impressa, as seguintes são «REIMPRESSÃO N.º n», com motivo obrigatório e referência ao original |
+| Separação | O POS imprime comprovativos; o KDS imprime pedidos de cozinha. Imprimir nunca altera a venda, os pagamentos ou a cozinha |
+
+Testes: `PosPrintingTest` (3). Suíte: 116 testes / 1 253 asserções em MySQL (Linux: 115/116, só a verificação de MySQL 8.4). Navegador: impressão aberta automaticamente uma vez, resultado registado, reimpressão marcada e pré-visualização de papel.
+
+Limite: a impressão é feita pelo navegador do terminal. A fila local autenticada, a impressão automática na cozinha, a gaveta e os modelos de impressora dependem do ensaio físico (D-15, DEV-A, doc 19).
+
 ## Estado do backlog e limites
 
 | Incremento | Estado real |

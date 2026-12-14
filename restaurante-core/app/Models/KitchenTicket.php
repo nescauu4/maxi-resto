@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** Kitchen ticket (KDS): one «Enviar para a cozinha», prepared as a whole: pending → preparing → ready → delivered. */
 class KitchenTicket extends Model
@@ -26,6 +27,11 @@ class KitchenTicket extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(KitchenTicketLine::class)->orderBy('id');
+    }
+
+    public function latestPrint(): HasOne
+    {
+        return $this->hasOne(PrintJob::class, 'document_id')->where('document_type', 'kitchen_ticket')->latestOfMany('copy_number');
     }
 
     public function account(): BelongsTo

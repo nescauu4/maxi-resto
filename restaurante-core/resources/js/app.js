@@ -69,7 +69,7 @@ if (kdsWrapper) {
     // Kitchen actions are sent without leaving the page, so the sound choice and the screen stay as they are.
     kdsWrapper.addEventListener('submit', async (event) => {
         const form = event.target.closest('form');
-        if (!form) return;
+        if (!form || form.hasAttribute('data-kds-print')) return;
         event.preventDefault();
         form.querySelector('button').disabled = true;
         try {
@@ -89,3 +89,6 @@ if (kdsWrapper) {
     });
     setInterval(refresh, 10000);
 }
+
+document.querySelector('[data-print-now]')?.addEventListener('click', () => window.print());
+if (document.querySelector('[data-auto-print]')) window.addEventListener('load', () => window.print());

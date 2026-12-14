@@ -3,6 +3,7 @@
 use App\Http\Controllers\Kds\KitchenController;
 use App\Http\Controllers\Pos\CatalogController;
 use App\Http\Controllers\Pos\CounterController;
+use App\Http\Controllers\Pos\PrintController;
 use App\Http\Controllers\Pos\TableController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,7 @@ Route::prefix('pos')->name('pos.')->group(function () {
         Route::get('/mesas', [TableController::class, 'index'])->name('tables');
         Route::get('/takeaway', [TableController::class, 'channels'])->name('channels');
         Route::get('/mesas/atendimentos/{id}', [TableController::class, 'show'])->whereNumber('id')->name('tables.show');
+        Route::get('/impressao/{id}', [PrintController::class, 'receipt'])->whereNumber('id')->name('print');
         Route::post('/operacoes/{operation}', [CounterController::class, 'command'])->middleware('throttle:90,1')->name('command');
     });
 });
@@ -31,6 +33,7 @@ Route::prefix('pos')->name('pos.')->group(function () {
 Route::prefix('cozinha')->name('kds.')->middleware('can:kitchen.prepare')->group(function () {
     Route::get('/', [KitchenController::class, 'index'])->name('index');
     Route::get('/fila', [KitchenController::class, 'board'])->name('board');
+    Route::get('/impressao/{id}', [PrintController::class, 'kitchen'])->whereNumber('id')->name('print');
     Route::post('/ecra', [KitchenController::class, 'bind'])->middleware('throttle:10,1')->name('bind');
     Route::delete('/ecra', [KitchenController::class, 'unbind'])->name('unbind');
     Route::post('/operacoes/{operation}', [KitchenController::class, 'command'])->middleware('throttle:90,1')->name('command');

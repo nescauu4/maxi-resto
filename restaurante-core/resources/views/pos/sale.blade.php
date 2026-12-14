@@ -30,7 +30,7 @@
 @endif @include('pos.payment-correction')</section>@empty<p class="text-secondary">Sem pagamentos registados.</p>@endforelse
 @include('pos.refunds')
 </section>
-<aside class="col-lg-5"><section class="workspace-card"><h2 class="h5">Receber pagamento</h2>
+<aside class="col-lg-5">@include('pos.receipt-card')<section class="workspace-card"><h2 class="h5">Receber pagamento</h2>
 @if(!$canReceive)<p>Abra uma sessão de caixa neste terminal para receber ou confirmar pagamentos.</p><a href="{{ route('pos.cash') }}">Abrir caixa</a>
 @elseif($sale->balance() > 0)
 @can('payments.record')

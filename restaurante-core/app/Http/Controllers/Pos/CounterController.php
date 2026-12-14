@@ -9,6 +9,7 @@ use App\Actions\Pos\Corrections;
 use App\Actions\Pos\Kitchen;
 use App\Actions\Pos\Orders;
 use App\Actions\Pos\Payments;
+use App\Actions\Pos\Printing;
 use App\Actions\Pos\Refunds;
 use App\Actions\Pos\TableService;
 use App\Http\Controllers\Controller;
@@ -17,6 +18,7 @@ use App\Models\Device;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
 use App\Models\PosOrder;
+use App\Models\PrintJob;
 use App\Models\Product;
 use App\Models\ReceivingAccount;
 use App\Models\Sale;
@@ -136,7 +138,10 @@ final class CounterController extends Controller
         $people = (int) $request->query('pessoas', 0);
         $split = $people >= 2 && $people <= 50 && $sale->balance() > 0 ? Money::split($sale->balance(), $people) : null;
 
-        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned', 'correctableLines', 'people', 'split'));
+        $prints = PrintJob::where('establishment_id', $request->user()->establishment_id)->where('document_type', 'sale_receipt')
+            ->where('document_id', $sale->id)->orderBy('copy_number')->get();
+
+        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned', 'correctableLines', 'people', 'split', 'prints'));
     }
 
     public function pending(Request $request): mixed
@@ -150,7 +155,7 @@ final class CounterController extends Controller
         return view('pos.pending', compact('payments', 'refunds'));
     }
 
-    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen, Channels $channels): mixed
+    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen, Channels $channels, Printing $printing): mixed
     {
         $operations = [
             'open' => [$cash, 'open'], 'move' => [$cash, 'move'], 'count' => [$cash, 'count'],
@@ -166,7 +171,7 @@ final class CounterController extends Controller
             'table-send' => [$tables, 'send'], 'kitchen-deliver' => [$kitchen, 'deliver'],
             'channel-open' => [$channels, 'open'], 'channel-update' => [$channels, 'update'], 'channel-pickup' => [$channels, 'pickup'],
             'channel-dispatch' => [$channels, 'dispatch'], 'channel-deliver' => [$channels, 'deliver'], 'channel-fail' => [$channels, 'fail'],
-            'channel-cancel' => [$channels, 'cancel'],
+            'channel-cancel' => [$channels, 'cancel'], 'print' => [$printing, 'request'], 'print-result' => [$printing, 'result'],
         ];
         abort_unless(isset($operations[$operation]), 404);
         try {
@@ -177,6 +182,9 @@ final class CounterController extends Controller
         }
         if ($request->expectsJson()) {
             return response()->json($result);
+        }
+        if ($result['type'] === 'print_job') {
+            return redirect()->route('pos.print', $result['id'])->with(isset($result['recorded']) ? ['status' => 'Resultado da impressão registado.'] : ['print_new' => $result['id']]);
         }
         if ($result['type'] === 'kitchen_ticket') {
             return redirect()->back()->with('status', 'Pedido de cozinha '.$result['number'].' entregue.');

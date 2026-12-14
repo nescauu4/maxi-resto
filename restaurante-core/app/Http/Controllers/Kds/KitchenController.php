@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Kds;
 
 use App\Actions\Pos\Kitchen;
+use App\Actions\Pos\Printing;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\KitchenTicket;
@@ -69,9 +70,9 @@ final class KitchenController extends Controller
         return view('kds.board', ['tickets' => $this->queue($request)]);
     }
 
-    public function command(Request $request, string $operation, Kitchen $kitchen): mixed
+    public function command(Request $request, string $operation, Kitchen $kitchen, Printing $printing): mixed
     {
-        $operations = ['start' => [$kitchen, 'start'], 'ready' => [$kitchen, 'ready']];
+        $operations = ['start' => [$kitchen, 'start'], 'ready' => [$kitchen, 'ready'], 'print' => [$printing, 'request'], 'print-result' => [$printing, 'result']];
         abort_unless(isset($operations[$operation]), 404);
         try {
             $result = $operations[$operation]($request->user(), $this->display($request), $request->except(['_token', '_method']));
@@ -81,6 +82,9 @@ final class KitchenController extends Controller
         }
         if ($request->expectsJson()) {
             return response()->json($result);
+        }
+        if ($result['type'] === 'print_job') {
+            return redirect()->route('kds.print', $result['id'])->with(isset($result['recorded']) ? ['status' => 'Resultado da impressão registado.'] : ['print_new' => $result['id']]);
         }
 
         return redirect()->route('kds.index')->with('status', 'Pedido '.$result['number'].' · '.KitchenTicket::STATES[$result['state']].'.');
@@ -92,6 +96,6 @@ final class KitchenController extends Controller
         return KitchenTicket::where('establishment_id', $request->user()->establishment_id)
             ->where(fn ($query) => $query->whereIn('state', KitchenTicket::OPEN_STATES)
                 ->orWhere(fn ($cancelled) => $cancelled->where('state', 'cancelled')->where('cancelled_at', '>=', now()->subMinutes(self::CANCELLED_MINUTES))))
-            ->with('lines')->orderBy('sent_at')->orderBy('id')->limit(120)->get();
+            ->with(['lines', 'latestPrint'])->orderBy('sent_at')->orderBy('id')->limit(120)->get();
     }
 }
