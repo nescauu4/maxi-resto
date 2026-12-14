@@ -60,6 +60,15 @@
 <div class="row g-2 align-items-center mb-2"><label class="col-7 col-form-label small" for="sell-{{ $item->id }}">{{ $item->name }} <span class="text-secondary">(até {{ \App\Support\Money::quantityDisplay((string) $item->remaining()) }} {{ $item->unit }})</span></label>
 <div class="col-5"><input class="form-control form-control-sm" id="sell-{{ $item->id }}" name="quantities[{{ $item->id }}]" inputmode="decimal" value="{{ \App\Support\Money::quantityInput((string) $item->remaining()) }}"></div></div>
 @endforeach
+@can('orders.create')
+<label class="form-check mt-3"><input class="form-check-input" type="checkbox" data-discount-toggle> <span class="form-check-label">Aplicar desconto (exige autorização)</span></label>
+<fieldset class="border rounded p-3 mt-2" data-discount-fields disabled hidden><legend class="visually-hidden">Desconto</legend>
+<div class="row g-2"><div class="col-6"><label class="form-label small" for="discount-kind">Tipo</label><select class="form-select form-select-sm" id="discount-kind" name="discount_kind"><option value="amount">Valor (MZN)</option><option value="percent">Percentagem</option></select></div>
+<div class="col-6"><label class="form-label small" for="discount-value">Desconto</label><input class="form-control form-control-sm" id="discount-value" name="discount_value" inputmode="decimal" required></div></div>
+<p class="small text-secondary mt-2 mb-0">Aplica-se só às quantidades desta cobrança e é distribuído pelas linhas para devoluções futuras.</p>
+@include('pos.approval', ['prefix' => 'discount', 'approvalLabel' => 'responsável com competência de preços', 'reasonLabel' => 'Motivo do desconto'])
+</fieldset>
+@endcan
 <button class="btn btn-dark btn-lg w-100 mt-2">Confirmar venda dos itens selecionados</button></form>
 @else
 <p class="border-top pt-3 mb-0">Para cobrar, abra uma sessão de caixa neste terminal. <a href="{{ route('pos.cash') }}">Abrir caixa</a></p>

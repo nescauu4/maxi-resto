@@ -14,6 +14,7 @@ use App\Actions\Pos\Refunds;
 use App\Actions\Pos\TableService;
 use App\Http\Controllers\Controller;
 use App\Models\CashSession;
+use App\Models\CashTransfer;
 use App\Models\Device;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
@@ -92,8 +93,12 @@ final class CounterController extends Controller
             ->where('device_id', $terminal->id)->where('state', '<>', 'closed')->first();
         $pending = $session ? PaymentAttempt::where('cash_session_id', $session->id)->unresolved()->get() : collect();
         $refunds = $session ? PaymentRefund::where('cash_session_id', $session->id)->where('state', 'pending')->get() : collect();
+        $otherSessions = $session ? CashSession::where('establishment_id', $request->user()->establishment_id)->where('state', 'open')
+            ->whereKeyNot($session->id)->with(['device', 'operator'])->orderBy('id')->get() : collect();
+        $transfers = $session ? CashTransfer::where(fn ($query) => $query->where('source_session_id', $session->id)->orWhere('target_session_id', $session->id))
+            ->with(['source.device', 'source.operator', 'target.device', 'target.operator'])->latest('id')->get() : collect();
 
-        return view('pos.cash', compact('terminal', 'session', 'pending', 'refunds'));
+        return view('pos.cash', compact('terminal', 'session', 'pending', 'refunds', 'otherSessions', 'transfers'));
     }
 
     public function closure(Request $request, int $id): mixed
@@ -171,7 +176,7 @@ final class CounterController extends Controller
             'table-send' => [$tables, 'send'], 'kitchen-deliver' => [$kitchen, 'deliver'],
             'channel-open' => [$channels, 'open'], 'channel-update' => [$channels, 'update'], 'channel-pickup' => [$channels, 'pickup'],
             'channel-dispatch' => [$channels, 'dispatch'], 'channel-deliver' => [$channels, 'deliver'], 'channel-fail' => [$channels, 'fail'],
-            'channel-cancel' => [$channels, 'cancel'], 'print' => [$printing, 'request'], 'print-result' => [$printing, 'result'],
+            'channel-cancel' => [$channels, 'cancel'], 'cash-transfer' => [$cash, 'transfer'], 'cash-transfer-resolve' => [$cash, 'resolveTransfer'], 'print' => [$printing, 'request'], 'print-result' => [$printing, 'result'],
         ];
         abort_unless(isset($operations[$operation]), 404);
         try {

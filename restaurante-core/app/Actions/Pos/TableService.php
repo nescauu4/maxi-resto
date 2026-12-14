@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\Money;
 use App\Support\PosTerminal;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -187,7 +188,7 @@ final class TableService
 
     public function sell(User $actor, PosTerminal $terminal, array $data): array
     {
-        return $this->commands->run($actor, $terminal, 'sales.confirm', 'pos.table.sold', $data, function () use ($actor, $terminal, $data) {
+        return $this->commands->run($actor, $terminal, 'sales.confirm', 'pos.table.sold', $data, function (int $command) use ($actor, $terminal, $data) {
             $session = $this->cash->active($actor, $terminal);
             $account = $this->account($actor, $data);
             $portions = $this->portions($account, $data);
@@ -202,22 +203,54 @@ final class TableService
                 abort_if($total > Money::MAX_CENTS, 422, 'O total excede o limite de ensaio.');
                 $lines[] = ['item' => $item, 'quantity' => $portion['quantity'], 'cents' => $cents];
             }
+            $discount = $this->discount($actor, $command, $account, $lines, $total, $data);
+            $shares = $discount > 0 ? Money::allocate($discount, array_map(fn ($line) => $line['cents'], $lines)) : array_fill(0, count($lines), 0);
             $sale = Sale::create(['establishment_id' => $actor->establishment_id, 'service_account_id' => $account->id, 'cash_session_id' => $session->id,
-                'operator_id' => $actor->id, 'total_cents' => $total, 'discount_cents' => 0, 'paid_cents' => 0, 'version' => 1, 'confirmed_at' => now()]);
-            foreach ($lines as $line) {
+                'operator_id' => $actor->id, 'total_cents' => $total - $discount, 'discount_cents' => $discount, 'paid_cents' => 0, 'version' => 1, 'confirmed_at' => now()]);
+            foreach ($lines as $index => $line) {
                 $item = $line['item'];
                 SaleLine::create(['establishment_id' => $actor->establishment_id, 'sale_id' => $sale->id, 'service_item_id' => $item->id,
                     'product_id' => $item->product_id, 'name' => $item->name, 'unit' => $item->unit, 'quantity' => $line['quantity'],
                     'unit_price' => $item->unit_price, 'price_version' => $item->price_version,
-                    'gross_cents' => $line['cents'], 'discount_cents' => 0, 'total_cents' => $line['cents']]);
+                    'gross_cents' => $line['cents'], 'discount_cents' => $shares[$index], 'total_cents' => $line['cents'] - $shares[$index]]);
                 $item->sold_quantity = (string) BigDecimal::of($item->sold_quantity)->plus($line['quantity']);
                 $item->save();
             }
             $this->touch($account);
 
-            return ['type' => 'sale', 'id' => $sale->id, 'service_account_id' => $account->id, 'total_cents' => $total,
+            return ['type' => 'sale', 'id' => $sale->id, 'service_account_id' => $account->id, 'total_cents' => $total - $discount, 'discount_cents' => $discount,
                 'lines' => collect($lines)->map(fn ($line) => [$line['item']->id, $line['quantity'], $line['cents']])->all()];
         });
+    }
+
+    /**
+     * Optional discount on the portions being sold (POS-04, PG-07): amount or percentage of their value,
+     * approved by someone with prices.change for exactly these portions and values.
+     *
+     * @param  list<array{item: ServiceItem, quantity: string, cents: int}>  $lines
+     */
+    private function discount(User $actor, int $command, ServiceAccount $account, array $lines, int $gross, array $data): int
+    {
+        if (blank($data['discount_kind'] ?? null)) {
+            return 0;
+        }
+        Validator::make($data, ['discount_kind' => ['required', 'in:amount,percent']])->validate();
+        if ($data['discount_kind'] === 'percent') {
+            $percent = Money::decimal($data['discount_value'] ?? null, 'discount_value', 2, 3);
+            abort_if(BigDecimal::of($percent)->isGreaterThan(100), 422, 'A percentagem não pode exceder 100.');
+            $discount = BigDecimal::of($gross)->multipliedBy($percent)->dividedBy(100, 0, RoundingMode::HalfUp)->toInt();
+        } else {
+            $discount = Money::cents($data['discount_value'] ?? null, 'discount_value');
+        }
+        if ($discount <= 0) {
+            throw ValidationException::withMessages(['discount_value' => 'Indique um desconto superior a zero ou não aplique desconto.']);
+        }
+        abort_if($discount > $gross, 422, 'O desconto não pode exceder o total.');
+        $this->approval->consume($actor, $command, 'service_discount', ['account_id' => $account->id, 'version' => $account->version,
+            'gross_cents' => $gross, 'discount_cents' => $discount, 'net_cents' => $gross - $discount,
+            'lines' => array_map(fn ($line) => [$line['item']->id, $line['quantity'], $line['cents']], $lines)], $data, 'prices.change');
+
+        return $discount;
     }
 
     public function close(User $actor, PosTerminal $terminal, array $data): array

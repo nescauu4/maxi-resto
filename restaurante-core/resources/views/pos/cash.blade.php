@@ -12,7 +12,8 @@
 <div class="row g-3"><div class="col-sm-6"><label class="form-label" for="kind">Movimento</label><select class="form-select" name="kind" id="kind"><option value="supply">Suprimento · entrada</option><option value="withdrawal">Sangria · saída</option></select></div><div class="col-sm-6"><label class="form-label" for="amount">Montante em MZN</label><input class="form-control" type="text" inputmode="decimal" name="amount" id="amount" required></div></div>
 @include('pos.approval',['prefix'=>'move'])<button class="btn btn-dark mt-3">Autorizar movimento</button></form>
 </section></div><div class="col-lg-5"><section class="workspace-card"><h2 class="h5">Preparar o fecho</h2><p>A contagem bloqueia novos movimentos em dinheiro nesta sessão. Conte o dinheiro físico antes de consultar o valor esperado.</p>
-<form method="post" action="{{ route('pos.command','count') }}">@include('pos.key',['version'=>$session->version,'sessionId'=>$session->id])<button class="btn btn-outline-dark">Iniciar contagem</button></form></section></div></div>
+<form method="post" action="{{ route('pos.command','count') }}">@include('pos.key',['version'=>$session->version,'sessionId'=>$session->id])<button class="btn btn-outline-dark">Iniciar contagem</button></form></section>
+@include('pos.cash-transfers')</div></div>
 @elseif($session->counted_cents === null)
 <section class="workspace-card" style="max-width:680px"><h2 class="h5">Contagem cega · sessão #{{ $session->id }}</h2><p class="text-secondary">Conte o dinheiro físico. O valor esperado será mostrado depois de submeter.</p>
 <form method="post" action="{{ route('pos.command','submit-count') }}">@include('pos.key',['version'=>$session->version,'sessionId'=>$session->id])

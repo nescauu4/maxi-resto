@@ -92,3 +92,9 @@ if (kdsWrapper) {
 
 document.querySelector('[data-print-now]')?.addEventListener('click', () => window.print());
 if (document.querySelector('[data-auto-print]')) window.addEventListener('load', () => window.print());
+
+// Discount fields stay disabled (not validated, not sent) unless the cashier chooses to apply one.
+document.querySelectorAll('[data-discount-toggle]').forEach((toggle) => {
+    const fields = toggle.closest('form').querySelector('[data-discount-fields]');
+    toggle.addEventListener('change', () => { fields.disabled = !toggle.checked; fields.hidden = !toggle.checked; });
+});

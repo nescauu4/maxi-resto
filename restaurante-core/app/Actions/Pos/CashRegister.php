@@ -4,6 +4,7 @@ namespace App\Actions\Pos;
 
 use App\Models\CashMovement;
 use App\Models\CashSession;
+use App\Models\CashTransfer;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
 use App\Models\PosOrder;
@@ -63,11 +64,67 @@ final class CashRegister
         });
     }
 
+    /** First leg: the cash leaves this session towards another open register, with manager approval. */
+    public function transfer(User $actor, PosTerminal $terminal, array $data): array
+    {
+        return $this->commands->run($actor, $terminal, 'cash.open.request', 'pos.cash.transfer.requested', $data, function (int $command) use ($actor, $terminal, $data) {
+            $session = $this->active($actor, $terminal);
+            $this->checkSession($session, $data);
+            Validator::make($data, ['target_session_id' => ['required', 'integer']])->validate();
+            $target = CashSession::where('establishment_id', $actor->establishment_id)->whereKeyNot($session->id)->findOrFail($data['target_session_id']);
+            abort_unless($target->state === 'open', 409, 'O caixa de destino não está aberto.');
+            $cents = Money::cents($data['amount'] ?? null);
+            if ($cents <= 0) {
+                throw ValidationException::withMessages(['amount' => 'Indique um montante superior a zero.']);
+            }
+            abort_if($cents > $this->expected($session), 409, 'A transferência excede o dinheiro esperado nesta sessão.');
+            $this->approval->consume($actor, $command, 'cash_transfer', ['session_id' => $session->id, 'version' => $session->version,
+                'target_session_id' => $target->id, 'amount_cents' => $cents], $data);
+            $transfer = CashTransfer::create(['establishment_id' => $actor->establishment_id, 'source_session_id' => $session->id,
+                'target_session_id' => $target->id, 'requested_by' => $actor->id, 'request_command_id' => $command, 'amount_cents' => $cents,
+                'reason' => $data['reason'], 'state' => 'pending', 'version' => 1, 'requested_at' => now()]);
+            $this->movement($actor, $session, $command, 'transfer_out', -$cents, 'Transferência #'.$transfer->id.' · '.$data['reason']);
+            $session->increment('version');
+
+            return ['type' => 'cash_session', 'id' => $session->id, 'transfer_id' => $transfer->id, 'amount_cents' => $cents, 'target_session_id' => $target->id];
+        });
+    }
+
+    /** Second leg, by the destination operator: accept into this session, or refuse and return the cash to the source. */
+    public function resolveTransfer(User $actor, PosTerminal $terminal, array $data): array
+    {
+        return $this->commands->run($actor, $terminal, 'cash.open.request', 'pos.cash.transfer.resolved', $data, function (int $command) use ($actor, $terminal, $data) {
+            $session = $this->active($actor, $terminal);
+            $valid = Validator::make($data, ['transfer_id' => ['required', 'integer'], 'decision' => ['required', Rule::in(['accept', 'reject'])],
+                'note' => ['nullable', 'string', 'max:300']])->validate();
+            $transfer = CashTransfer::where('establishment_id', $actor->establishment_id)->findOrFail($valid['transfer_id']);
+            abort_unless($transfer->target_session_id === $session->id, 403, 'Só o caixa de destino aceita ou recusa esta transferência.');
+            ExecuteCommand::version($transfer, $data);
+            abort_unless($transfer->state === 'pending', 409, 'Esta transferência já foi resolvida.');
+            $accept = $valid['decision'] === 'accept';
+            $label = 'Transferência #'.$transfer->id;
+            if ($accept) {
+                $this->movement($actor, $session, $command, 'transfer_in', $transfer->amount_cents, $label.' · recebida');
+                $session->increment('version');
+            } else {
+                $source = CashSession::findOrFail($transfer->source_session_id);
+                $this->movement($actor, $source, $command, 'transfer_return', $transfer->amount_cents, $label.' · recusada e devolvida');
+                $source->increment('version');
+            }
+            $transfer->update(['state' => $accept ? 'accepted' : 'rejected', 'resolved_by' => $actor->id, 'resolve_command_id' => $command,
+                'resolved_at' => now(), 'resolution_note' => $valid['note'] ?? null, 'version' => $transfer->version + 1]);
+
+            return ['type' => 'cash_session', 'id' => $session->id, 'transfer_id' => $transfer->id, 'state' => $transfer->state, 'amount_cents' => $transfer->amount_cents];
+        });
+    }
+
     public function count(User $actor, PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'cash.close.request', 'pos.cash.counting', $data, function () use ($actor, $terminal, $data) {
             $session = $this->active($actor, $terminal);
             $this->checkSession($session, $data);
+            abort_if(CashTransfer::where('state', 'pending')->where(fn ($query) => $query->where('source_session_id', $session->id)
+                ->orWhere('target_session_id', $session->id))->exists(), 409, 'Há transferências entre caixas por aceitar. Resolva-as antes de contar.');
             abort_if(PosOrder::where('cash_session_id', $session->id)->where('state', 'draft')->whereHas('lines')->exists(), 409, 'Confirme os pedidos ou remova as linhas dos rascunhos antes de iniciar a contagem.');
             $session->update(['state' => 'counting', 'version' => $session->version + 1]);
 

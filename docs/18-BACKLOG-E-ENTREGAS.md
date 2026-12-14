@@ -36,7 +36,7 @@ Saída: utilizadores e instalação configuráveis. TVs/impressão avançadas se
 
 ## POS — incrementos
 
-DEC-009 autorizou esta fase. Em 12/12/2026, foi entregue o [primeiro incremento de balcão](FASE-3-POS-BALCAO.md): base de POS-A/B/C, digitais manuais de POS-D e fecho de POS-E. Em 14/12/2026 foram verificados resolução de divergências, descontos, cancelamentos, devoluções e reembolsos (POS-D/POS-E) e implementados POS-F (mesas, transferências e divisão de conta) e POS-G (KDS com fila e estados, sem consumo de ingredientes, conforme a dependência abaixo). POS-H continua por implementar. A tabela abaixo mantém o âmbito completo; consultar o relatório para o estado exato.
+DEC-009 autorizou esta fase. Em 12/12/2026, foi entregue o [primeiro incremento de balcão](FASE-3-POS-BALCAO.md): base de POS-A/B/C, digitais manuais de POS-D e fecho de POS-E. Em 14/12/2026 foram verificados resolução de divergências, descontos, cancelamentos, devoluções e reembolsos (POS-D/POS-E) e implementados POS-F (mesas, transferências e divisão de conta) e POS-G (KDS com fila e estados, sem consumo de ingredientes, conforme a dependência abaixo). POS-H foi implementado no mesmo dia (takeaway/entregas, comprovativos e impressão pelo navegador, desconto em atendimento e transferência entre caixas); a fila de impressão física continua em DEV-A. A tabela abaixo mantém o âmbito completo; consultar o relatório para o estado exato.
 
 | ID | Trabalho | Dependência | Evidência de conclusão |
 | --- | --- | --- | --- |

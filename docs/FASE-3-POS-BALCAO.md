@@ -155,26 +155,39 @@ Testes: `PosPrintingTest` (3). Suíte: 116 testes / 1 253 asserções em MySQL (
 
 Limite: a impressão é feita pelo navegador do terminal. A fila local autenticada, a impressão automática na cozinha, a gaveta e os modelos de impressora dependem do ensaio físico (D-15, DEV-A, doc 19).
 
+## Sétimo incremento — POS-H lacunas finais: desconto em atendimento e transferência entre caixas (14/12/2026)
+
+Migration aditiva `2026_12_14_152012_add_pos_cash_transfers`: `cash_movements.kind` aceita `transfer_out`, `transfer_in` e `transfer_return`; `cash_transfers` guarda a transferência (caixa de origem e de destino, valor, motivo, estado, quem pediu/resolveu e os comandos). Valor positivo e caixas diferentes são garantidos na base.
+
+| Área | Implementação (POS-04, POS-05) |
+| --- | --- |
+| Desconto em mesa/takeaway/entrega | Ao cobrar, «Aplicar desconto» por valor ou percentagem, com gerente/administrador (`prices.change`, PG-07) e motivo. Não pode ser zero nem maior do que o total cobrado; é distribuído pelas linhas (`Money::allocate`) e fica na venda e no comprovativo |
+| Transferência entre caixas | No caixa aberto, «Transferir para outro caixa»: destino, valor e motivo, com gerente (`cash.authorize`). O valor sai logo do caixa de origem (não pode exceder o esperado) e fica «Por aceitar» |
+| Aceitar / recusar | Só o operador do caixa de destino resolve: «Contei e aceito» entra no destino; «Recusar» devolve o valor ao caixa de origem. As duas pernas partilham a referência da transferência |
+| Fecho | Nenhum dos caixas pode ser contado enquanto houver uma transferência por resolver que o envolva |
+
+Testes: `PosCashTransferAndDiscountTest` (2). Suíte: 118 testes / 1 289 asserções em MySQL (Linux: 117/118, só a verificação de MySQL 8.4).
+
 ## Estado do backlog e limites
 
 | Incremento | Estado real |
 | --- | --- |
 | POS-A | Catálogo simples e rascunho implementados; variantes/extras/receitas ficam para catálogo completo |
-| POS-B | Aprovação síncrona, abertura, sangria/suprimento; sem transferência entre caixas |
+| POS-B | Aprovação síncrona, abertura, sangria/suprimento; transferência entre caixas com aceitação no destino (POS-H) |
 | POS-C | Venda integral do rascunho, dinheiro, troco, parciais/mistos; divisão por itens/pessoas implementada em POS-F para mesas |
 | POS-D | Registo/confirmação manual, referência, pendências/divergências, rejeição e reembolso de divergências |
 | POS-E | Fecho/recontagem, descontos, cancelamentos, devoluções parciais e reembolsos em dinheiro/digitais |
 | POS-F | Mesas, juntar/libertar, transferências, junção de atendimentos, divisão por itens e por pessoas, encerramento |
 | POS-G | Envio de itens de mesa, KDS com preparação/pronto, entrega no POS, cancelamento e transferência depois do envio; sem consumo de ingredientes (ERP) |
-| POS-H | Takeaway/delivery e impressão ainda ausentes |
+| POS-H | Takeaway e entregas por zonas, comprovativos e pedidos de cozinha impressos pelo navegador com original/reimpressão, desconto em atendimento, transferência entre caixas. Fila de impressão física pendente (DEV-A/D-15) |
 
-Não há stock, receitas/produção, entrega ao domicílio, crédito, despesas, emissão fiscal, integração de pagamentos, cloud ou MVL. O rascunho de balcão não é enviado à cozinha; só itens de mesa. Observações não modelam extras nem alterações de ingredientes.
+**O âmbito POS-A a POS-H está implementado.** Continuam fora do POS, por dependerem de outras fases: stock e consumo de ingredientes (ERP-B/ERP-C), crédito de cliente (clientes no ERP), despesas, emissão fiscal (D-16), integração de pagamentos, fila de impressão física e gaveta (DEV-A/D-15), variantes/extras (catálogo completo), acesso do garçom e pedidos por QR (MVL), cloud. O rascunho de balcão não é enviado à cozinha; só itens de mesa. Observações não modelam extras nem alterações de ingredientes.
 
 Divergências preservam recebimentos externos e podem ser devolvidas com autorização do gerente; **ainda não existe crédito de cliente**. Referências registadas não são apagadas para forçar reutilização. O responsável deve manter um único código por conta recebedora real; ainda não há editor da identidade de contas usadas.
 
 Sessões pertencem ao operador. Não há substituição forçada do responsável ausente ou transferência de custódia. Recuperação de identidade/dispositivo usa os procedimentos administrativos existentes; não apagar sessões abertas para resolver bloqueios.
 
-Próximo incremento proposto: POS-H (takeaway/delivery e impressão), que depende de PR-14/PR-15 e de ensaio físico de impressoras (D-15). Em alternativa, iniciar ERP-B (stock) para ligar o consumo de ingredientes à confirmação de preparação. A escolha é do responsável.
+Próximo incremento proposto: ERP-B (stock), para ligar o consumo de ingredientes à confirmação de preparação, ou o ensaio físico de impressoras (D-15/DEV-A). A escolha é do responsável.
 
 ## Iniciar ensaio local
 
