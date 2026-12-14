@@ -122,6 +122,23 @@ Navegador (POS 1366×900 e KDS 1920×1080 em simultâneo): 2 pratos «Sem cebola
 
 Limites deste incremento: **nenhum ingrediente é descontado** — «Confirmar preparação» só muda o estado até existir stock/receitas (ERP-B/ERP-C, PR-06); a escolha «Já usado/Ainda não usado» fica registada para essa altura. O pedido avança inteiro (não há estados por linha nem «pronto parcial»). Sem impressão de cozinha nem fila offline local (POS-H/D-15). O balcão (venda direta) não envia à cozinha. O garçom continua sem acesso ao POS até ao MVL-A; a entrega é confirmada por quem tem POS.
 
+## Quinto incremento — POS-H takeaway e entregas (14/12/2026)
+
+Migration aditiva `2026_12_14_150636_add_pos_takeaway_delivery`: `delivery_zones` (zona e taxa, geridas no ADM em «Zonas de entrega»); `service_accounts` ganha canal (`table`/`takeaway`/`delivery`), dados do cliente, previsão, responsável pela entrega e estado de saída; `service_items.kind` distingue a taxa de entrega (linha sem produto nem stock); `sale_lines.product_id` passa a opcional; o cancelamento de um pedido inteiro regista vários itens no mesmo comando.
+
+| Área | Implementação (PR-14) |
+| --- | --- |
+| Ecrã | `/pos/takeaway`: pedidos em curso com referência (T-…/E-…), cliente, previsão, estado e valor por cobrar; concluídos do dia; criação de takeaway e de entrega |
+| Takeaway | Nome obrigatório, contacto facultativo, previsão (hora de hoje), instruções. Estados: recebido → em preparação → pronto (derivados da cozinha) → levantado ou cancelado |
+| Entrega | Contacto, endereço e zona obrigatórios; taxa da zona como linha própria; responsável e instruções. Estados: recebido → em preparação → pronto → expedido → entregue, falhou ou cancelado. A morada não aparece no KDS |
+| Itens, cozinha e cobrança | Iguais às mesas: adicionar, enviar à cozinha, cobrar, pagar, corrigir e reembolsar. Juntar mesas, transferir e juntar atendimentos ficam só para mesas |
+| Levantar / expedir | Exige tudo cobrado e **pago** (cobrança na entrega desativada, PR-14), nada por preparar na cozinha; os pedidos de cozinha prontos passam a entregues. Regista quem e quando |
+| Mudar zona | Antes de cobrar a taxa: a taxa antiga fica cancelada no histórico e entra a da nova zona. Depois de cobrada: recusa, corrigir pela venda |
+| Falhou | Regista o motivo e encerra; **não** devolve dinheiro nem repõe stock — a devolução faz-se na venda |
+| Cancelar pedido | Gerente com `sales.reverse.approve`, motivo e uso físico; cancela o que não foi cobrado, incluindo a cozinha. Se houver valores cobrados, exige primeiro devolução e reembolso |
+
+Testes: `PosChannelsTest` (5 testes: takeaway completo com cozinha, entrega com zonas/taxa/pagamento antes da saída, entrega falhada sem reembolso automático, cancelamento com aprovação e recusa quando há dinheiro recebido, zonas no ADM). Suíte: 113 testes / 1 204 asserções em MySQL (Linux: 112/113, só a verificação de MySQL 8.4). Navegador: takeaway T-1 pago, levantamento recusado antes da cozinha, KDS, levantamento; entrega E-2 com taxa de 150,00, saída com responsável e entrega confirmada; sem respostas 5xx.
+
 ## Estado do backlog e limites
 
 | Incremento | Estado real |

@@ -13,11 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(web: __DIR__.'/../routes/web.php', commands: __DIR__.'/../routes/console.php', health: '/up')
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['active.session' => EnsureActiveSession::class]);
-        $middleware->trimStrings(except: ['manager_password', 'terminal_secret']);
+        $middleware->trimStrings(except: ['manager_password', 'terminal_secret', 'display_secret']);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('home'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'secret', 'manager_password', 'terminal_secret']);
+        $exceptions->dontFlash(['password', 'password_confirmation', 'current_password', 'secret', 'manager_password', 'terminal_secret', 'display_secret']);
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->expectsJson() || $request->is('device/*'));
     })->create();

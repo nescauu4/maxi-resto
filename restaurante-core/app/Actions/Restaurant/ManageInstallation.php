@@ -2,12 +2,14 @@
 
 namespace App\Actions\Restaurant;
 
+use App\Models\DeliveryZone;
 use App\Models\Device;
 use App\Models\Establishment;
 use App\Models\Hall;
 use App\Models\RestaurantTable;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -17,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 final class ManageInstallation
 {
-    public const TYPES = ['halls' => Hall::class, 'tables' => RestaurantTable::class, 'devices' => Device::class];
+    public const TYPES = ['halls' => Hall::class, 'tables' => RestaurantTable::class, 'devices' => Device::class, 'zones' => DeliveryZone::class];
 
     public function permission(string $kind): string
     {
@@ -59,7 +61,14 @@ final class ManageInstallation
             if ($kind === 'devices') {
                 $rules['kind'] = ['required', Rule::in(['POS', 'KDS', 'TV', 'PRINT'])];
             }
+            if ($kind === 'zones') {
+                $rules['fee'] = ['required'];
+            }
             $valid = Validator::make($data, $rules)->validate();
+            if ($kind === 'zones') {
+                $valid['fee_cents'] = Money::cents($valid['fee'], 'fee');
+                unset($valid['fee']);
+            }
             if ($kind === 'halls' && ! $valid['active'] && $id && $model->tables()->where('active', true)->exists()) {
                 throw ValidationException::withMessages(['active' => 'Desative ou transfira as mesas ativas antes de desativar o salão.']);
             }
@@ -151,6 +160,6 @@ final class ManageInstallation
 
     private function snapshot(Model $model): array
     {
-        return $model->only(['code', 'name', 'active', 'version', 'hall_id', 'capacity', 'kind', 'credential_issued_at', 'legal_name', 'contact', 'address', 'currency', 'timezone']);
+        return $model->only(['code', 'name', 'active', 'version', 'hall_id', 'capacity', 'kind', 'credential_issued_at', 'legal_name', 'contact', 'address', 'currency', 'timezone', 'fee_cents']);
     }
 }

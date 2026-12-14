@@ -28,6 +28,10 @@ class ServiceItem extends Model
     /** Quantity still in the service account that was not sent to the kitchen yet. */
     public function unsent(): BigDecimal
     {
+        if ($this->kind === 'delivery_fee') {
+            return BigDecimal::zero();
+        }
+
         return BigDecimal::of($this->quantity)->minus($this->cancelled_quantity)->minus($this->transferred_quantity)->minus($this->sent_quantity);
     }
 

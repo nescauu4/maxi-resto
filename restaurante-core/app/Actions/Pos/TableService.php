@@ -54,7 +54,7 @@ final class TableService
     public function addTable(User $actor, PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.joined', $data, function () use ($actor, $data) {
-            $account = $this->account($actor, $data);
+            $account = $this->tableAccount($actor, $data);
             $table = RestaurantTable::where('establishment_id', $actor->establishment_id)->with('hall')->findOrFail($data['table_id'] ?? 0);
             $this->assign($actor, $account, $table);
             $this->touch($account);
@@ -66,7 +66,7 @@ final class TableService
     public function releaseTable(User $actor, PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.released', $data, function () use ($actor, $data) {
-            $account = $this->account($actor, $data);
+            $account = $this->tableAccount($actor, $data);
             $assignments = DB::table('service_account_tables')->where('service_account_id', $account->id)->whereNull('released_at');
             $assignment = (clone $assignments)->where('restaurant_table_id', $data['table_id'] ?? 0)->first();
             abort_unless($assignment, 404);
@@ -148,7 +148,7 @@ final class TableService
     public function transfer(User $actor, PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.transferred', $data, function (int $command) use ($actor, $data) {
-            $source = $this->account($actor, $data);
+            $source = $this->tableAccount($actor, $data);
             $target = $this->target($actor, $source, $data);
             $portions = $this->portions($source, $data);
             $this->approval->consume($actor, $command, 'service_transfer', ['account_id' => $source->id, 'version' => $source->version,
@@ -164,7 +164,7 @@ final class TableService
     public function merge(User $actor, PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.merged', $data, function (int $command) use ($actor, $data) {
-            $source = $this->account($actor, $data);
+            $source = $this->tableAccount($actor, $data);
             $target = $this->target($actor, $source, $data);
             abort_unless($this->settled($source), 409, 'Liquide ou resolva as vendas deste atendimento antes de o juntar a outro.');
             $portions = $source->items->filter(fn (ServiceItem $item) => $item->remaining()->isPositive())
@@ -223,7 +223,7 @@ final class TableService
     public function close(User $actor, PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'sales.confirm', 'pos.table.closed', $data, function () use ($actor, $data) {
-            $account = $this->account($actor, $data);
+            $account = $this->tableAccount($actor, $data);
             abort_if($account->items->contains(fn (ServiceItem $item) => $item->remaining()->isPositive()), 409, 'Ainda há itens por cobrar, cancelar ou transferir.');
             abort_unless($this->settled($account), 409, 'Ainda há vendas por liquidar, pagamentos por confirmar ou crédito por devolver neste atendimento.');
             abort_if($account->awaitsKitchen(), 409, 'Ainda há pedidos na cozinha por entregar a este atendimento.');
@@ -236,11 +236,21 @@ final class TableService
         });
     }
 
-    private function account(User $actor, array $data): ServiceAccount
+    /** Open account (any channel) whose order can still change: not yet picked up, dispatched or closed. */
+    public function account(User $actor, array $data): ServiceAccount
     {
         $account = ServiceAccount::where('establishment_id', $actor->establishment_id)->findOrFail($data['account_id'] ?? 0);
         ExecuteCommand::version($account, $data);
         abort_unless($account->state === 'open', 409, 'Este atendimento já foi encerrado.');
+        abort_if($account->fulfilment !== null, 409, 'Este pedido já saiu para entrega e não pode ser alterado.');
+
+        return $account;
+    }
+
+    private function tableAccount(User $actor, array $data): ServiceAccount
+    {
+        $account = $this->account($actor, $data);
+        abort_unless($account->channel === 'table', 409, 'Esta ação é só para atendimentos de mesa. Use as ações do pedido takeaway/entrega.');
 
         return $account;
     }
@@ -251,6 +261,7 @@ final class TableService
         $target = ServiceAccount::where('establishment_id', $actor->establishment_id)->findOrFail($data['target_account_id']);
         abort_if($target->id === $source->id, 422, 'Escolha outro atendimento de destino.');
         abort_unless($target->state === 'open', 409, 'O atendimento de destino já foi encerrado.');
+        abort_unless($target->channel === 'table', 409, 'Transferências e junções são só entre atendimentos de mesa.');
 
         return $target;
     }
@@ -348,6 +359,34 @@ final class TableService
     }
 
     /**
+     * Cancels every unsold quantity of the account (order cancellation), keeping kitchen history.
+     *
+     * @return list<array{0: int, 1: string, 2: string}>
+     */
+    public function cancelRemaining(User $actor, int $command, ServiceAccount $account, string $physicalState, ?string $destination): array
+    {
+        $cancelled = [];
+        foreach ($account->items()->get() as $item) {
+            $quantity = (string) $item->remaining()->strippedOfTrailingZeros();
+            if (! $item->remaining()->isPositive()) {
+                continue;
+            }
+            $sent = $this->detach($actor, $item, $quantity, function (KitchenTicketLine $line, string $portion) {
+                $line->cancelled_quantity = (string) BigDecimal::of($line->cancelled_quantity)->plus($portion);
+            }, cancels: true);
+            $item->cancelled_quantity = (string) BigDecimal::of($item->cancelled_quantity)->plus($quantity);
+            $item->save();
+            // One cancellation row per command and item.
+            DB::table('service_item_cancellations')->insert(['establishment_id' => $actor->establishment_id, 'service_item_id' => $item->id,
+                'actor_id' => $actor->id, 'command_id' => $command, 'quantity' => $quantity, 'sent_quantity' => $sent, 'physical_state' => $physicalState,
+                'destination' => $destination, 'created_at' => now()]);
+            $cancelled[] = [$item->id, $quantity, $sent];
+        }
+
+        return $cancelled;
+    }
+
+    /**
      * Takes $quantity of an item out of its unsent part first, then out of kitchen lines (tickets not started first,
      * newest first). Returns the quantity taken from lines; when cancelling, a ticket left with nothing to prepare is cancelled.
      *
@@ -392,7 +431,7 @@ final class TableService
     }
 
     /** No sale with open balance or credit, no unresolved payment and no pending refund. */
-    private function settled(ServiceAccount $account): bool
+    public function settled(ServiceAccount $account): bool
     {
         $sales = Sale::where('service_account_id', $account->id)->get();
 

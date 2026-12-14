@@ -9,6 +9,7 @@
             @can('settings.manage')
             <a class="nav-link {{ request()->is('adm/installation/halls*')?'active':'' }}" href="{{ route('adm.installation.index','halls') }}">Salões</a>
             <a class="nav-link {{ request()->is('adm/installation/tables*')?'active':'' }}" href="{{ route('adm.installation.index','tables') }}">Mesas</a>
+            <a class="nav-link {{ request()->is('adm/installation/zones*')?'active':'' }}" href="{{ route('adm.installation.index','zones') }}">Zonas de entrega</a>
             @endcan
             @can('devices.manage')<a class="nav-link {{ request()->is('adm/installation/devices*')?'active':'' }}" href="{{ route('adm.installation.index','devices') }}">Dispositivos</a>@endcan
             @can('settings.manage')<a class="nav-link {{ request()->routeIs('adm.settings*')?'active':'' }}" href="{{ route('adm.settings') }}">Configurações</a>@endcan

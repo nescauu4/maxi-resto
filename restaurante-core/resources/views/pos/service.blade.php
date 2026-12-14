@@ -1,7 +1,8 @@
 @extends('pos.layout')
-@section('heading', 'Atendimento #'.$account->id.' · '.$account->label())
+@section('heading', $account->channel === 'table' ? 'Atendimento #'.$account->id.' · '.$account->label() : $account->label())
 @section('pos-content')
-@php($open = $account->state === 'open')
+@php($open = $account->state === 'open' && ! $account->fulfilment)
+@php($isTable = $account->channel === 'table')
 @php($pendingItems = $account->items->filter(fn ($item) => $item->remaining()->isPositive()))
 @php($unsentItems = $account->items->filter(fn ($item) => $item->unsent()->isPositive()))
 @php($kitchenOpen = $open && $account->awaitsKitchen())
@@ -9,11 +10,11 @@
 <div class="col-lg-7">
 <section class="workspace-card mb-4">
 <div class="d-flex justify-content-between flex-wrap gap-2"><div>
-<h2 class="h5 mb-1">{{ $open ? 'Atendimento aberto' : 'Atendimento encerrado' }}</h2>
+<h2 class="h5 mb-1">{{ $isTable ? ($open ? 'Atendimento aberto' : 'Atendimento encerrado') : 'Pedido '.$account->reference().$account->id.' · '.\App\Models\ServiceAccount::STAGES[$account->stage()] }}</h2>
 <p class="small text-secondary mb-0">Aberto em {{ $account->opened_at->timezone('Africa/Maputo')->format('d/m H:i') }}@if($account->guests) · {{ $account->guests }} {{ $account->guests === 1 ? 'pessoa' : 'pessoas' }}@endif
 @if($account->closed_at) · Encerrado em {{ $account->closed_at->timezone('Africa/Maputo')->format('d/m H:i') }}@endif</p></div>
 <div class="text-end"><span class="small text-secondary d-block">Por cobrar</span><strong class="fs-5" data-pending-total>{{ \App\Support\Money::display($pendingCents) }}</strong></div></div>
-@if($open)
+@if($open && $isTable)
 <div class="d-flex flex-wrap gap-2 mt-3">
 @foreach($account->tables as $table)
 <span class="border rounded px-2 py-1 d-inline-flex align-items-center gap-2"><strong>{{ $table->name }}</strong>
@@ -30,6 +31,9 @@
 <p class="small text-secondary mt-2 mb-0">Libertar uma mesa não apaga consumos, vendas ou pagamentos.</p>
 @endcan
 @endif
+@unless($isTable)
+@include('pos.channel-panel')
+@endunless
 </section>
 
 <section class="workspace-card mb-4"><h2 class="h5">Consumo</h2>
@@ -41,7 +45,7 @@
 @if(\Brick\Math\BigDecimal::of($item->sold_quantity)->isPositive())<span class="d-block small text-secondary">Vendido {{ \App\Support\Money::quantityDisplay($item->sold_quantity) }}</span>@endif
 @if(\Brick\Math\BigDecimal::of($item->transferred_quantity)->isPositive())<span class="d-block small text-secondary">Transferido {{ \App\Support\Money::quantityDisplay($item->transferred_quantity) }}</span>@endif
 @if(\Brick\Math\BigDecimal::of($item->sent_quantity)->isPositive())<span class="d-block small text-secondary">Na cozinha {{ \App\Support\Money::quantityDisplay($item->sent_quantity) }}</span>@endif
-@if($item->unsent()->isPositive())<span class="d-block small text-warning-emphasis">Por enviar {{ \App\Support\Money::quantityDisplay((string) $item->unsent()) }}</span>@endif</td>
+@if($open && $item->unsent()->isPositive())<span class="d-block small text-warning-emphasis">Por enviar {{ \App\Support\Money::quantityDisplay((string) $item->unsent()) }}</span>@endif</td>
 <td>{{ \App\Support\Money::quantityDisplay((string) $item->remaining()) }} {{ $item->unit }}</td>
 <td class="text-end">{{ \App\Support\Money::display($item->remainingCents()) }}</td></tr>
 @empty<tr><td colspan="4" class="text-secondary">Ainda sem consumo. Adicione produtos.</td></tr>@endforelse
@@ -63,6 +67,7 @@
 @endcan
 
 @can('orders.create')
+@if($isTable)
 <details class="border-top pt-3 mt-3"><summary>Transferir itens para outro atendimento</summary>
 @if($targets->isEmpty())<p class="small text-secondary mt-2">Não há outro atendimento aberto.</p>
 @else
@@ -81,6 +86,7 @@
 <button class="btn btn-outline-dark mt-3">Autorizar junção</button></form>
 @endif
 </details>
+@endif
 
 <details class="border-top pt-3 mt-3"><summary>Cancelar item não vendido</summary>
 <form method="post" action="{{ route('pos.command', 'table-cancel-item') }}" class="mt-3">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">
@@ -122,12 +128,12 @@
 @empty<p class="small text-secondary mb-0">Nada enviado à cozinha.</p>@endforelse
 </section>
 
-<section class="workspace-card"><h2 class="h5">Vendas deste atendimento</h2>
+<section class="workspace-card"><h2 class="h5">Vendas {{ $isTable ? 'deste atendimento' : 'deste pedido' }}</h2>
 @forelse($account->sales as $sale)
 <a class="d-flex justify-content-between border-top py-2 text-decoration-none" href="{{ route('pos.sales.show', $sale) }}"><span>Venda #{{ $sale->id }} · {{ \App\Support\Money::display($sale->netTotal()) }}</span>
 <span class="text-secondary">{{ $sale->credit() > 0 ? 'Crédito a devolver' : ($sale->balance() === 0 ? 'Liquidada' : 'Saldo '.\App\Support\Money::display($sale->balance())) }}</span></a>
 @empty<p class="small text-secondary mb-0">Ainda não há vendas.</p>@endforelse
-@if($open)
+@if($open && $isTable)
 @can('sales.confirm')
 <form method="post" action="{{ route('pos.command', 'table-close') }}" class="mt-3">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">
 <button class="btn btn-outline-dark w-100" @disabled($pendingItems->isNotEmpty() || $kitchenOpen)>Encerrar atendimento e libertar mesas</button></form>
@@ -153,7 +159,11 @@
 </section>
 @endcan
 @else
+@if($isTable)
 <section class="workspace-card"><p class="mb-0">Atendimento encerrado. O histórico de consumo, vendas e pagamentos mantém-se para consulta.</p><a class="btn btn-dark mt-3" href="{{ route('pos.tables') }}">Voltar às mesas</a></section>
+@else
+<section class="workspace-card"><p class="mb-0">{{ $account->state === 'open' ? 'Pedido em entrega: já não aceita alterações.' : 'Pedido concluído. O histórico de itens, vendas e pagamentos mantém-se para consulta.' }}</p><a class="btn btn-dark mt-3" href="{{ route('pos.channels') }}">Voltar a takeaway e entregas</a></section>
+@endif
 @endif
 </aside>
 </div>

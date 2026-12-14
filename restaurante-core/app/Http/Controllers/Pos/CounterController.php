@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pos;
 
 use App\Actions\Pos\CashRegister;
 use App\Actions\Pos\Catalog;
+use App\Actions\Pos\Channels;
 use App\Actions\Pos\Corrections;
 use App\Actions\Pos\Kitchen;
 use App\Actions\Pos\Orders;
@@ -149,7 +150,7 @@ final class CounterController extends Controller
         return view('pos.pending', compact('payments', 'refunds'));
     }
 
-    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen): mixed
+    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen, Channels $channels): mixed
     {
         $operations = [
             'open' => [$cash, 'open'], 'move' => [$cash, 'move'], 'count' => [$cash, 'count'],
@@ -163,6 +164,9 @@ final class CounterController extends Controller
             'table-item' => [$tables, 'item'], 'table-cancel-item' => [$tables, 'cancelItem'], 'table-transfer' => [$tables, 'transfer'],
             'table-merge' => [$tables, 'merge'], 'table-sell' => [$tables, 'sell'], 'table-close' => [$tables, 'close'],
             'table-send' => [$tables, 'send'], 'kitchen-deliver' => [$kitchen, 'deliver'],
+            'channel-open' => [$channels, 'open'], 'channel-update' => [$channels, 'update'], 'channel-pickup' => [$channels, 'pickup'],
+            'channel-dispatch' => [$channels, 'dispatch'], 'channel-deliver' => [$channels, 'deliver'], 'channel-fail' => [$channels, 'fail'],
+            'channel-cancel' => [$channels, 'cancel'],
         ];
         abort_unless(isset($operations[$operation]), 404);
         try {

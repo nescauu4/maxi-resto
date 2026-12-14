@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pos;
 use App\Actions\Pos\Catalog;
 use App\Http\Controllers\Controller;
 use App\Models\CashSession;
+use App\Models\DeliveryZone;
 use App\Models\Hall;
 use App\Models\KitchenTicket;
 use App\Models\Product;
@@ -24,7 +25,7 @@ class TableController extends Controller
             ->with(['tables' => fn ($query) => $query->where('active', true)->orderBy('code')])->get();
         $occupied = DB::table('service_account_tables')->where('establishment_id', $establishment)->whereNull('released_at')
             ->pluck('service_account_id', 'restaurant_table_id');
-        $accounts = ServiceAccount::where('establishment_id', $establishment)->where('state', 'open')->with(['tables', 'items'])->orderBy('id')->get()->keyBy('id');
+        $accounts = ServiceAccount::where('establishment_id', $establishment)->where('channel', 'table')->where('state', 'open')->with(['tables', 'items'])->orderBy('id')->get()->keyBy('id');
         $ready = KitchenTicket::where('kitchen_tickets.establishment_id', $establishment)->where('state', 'ready')
             ->join('kitchen_ticket_lines', 'kitchen_ticket_lines.kitchen_ticket_id', '=', 'kitchen_tickets.id')
             ->join('service_items', 'service_items.id', '=', 'kitchen_ticket_lines.service_item_id')
@@ -33,6 +34,20 @@ class TableController extends Controller
             ->groupBy('service_items.service_account_id')->pluck('total', 'account_id');
 
         return view('pos.tables', compact('halls', 'occupied', 'accounts', 'ready'));
+    }
+
+    /** Takeaway and delivery orders (UI-11): open ones and those finished today. */
+    public function channels(Request $request): mixed
+    {
+        $this->counter->terminal($request);
+        $establishment = $request->user()->establishment_id;
+        $open = ServiceAccount::where('establishment_id', $establishment)->where('channel', '<>', 'table')->where('state', 'open')
+            ->with(['items', 'zone'])->orderBy('id')->get();
+        $finished = ServiceAccount::where('establishment_id', $establishment)->where('channel', '<>', 'table')->where('state', 'closed')
+            ->where('closed_at', '>=', now('Africa/Maputo')->startOfDay()->utc())->latest('closed_at')->limit(50)->get();
+        $zones = DeliveryZone::where('establishment_id', $establishment)->where('active', true)->orderBy('name')->get();
+
+        return view('pos.channels', compact('open', 'finished', 'zones'));
     }
 
     public function show(Request $request, int $id): mixed
@@ -50,13 +65,14 @@ class TableController extends Controller
         $freeTables = Hall::where('establishment_id', $establishment)->where('active', true)->orderBy('name')
             ->with(['tables' => fn ($query) => $query->where('active', true)->whereNotIn('id', $busy)->orderBy('code')])->get()
             ->flatMap(fn ($hall) => $hall->tables);
-        $targets = ServiceAccount::where('establishment_id', $establishment)->where('state', 'open')->whereKeyNot($account->id)->with('tables')->orderBy('id')->get();
+        $targets = ServiceAccount::where('establishment_id', $establishment)->where('channel', 'table')->where('state', 'open')->whereKeyNot($account->id)->with('tables')->orderBy('id')->get();
+        $zones = DeliveryZone::where('establishment_id', $establishment)->where(fn ($query) => $query->where('active', true)->orWhereKey($account->delivery_zone_id))->orderBy('name')->get();
         $cancellations = DB::table('service_item_cancellations')->whereIn('service_item_id', $account->items->pluck('id'))->orderBy('id')->get()->groupBy('service_item_id');
         $canSell = CashSession::where('establishment_id', $establishment)->where('device_id', $terminal->id)
             ->where('operator_id', $request->user()->id)->where('state', 'open')->exists();
         $pendingCents = $account->items->sum(fn ($item) => $item->remainingCents());
         $tickets = $account->kitchenTickets()->with('lines')->get();
 
-        return view('pos.service', compact('account', 'products', 'prices', 'freeTables', 'targets', 'cancellations', 'canSell', 'pendingCents', 'tickets'));
+        return view('pos.service', compact('account', 'products', 'prices', 'freeTables', 'targets', 'cancellations', 'canSell', 'pendingCents', 'tickets', 'zones'));
     }
 }
