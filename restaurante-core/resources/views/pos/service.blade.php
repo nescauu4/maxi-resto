@@ -3,6 +3,8 @@
 @section('pos-content')
 @php($open = $account->state === 'open')
 @php($pendingItems = $account->items->filter(fn ($item) => $item->remaining()->isPositive()))
+@php($unsentItems = $account->items->filter(fn ($item) => $item->unsent()->isPositive()))
+@php($kitchenOpen = $open && $account->awaitsKitchen())
 <div class="row g-4">
 <div class="col-lg-7">
 <section class="workspace-card mb-4">
@@ -34,10 +36,12 @@
 <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Produto</th><th>Pedido</th><th>Por resolver</th><th class="text-end">Valor por cobrar</th></tr></thead><tbody>
 @forelse($account->items as $item)
 <tr data-item="{{ $item->id }}"><td>{{ $item->name }}@if($item->origin_item_id)<span class="d-block small text-secondary">Transferido de outro atendimento</span>@endif @if($item->note)<span class="d-block small text-secondary">{{ $item->note }}</span>@endif
-@foreach($cancellations->get($item->id, collect()) as $cancel)<span class="d-block small text-danger">Cancelado {{ \App\Support\Money::quantityDisplay($cancel->quantity) }} {{ $item->unit }} · {{ $cancel->physical_state === 'used' ? 'Já usado' : 'Ainda não usado' }}{{ $cancel->destination ? ' · '.$cancel->destination : '' }}</span>@endforeach</td>
+@foreach($cancellations->get($item->id, collect()) as $cancel)<span class="d-block small text-danger">Cancelado {{ \App\Support\Money::quantityDisplay($cancel->quantity) }} {{ $item->unit }}{{ \Brick\Math\BigDecimal::of($cancel->sent_quantity)->isPositive() ? ' (já enviado à cozinha)' : '' }} · {{ $cancel->physical_state === 'used' ? 'Já usado' : 'Ainda não usado' }}{{ $cancel->destination ? ' · '.$cancel->destination : '' }}</span>@endforeach</td>
 <td>{{ \App\Support\Money::quantityDisplay($item->quantity) }} {{ $item->unit }}
 @if(\Brick\Math\BigDecimal::of($item->sold_quantity)->isPositive())<span class="d-block small text-secondary">Vendido {{ \App\Support\Money::quantityDisplay($item->sold_quantity) }}</span>@endif
-@if(\Brick\Math\BigDecimal::of($item->transferred_quantity)->isPositive())<span class="d-block small text-secondary">Transferido {{ \App\Support\Money::quantityDisplay($item->transferred_quantity) }}</span>@endif</td>
+@if(\Brick\Math\BigDecimal::of($item->transferred_quantity)->isPositive())<span class="d-block small text-secondary">Transferido {{ \App\Support\Money::quantityDisplay($item->transferred_quantity) }}</span>@endif
+@if(\Brick\Math\BigDecimal::of($item->sent_quantity)->isPositive())<span class="d-block small text-secondary">Na cozinha {{ \App\Support\Money::quantityDisplay($item->sent_quantity) }}</span>@endif
+@if($item->unsent()->isPositive())<span class="d-block small text-warning-emphasis">Por enviar {{ \App\Support\Money::quantityDisplay((string) $item->unsent()) }}</span>@endif</td>
 <td>{{ \App\Support\Money::quantityDisplay((string) $item->remaining()) }} {{ $item->unit }}</td>
 <td class="text-end">{{ \App\Support\Money::display($item->remainingCents()) }}</td></tr>
 @empty<tr><td colspan="4" class="text-secondary">Ainda sem consumo. Adicione produtos.</td></tr>@endforelse
@@ -91,6 +95,33 @@
 @endif
 </section>
 
+<section class="workspace-card mb-4" data-kitchen><h2 class="h5">Cozinha</h2>
+@if($open && $unsentItems->isNotEmpty())
+@can('orders.create')
+<form method="post" action="{{ route('pos.command', 'table-send') }}" class="mb-3">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">
+<p class="small text-secondary">Por defeito envia tudo o que ainda não foi enviado. Ponha 0 nos itens que não vão à cozinha (por exemplo, bebidas servidas no balcão).</p>
+@foreach($unsentItems as $item)
+<div class="row g-2 align-items-center mb-2"><label class="col-7 col-form-label small" for="send-{{ $item->id }}">{{ $item->name }}@if($item->note) <span class="text-secondary">· {{ $item->note }}</span>@endif</label>
+<div class="col-5"><input class="form-control form-control-sm" id="send-{{ $item->id }}" name="quantities[{{ $item->id }}]" inputmode="decimal" value="{{ \App\Support\Money::quantityInput((string) $item->unsent()) }}"></div></div>
+@endforeach
+<button class="btn btn-dark w-100 mt-2">Enviar para a cozinha</button></form>
+@endcan
+@endif
+@forelse($tickets as $ticket)
+<div class="border-top py-2" data-kitchen-ticket="{{ $ticket->number }}"><div class="d-flex justify-content-between gap-2 align-items-center">
+<span><strong>Pedido {{ $ticket->number }}</strong> · {{ $ticket->sent_at->timezone('Africa/Maputo')->format('H:i') }}@if($ticket->label !== $account->label()) · <span class="text-secondary">{{ $ticket->label }}</span>@endif</span>
+<span class="status-pill {{ in_array($ticket->state, ['ready', 'delivered']) ? 'status-active' : '' }}">{{ $ticket->stateLabel() }}</span></div>
+<ul class="small mb-1 mt-1 ps-3">@foreach($ticket->lines as $line)
+@if($line->attached()->isPositive())<li>{{ \App\Support\Money::quantityDisplay((string) $line->attached()) }} {{ $line->unit }} {{ $line->name }}@if($line->transfer_note) <span class="text-secondary">· {{ $line->transfer_note }}</span>@endif</li>@endif
+@if(\Brick\Math\BigDecimal::of($line->cancelled_quantity)->isPositive())<li class="text-danger"><s>{{ \App\Support\Money::quantityDisplay($line->cancelled_quantity) }} {{ $line->unit }} {{ $line->name }}</s> cancelado</li>@endif
+@endforeach</ul>
+@if($ticket->state === 'ready')@can('orders.create')
+<form method="post" action="{{ route('pos.command', 'kitchen-deliver') }}">@include('pos.key', ['version' => $ticket->version])<input type="hidden" name="ticket_id" value="{{ $ticket->id }}"><button class="btn btn-success btn-sm">Confirmar entrega à mesa</button></form>
+@endcan @endif
+</div>
+@empty<p class="small text-secondary mb-0">Nada enviado à cozinha.</p>@endforelse
+</section>
+
 <section class="workspace-card"><h2 class="h5">Vendas deste atendimento</h2>
 @forelse($account->sales as $sale)
 <a class="d-flex justify-content-between border-top py-2 text-decoration-none" href="{{ route('pos.sales.show', $sale) }}"><span>Venda #{{ $sale->id }} · {{ \App\Support\Money::display($sale->netTotal()) }}</span>
@@ -99,8 +130,8 @@
 @if($open)
 @can('sales.confirm')
 <form method="post" action="{{ route('pos.command', 'table-close') }}" class="mt-3">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">
-<button class="btn btn-outline-dark w-100" @disabled($pendingItems->isNotEmpty())>Encerrar atendimento e libertar mesas</button></form>
-<p class="small text-secondary mt-2 mb-0">Exige todos os itens resolvidos, vendas liquidadas e nenhum pagamento por confirmar.</p>
+<button class="btn btn-outline-dark w-100" @disabled($pendingItems->isNotEmpty() || $kitchenOpen)>Encerrar atendimento e libertar mesas</button></form>
+<p class="small text-secondary mt-2 mb-0">Exige todos os itens resolvidos, vendas liquidadas, nenhum pagamento por confirmar e os pedidos de cozinha entregues ou cancelados.</p>
 @endcan
 @endif
 </section>
@@ -109,7 +140,7 @@
 <aside class="col-lg-5">
 @if($open)
 @can('orders.create')
-<section class="workspace-card"><h2 class="h5">Adicionar consumo</h2><p class="small text-secondary">O preço fica fixado no momento do pedido. Nada é enviado à cozinha nesta versão.</p>
+<section class="workspace-card"><h2 class="h5">Adicionar consumo</h2><p class="small text-secondary">O preço fica fixado no momento do pedido. Os itens só chegam à cozinha quando carregar em «Enviar para a cozinha».</p>
 <label class="form-label visually-hidden" for="product-filter">Procurar produto</label><input class="form-control mb-3" type="search" id="product-filter" data-pos-filter placeholder="Procurar por produto ou código…">
 <div class="row g-3">@forelse($products as $product)@if($prices[$product->id])
 <div class="col-sm-6" data-pos-product="{{ mb_strtolower($product->name.' '.$product->code) }}"><form class="border rounded p-2 h-100" method="post" action="{{ route('pos.command', 'table-item') }}">

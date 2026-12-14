@@ -112,3 +112,7 @@ Verificação adicional em Linux (Ubuntu 24.04, PHP 8.4, MySQL 8.0): 88/89; o ú
 ## Atualização mesas (POS-F) — 14/12/2026
 
 Oitava migration aditiva (`2026_12_14_133703_create_pos_table_service`); aplicar com `artisan migrate`. Torna opcionais as referências de pedido de balcão em `sales`/`sale_lines` para aceitar vendas de mesa, sem alterar as existentes. Suíte: **103 testes/989 asserções MySQL**. Mesas e salões ativos configurados no ADM aparecem em `/pos/mesas`.
+
+## Atualização cozinha (POS-G) — 14/12/2026
+
+Nona migration aditiva (`2026_12_14_140607_create_pos_kitchen_tickets`); aplicar com `artisan migrate` e recompilar os assets (`npm run build`), porque o ecrã da cozinha usa JavaScript novo. Suíte: **108 testes/1 113 asserções MySQL**. Para ensaiar: no ADM, registar um dispositivo do tipo KDS e emitir a credencial; criar um utilizador com o perfil Cozinha; abrir `/cozinha` com esse utilizador e vincular o ecrã com a credencial KDS.

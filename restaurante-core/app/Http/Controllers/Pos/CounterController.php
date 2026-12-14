@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pos;
 use App\Actions\Pos\CashRegister;
 use App\Actions\Pos\Catalog;
 use App\Actions\Pos\Corrections;
+use App\Actions\Pos\Kitchen;
 use App\Actions\Pos\Orders;
 use App\Actions\Pos\Payments;
 use App\Actions\Pos\Refunds;
@@ -148,7 +149,7 @@ final class CounterController extends Controller
         return view('pos.pending', compact('payments', 'refunds'));
     }
 
-    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables): mixed
+    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen): mixed
     {
         $operations = [
             'open' => [$cash, 'open'], 'move' => [$cash, 'move'], 'count' => [$cash, 'count'],
@@ -161,6 +162,7 @@ final class CounterController extends Controller
             'table-open' => [$tables, 'open'], 'table-add' => [$tables, 'addTable'], 'table-release' => [$tables, 'releaseTable'],
             'table-item' => [$tables, 'item'], 'table-cancel-item' => [$tables, 'cancelItem'], 'table-transfer' => [$tables, 'transfer'],
             'table-merge' => [$tables, 'merge'], 'table-sell' => [$tables, 'sell'], 'table-close' => [$tables, 'close'],
+            'table-send' => [$tables, 'send'], 'kitchen-deliver' => [$kitchen, 'deliver'],
         ];
         abort_unless(isset($operations[$operation]), 404);
         try {
@@ -172,6 +174,9 @@ final class CounterController extends Controller
         if ($request->expectsJson()) {
             return response()->json($result);
         }
+        if ($result['type'] === 'kitchen_ticket') {
+            return redirect()->back()->with('status', 'Pedido de cozinha '.$result['number'].' entregue.');
+        }
         $route = match ($result['type']) {
             'pos_order' => 'pos.orders.show', 'sale' => 'pos.sales.show', 'service_account' => 'pos.tables.show', default => 'pos.cash',
         };
@@ -180,6 +185,6 @@ final class CounterController extends Controller
         }
 
         return redirect()->route($route, $result['type'] === 'cash_session' ? [] : [$result['id']])
-            ->with('status', ($result['discount_invalidated'] ?? false) ? 'Pedido alterado. O desconto anterior foi retirado e precisa de nova autorização.' : (($result['state'] ?? '') === 'divergent' ? 'Recebimento preservado como divergência. Pode ser devolvido com autorização do gerente; a venda não recebeu uma segunda liquidação.' : 'Operação registada.'));
+            ->with('status', isset($result['kitchen_ticket_id']) ? 'Enviado para a cozinha · pedido '.$result['number'].'.' : (($result['discount_invalidated'] ?? false) ? 'Pedido alterado. O desconto anterior foi retirado e precisa de nova autorização.' : (($result['state'] ?? '') === 'divergent' ? 'Recebimento preservado como divergência. Pode ser devolvido com autorização do gerente; a venda não recebeu uma segunda liquidação.' : 'Operação registada.')));
     }
 }

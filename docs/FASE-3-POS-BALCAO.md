@@ -100,6 +100,28 @@ Navegador: Mesa 1 + Mesa 2 com 4 pessoas; 3 pratos e 4 sumos; 1 sumo transferido
 
 Limites deste incremento: sem desconto em atendimento; sem passagem a crédito no encerramento; nada é enviado à cozinha (POS-G); o garçom ainda não tem acesso ao POS (`cash.read`), pelo que a operação de mesa é feita pelo caixa até ao MVL-A; cancelamentos não movimentam stock.
 
+## Quarto incremento — POS-G cozinha (KDS) (14/12/2026)
+
+Migration aditiva `2026_12_14_140607_create_pos_kitchen_tickets`: `kitchen_tickets` (pedido de cozinha numerado por restaurante, com rótulo das mesas no envio, estado, versão e quem/quando/em que ecrã mudou cada estado) e `kitchen_ticket_lines` (parcelas de itens de mesa, com quantidades canceladas e transferidas). `service_items.sent_quantity` guarda o que já foi enviado; `service_item_cancellations.sent_quantity` regista quanto do cancelamento já estava na cozinha. CHECK MySQL: enviado + cancelado + transferido nunca excede o pedido.
+
+| Área | Implementação |
+| --- | --- |
+| Enviar | No atendimento, «Enviar para a cozinha» cria um pedido com as quantidades por enviar (por defeito, todas); 0 deixa itens fora da cozinha (por exemplo, bebidas do balcão). Reenviar não duplica: só o que falta enviar |
+| Ecrã KDS | `/cozinha`, permissão `kitchen.prepare` (perfil Cozinha) e credencial de dispositivo KDS emitida no ADM, separada do POS. Três colunas (por preparar, em preparação, pronto), ordem por hora de envio, mesa, quantidades, observações e minutos. Atualiza a cada 10 s sem recarregar |
+| Estados | «Confirmar preparação» (por preparar → em preparação) e «Pronto» no KDS; «Confirmar entrega à mesa» no POS (`orders.create`). Cada ação regista funcionário, ecrã e hora; o KDS não mexe em vendas nem pagamentos |
+| Dois cozinheiros | O mesmo pedido iniciado em simultâneo: um regista, o outro recebe conflito sem efeitos (versão do pedido); repetição da mesma tentativa devolve o mesmo resultado |
+| Som | Um sinal por evento novo (pedido novo ou cancelamento), nunca por atualização. O som é ligado em cada ecrã com «Ativar som» (regra dos navegadores) e há «Testar som»; a informação continua visível sem som |
+| Cancelar enviado | Cancela primeiro o que ainda não foi enviado; o resto sai das parcelas da cozinha (primeiro as por preparar e mais recentes). RN-09: a parcela fica riscada como «Cancelado», não é apagada; um pedido sem nada por preparar passa a cancelado e aparece 30 min em «Cancelados — não preparar» |
+| Transferir enviado | A parte já enviada continua no mesmo pedido da cozinha, numa linha nova «Transferido para Mesa X» ligada ao item de destino; juntar atendimentos segue a mesma regra |
+| Encerrar | O atendimento só encerra quando os pedidos de cozinha dos seus itens estão entregues ou cancelados. Pagar não equivale a servir |
+| Mesas | O mapa de mesas mostra «N pronto(s) na cozinha» |
+
+**Evidência (14/12/2026): 108 testes / 1 113 asserções em MySQL** (Linux: 107/108, só falha a verificação de MySQL 8.4 deste ambiente). Novos: 4 testes funcionais (`PosKitchenTest`: envio único e estados até ao encerramento, separação de acessos POS/KDS e credencial revogada, cancelamento depois do envio com histórico, transferência de itens já enviados) e um de concorrência com processos independentes (dois cozinheiros a iniciar o mesmo pedido: um 200 e um 409).
+
+Navegador (POS 1366×900 e KDS 1920×1080 em simultâneo): 2 pratos «Sem cebola» enviados e o sumo deixado fora; vinculação do KDS; segundo envio aparece no KDS sem recarregar; preparação e pronto sem perder o som ligado; versão antiga recusada com mensagem; «1 pronto na cozinha» no mapa; entrega confirmada no POS; prato cancelado depois do envio aparece como «não preparar». Sem erros na consola além do 409 provocado de propósito, e sem respostas 5xx.
+
+Limites deste incremento: **nenhum ingrediente é descontado** — «Confirmar preparação» só muda o estado até existir stock/receitas (ERP-B/ERP-C, PR-06); a escolha «Já usado/Ainda não usado» fica registada para essa altura. O pedido avança inteiro (não há estados por linha nem «pronto parcial»). Sem impressão de cozinha nem fila offline local (POS-H/D-15). O balcão (venda direta) não envia à cozinha. O garçom continua sem acesso ao POS até ao MVL-A; a entrega é confirmada por quem tem POS.
+
 ## Estado do backlog e limites
 
 | Incremento | Estado real |
@@ -110,15 +132,16 @@ Limites deste incremento: sem desconto em atendimento; sem passagem a crédito n
 | POS-D | Registo/confirmação manual, referência, pendências/divergências, rejeição e reembolso de divergências |
 | POS-E | Fecho/recontagem, descontos, cancelamentos, devoluções parciais e reembolsos em dinheiro/digitais |
 | POS-F | Mesas, juntar/libertar, transferências, junção de atendimentos, divisão por itens e por pessoas, encerramento |
-| POS-G e POS-H | KDS, takeaway/delivery e impressão ainda ausentes |
+| POS-G | Envio de itens de mesa, KDS com preparação/pronto, entrega no POS, cancelamento e transferência depois do envio; sem consumo de ingredientes (ERP) |
+| POS-H | Takeaway/delivery e impressão ainda ausentes |
 
-Não há stock, receitas/produção, entrega física confirmada, crédito, despesas, emissão fiscal, integração de pagamentos, cloud ou MVL. O rascunho de balcão não representa tarefa enviada à cozinha. Observações não modelam extras nem alterações de ingredientes.
+Não há stock, receitas/produção, entrega ao domicílio, crédito, despesas, emissão fiscal, integração de pagamentos, cloud ou MVL. O rascunho de balcão não é enviado à cozinha; só itens de mesa. Observações não modelam extras nem alterações de ingredientes.
 
 Divergências preservam recebimentos externos e podem ser devolvidas com autorização do gerente; **ainda não existe crédito de cliente**. Referências registadas não são apagadas para forçar reutilização. O responsável deve manter um único código por conta recebedora real; ainda não há editor da identidade de contas usadas.
 
 Sessões pertencem ao operador. Não há substituição forçada do responsável ausente ou transferência de custódia. Recuperação de identidade/dispositivo usa os procedimentos administrativos existentes; não apagar sessões abertas para resolver bloqueios.
 
-Próximo incremento: POS-G (KDS e preparação por parcelas, com envio de itens de mesa à cozinha). Depois POS-H, respeitando dependências ERP e ensaios físicos.
+Próximo incremento proposto: POS-H (takeaway/delivery e impressão), que depende de PR-14/PR-15 e de ensaio físico de impressoras (D-15). Em alternativa, iniciar ERP-B (stock) para ligar o consumo de ingredientes à confirmação de preparação. A escolha é do responsável.
 
 ## Iniciar ensaio local
 

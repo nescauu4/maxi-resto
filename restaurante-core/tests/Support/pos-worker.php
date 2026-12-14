@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Pos\CashRegister;
+use App\Actions\Pos\Kitchen;
 use App\Actions\Pos\Payments;
 use App\Actions\Pos\Refunds;
 use App\Actions\Pos\TableService;
@@ -21,7 +22,7 @@ if (config('database.default') !== 'mysql' || ! str_ends_with($config['database'
 }
 $input = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
 $actor = User::findOrFail($input['actor_id']);
-$terminal = new PosTerminal($input['device_id'], $input['fingerprint']);
+$terminal = new PosTerminal($input['device_id'], $input['fingerprint'], $input['kind'] ?? 'POS');
 echo json_encode(['ready' => true, 'connection' => DB::selectOne('SELECT CONNECTION_ID() AS id')->id])."\n";
 flush();
 try {
@@ -34,6 +35,7 @@ try {
         'table-open' => [app(TableService::class), 'open'],
         'table-sell' => [app(TableService::class), 'sell'],
         'table-transfer' => [app(TableService::class), 'transfer'],
+        'kds-start' => [app(Kitchen::class), 'start'],
     };
     $result = $action($actor, $terminal, $input['data']);
     echo json_encode(['status' => 200, 'result' => $result])."\n";

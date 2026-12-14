@@ -2,6 +2,8 @@
 
 namespace App\Actions\Pos;
 
+use App\Models\KitchenTicket;
+use App\Models\KitchenTicketLine;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
 use App\Models\RestaurantTable;
@@ -13,6 +15,7 @@ use App\Models\User;
 use App\Support\Money;
 use App\Support\PosTerminal;
 use Brick\Math\BigDecimal;
+use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -22,7 +25,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Table service (POS-F): consumption before the bill, joined/released tables, item transfers,
  * account merges, split by items into sales and closing. Sales created here reuse the counter
- * payment, correction and refund flows.
+ * payment, correction and refund flows. POS-G: items are sent to the kitchen (KDS) in tickets; cancelling
+ * or transferring a sent portion keeps the kitchen history.
  */
 final class TableService
 {
@@ -93,6 +97,30 @@ final class TableService
         });
     }
 
+    /** «Enviar para a cozinha»: one KDS ticket with the selected portions not sent before. Paying is independent of preparation. */
+    public function send(User $actor, PosTerminal $terminal, array $data): array
+    {
+        return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.sent', $data, function (int $command) use ($actor, $data) {
+            $account = $this->account($actor, $data);
+            $portions = $this->selected($account, $data, fn (ServiceItem $item) => $item->unsent(), 'ainda está por enviar');
+            $ticket = KitchenTicket::create(['establishment_id' => $actor->establishment_id, 'service_account_id' => $account->id,
+                'number' => (int) KitchenTicket::where('establishment_id', $actor->establishment_id)->max('number') + 1,
+                'label' => mb_substr($account->label(), 0, 200), 'state' => 'pending', 'version' => 1,
+                'sent_by' => $actor->id, 'command_id' => $command, 'sent_at' => now()]);
+            foreach ($portions as $portion) {
+                $item = $portion['item'];
+                $ticket->lines()->create(['establishment_id' => $actor->establishment_id, 'service_item_id' => $item->id, 'name' => $item->name,
+                    'unit' => $item->unit, 'quantity' => $portion['quantity'], 'note' => $item->note]);
+                $item->sent_quantity = (string) BigDecimal::of($item->sent_quantity)->plus($portion['quantity']);
+                $item->save();
+            }
+            $this->touch($account);
+
+            return ['type' => 'service_account', 'id' => $account->id, 'kitchen_ticket_id' => $ticket->id, 'number' => $ticket->number,
+                'lines' => $portions->map(fn ($portion) => [$portion['item']->id, $portion['quantity']])->values()->all()];
+        });
+    }
+
     public function cancelItem(User $actor, PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.item.cancelled', $data, function (int $command) use ($actor, $data) {
@@ -103,14 +131,17 @@ final class TableService
             $quantity = $this->portion($item, $data['quantity'] ?? null, 'quantity');
             $this->approval->consume($actor, $command, 'service_item_cancel', ['account_id' => $account->id, 'version' => $account->version,
                 'item_id' => $item->id, 'quantity' => $quantity, 'physical_state' => $data['physical_state']], $data, 'sales.reverse.approve');
+            $sent = $this->detach($actor, $item, $quantity, function (KitchenTicketLine $line, string $portion) {
+                $line->cancelled_quantity = (string) BigDecimal::of($line->cancelled_quantity)->plus($portion);
+            }, cancels: true);
             $item->cancelled_quantity = (string) BigDecimal::of($item->cancelled_quantity)->plus($quantity);
             $item->save();
             DB::table('service_item_cancellations')->insert(['establishment_id' => $actor->establishment_id, 'service_item_id' => $item->id,
-                'actor_id' => $actor->id, 'command_id' => $command, 'quantity' => $quantity, 'physical_state' => $data['physical_state'],
+                'actor_id' => $actor->id, 'command_id' => $command, 'quantity' => $quantity, 'sent_quantity' => $sent, 'physical_state' => $data['physical_state'],
                 'destination' => $data['destination'] ?? null, 'created_at' => now()]);
             $this->touch($account);
 
-            return ['type' => 'service_account', 'id' => $account->id, 'item_id' => $item->id, 'cancelled' => $quantity];
+            return ['type' => 'service_account', 'id' => $account->id, 'item_id' => $item->id, 'cancelled' => $quantity, 'sent_cancelled' => $sent];
         });
     }
 
@@ -195,6 +226,7 @@ final class TableService
             $account = $this->account($actor, $data);
             abort_if($account->items->contains(fn (ServiceItem $item) => $item->remaining()->isPositive()), 409, 'Ainda há itens por cobrar, cancelar ou transferir.');
             abort_unless($this->settled($account), 409, 'Ainda há vendas por liquidar, pagamentos por confirmar ou crédito por devolver neste atendimento.');
+            abort_if($account->awaitsKitchen(), 409, 'Ainda há pedidos na cozinha por entregar a este atendimento.');
             $tables = DB::table('service_account_tables')->where('service_account_id', $account->id)->whereNull('released_at');
             $released = (clone $tables)->pluck('restaurant_table_id')->all();
             $tables->update(['released_at' => now(), 'released_by' => $actor->id]);
@@ -254,6 +286,17 @@ final class TableService
      */
     private function portions(ServiceAccount $account, array $data): Collection
     {
+        return $this->selected($account, $data, fn (ServiceItem $item) => $item->remaining(), 'ainda está por resolver');
+    }
+
+    /**
+     * Selected portions limited by $available (whole units for products sold by unit).
+     *
+     * @param  Closure(ServiceItem): BigDecimal  $available
+     * @return Collection<int, array{item: ServiceItem, quantity: string}>
+     */
+    private function selected(ServiceAccount $account, array $data, Closure $available, string $limitLabel): Collection
+    {
         $selected = collect($data['quantities'] ?? [])->filter(fn ($value) => is_scalar($value) && trim((string) $value) !== '' && ! preg_match('/^0+(\.0+)?$/D', trim((string) $value)));
         if ($selected->isEmpty()) {
             throw ValidationException::withMessages(['quantities' => 'Indique a quantidade de pelo menos um item.']);
@@ -261,7 +304,13 @@ final class TableService
         $items = $account->items()->whereIn('id', $selected->keys())->get()->keyBy('id');
         abort_unless($items->count() === $selected->count(), 404);
 
-        return $selected->map(fn ($value, $id) => ['item' => $items[$id], 'quantity' => $this->portion($items[$id], trim((string) $value), 'quantities.'.$id)])->values();
+        return $selected->map(function ($value, $id) use ($items, $available, $limitLabel) {
+            $item = $items[$id];
+            $quantity = Orders::quantity($item->unit, trim((string) $value), 'quantities.'.$id);
+            abort_if(BigDecimal::of($quantity)->isGreaterThan($available($item)), 409, 'A quantidade de '.$item->name.' excede o que '.$limitLabel.' ('.Money::quantityDisplay((string) $available($item)).' '.$item->unit.').');
+
+            return ['item' => $item, 'quantity' => $quantity];
+        })->values();
     }
 
     /**
@@ -275,15 +324,71 @@ final class TableService
         $moved = [];
         foreach ($portions as $portion) {
             $item = $portion['item'];
+            $kitchen = [];
+            $sent = $this->detach($actor, $item, $portion['quantity'], function (KitchenTicketLine $line, string $quantity) use (&$kitchen) {
+                $line->transferred_quantity = (string) BigDecimal::of($line->transferred_quantity)->plus($quantity);
+                $kitchen[] = [$line, $quantity];
+            }, cancels: false);
             $item->transferred_quantity = (string) BigDecimal::of($item->transferred_quantity)->plus($portion['quantity']);
             $item->save();
             $copy = ServiceItem::create($item->only(['establishment_id', 'product_id', 'name', 'unit', 'unit_price', 'price_version', 'product_version', 'note'])
                 + ['service_account_id' => $target->id, 'origin_item_id' => $item->id, 'added_by' => $actor->id, 'quantity' => $portion['quantity'],
-                    'total_cents' => Money::line($portion['quantity'], $item->unit_price), 'created_at' => now()]);
+                    'sent_quantity' => $sent, 'total_cents' => Money::line($portion['quantity'], $item->unit_price), 'created_at' => now()]);
+            // Food already sent keeps being prepared in the same ticket, now labelled for the destination.
+            foreach ($kitchen as [$line, $quantity]) {
+                KitchenTicketLine::create(['establishment_id' => $line->establishment_id, 'kitchen_ticket_id' => $line->kitchen_ticket_id,
+                    'service_item_id' => $copy->id, 'name' => $line->name, 'unit' => $line->unit, 'quantity' => $quantity, 'note' => $line->note,
+                    'transfer_note' => mb_substr('Transferido para '.$target->label(), 0, 300)]);
+                $this->bump($line->ticket);
+            }
             $moved[] = [$item->id, $copy->id, $portion['quantity']];
         }
 
         return $moved;
+    }
+
+    /**
+     * Takes $quantity of an item out of its unsent part first, then out of kitchen lines (tickets not started first,
+     * newest first). Returns the quantity taken from lines; when cancelling, a ticket left with nothing to prepare is cancelled.
+     *
+     * @param  Closure(KitchenTicketLine, string): void  $apply
+     */
+    private function detach(User $actor, ServiceItem $item, string $quantity, Closure $apply, bool $cancels): string
+    {
+        $fromSent = BigDecimal::of($quantity)->minus(BigDecimal::min($item->unsent(), BigDecimal::of($quantity)));
+        if (! $fromSent->isPositive()) {
+            return '0';
+        }
+        $order = array_flip(['pending', 'preparing', 'ready', 'delivered']);
+        $lines = KitchenTicketLine::where('service_item_id', $item->id)->with('ticket.lines')->get()
+            ->filter(fn (KitchenTicketLine $line) => $line->attached()->isPositive())
+            ->sortBy([fn ($a, $b) => $order[$a->ticket->state] <=> $order[$b->ticket->state], fn ($a, $b) => $b->id <=> $a->id]);
+        $left = $fromSent;
+        foreach ($lines as $line) {
+            if (! $left->isPositive()) {
+                break;
+            }
+            $portion = BigDecimal::min($left, $line->attached());
+            $apply($line, (string) $portion);
+            $line->save();
+            $left = $left->minus($portion);
+            $ticket = $line->ticket->load('lines');
+            if ($cancels && $ticket->state !== 'delivered' && $ticket->fullyCancelled()) {
+                $ticket->fill(['state' => 'cancelled', 'cancelled_by' => $actor->id, 'cancelled_at' => now()]);
+            }
+            $this->bump($ticket);
+        }
+        abort_unless($left->isZero(), 409, 'O envio à cozinha deste item não corresponde ao histórico. Atualize a página.');
+        $item->sent_quantity = (string) BigDecimal::of($item->sent_quantity)->minus($fromSent);
+
+        return (string) $fromSent->strippedOfTrailingZeros();
+    }
+
+    /** Every change to a ticket's lines or state invalidates what the KDS and the POS showed. */
+    private function bump(KitchenTicket $ticket): void
+    {
+        $ticket->version++;
+        $ticket->save();
     }
 
     /** No sale with open balance or credit, no unresolved payment and no pending refund. */

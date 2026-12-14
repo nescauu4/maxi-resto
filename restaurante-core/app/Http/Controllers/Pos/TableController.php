@@ -6,6 +6,7 @@ use App\Actions\Pos\Catalog;
 use App\Http\Controllers\Controller;
 use App\Models\CashSession;
 use App\Models\Hall;
+use App\Models\KitchenTicket;
 use App\Models\Product;
 use App\Models\ServiceAccount;
 use Illuminate\Http\Request;
@@ -24,8 +25,14 @@ class TableController extends Controller
         $occupied = DB::table('service_account_tables')->where('establishment_id', $establishment)->whereNull('released_at')
             ->pluck('service_account_id', 'restaurant_table_id');
         $accounts = ServiceAccount::where('establishment_id', $establishment)->where('state', 'open')->with(['tables', 'items'])->orderBy('id')->get()->keyBy('id');
+        $ready = KitchenTicket::where('kitchen_tickets.establishment_id', $establishment)->where('state', 'ready')
+            ->join('kitchen_ticket_lines', 'kitchen_ticket_lines.kitchen_ticket_id', '=', 'kitchen_tickets.id')
+            ->join('service_items', 'service_items.id', '=', 'kitchen_ticket_lines.service_item_id')
+            ->whereIn('service_items.service_account_id', $accounts->keys())
+            ->selectRaw('service_items.service_account_id AS account_id, COUNT(DISTINCT kitchen_tickets.id) AS total')
+            ->groupBy('service_items.service_account_id')->pluck('total', 'account_id');
 
-        return view('pos.tables', compact('halls', 'occupied', 'accounts'));
+        return view('pos.tables', compact('halls', 'occupied', 'accounts', 'ready'));
     }
 
     public function show(Request $request, int $id): mixed
@@ -48,7 +55,8 @@ class TableController extends Controller
         $canSell = CashSession::where('establishment_id', $establishment)->where('device_id', $terminal->id)
             ->where('operator_id', $request->user()->id)->where('state', 'open')->exists();
         $pendingCents = $account->items->sum(fn ($item) => $item->remainingCents());
+        $tickets = $account->kitchenTickets()->with('lines')->get();
 
-        return view('pos.service', compact('account', 'products', 'prices', 'freeTables', 'targets', 'cancellations', 'canSell', 'pendingCents'));
+        return view('pos.service', compact('account', 'products', 'prices', 'freeTables', 'targets', 'cancellations', 'canSell', 'pendingCents', 'tickets'));
     }
 }

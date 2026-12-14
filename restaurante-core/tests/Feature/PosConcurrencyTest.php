@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\Device;
 use App\Models\Establishment;
 use App\Models\Hall;
+use App\Models\KitchenTicket;
 use App\Models\PaymentAttempt;
 use App\Models\Product;
 use App\Models\ProductPrice;
@@ -310,5 +311,30 @@ class PosConcurrencyTest extends TestCase
         $this->assertSame('2.000000', $item->fresh()->transferred_quantity);
         $this->assertSame(1, ServiceItem::where('service_account_id', $target->id)->count());
         $this->assertSame(30000, ServiceItem::all()->sum(fn ($line) => $line->remainingCents()));
+    }
+
+    public function test_two_cooks_start_the_same_kitchen_ticket_once(): void
+    {
+        [$account] = $this->tableAccounts();
+        $item = ServiceItem::firstOrFail();
+        $ticket = app(TableService::class)->send($this->first, $this->terminal($this->one), ['command_key' => (string) Str::uuid(),
+            'account_id' => $account->id, 'version' => $account->fresh()->version, 'quantities' => [$item->id => '3']])['kitchen_ticket_id'];
+        $display = Device::create(['establishment_id' => $this->establishment->id, 'code' => 'KDS01', 'name' => 'KDS01',
+            'kind' => 'KDS', 'active' => true, 'credential_hash' => hash('sha256', Str::random(64))]);
+        $cooks = collect(['cook1', 'cook2'])->map(function ($username) {
+            $cook = User::factory()->create(['establishment_id' => $this->establishment->id, 'username' => $username, 'password' => $this->password]);
+            DB::table('role_user')->insert(['user_id' => $cook->id, 'role_id' => DB::table('roles')->where('code', 'kitchen')->value('id'), 'establishment_id' => $this->establishment->id]);
+
+            return $cook;
+        });
+        $data = ['ticket_id' => $ticket, 'version' => 1];
+        $results = $this->race($cooks->map(fn ($cook) => $this->worker($cook, $display, 'kds-start', $data + ['command_key' => (string) Str::uuid()]) + ['kind' => 'KDS'])->all());
+        $codes = array_column($results, 'status');
+        sort($codes);
+        $this->assertSame([200, 409], $codes);
+        $started = KitchenTicket::findOrFail($ticket);
+        $this->assertSame(['preparing', 2], [$started->state, $started->version]);
+        $this->assertContains($started->started_by, $cooks->pluck('id')->all());
+        $this->assertSame(1, DB::table('audit_events')->where('action', 'kds.ticket.started')->count());
     }
 }

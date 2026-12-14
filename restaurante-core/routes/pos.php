@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Kds\KitchenController;
 use App\Http\Controllers\Pos\CatalogController;
 use App\Http\Controllers\Pos\CounterController;
 use App\Http\Controllers\Pos\TableController;
@@ -24,4 +25,12 @@ Route::prefix('pos')->name('pos.')->group(function () {
         Route::get('/mesas/atendimentos/{id}', [TableController::class, 'show'])->whereNumber('id')->name('tables.show');
         Route::post('/operacoes/{operation}', [CounterController::class, 'command'])->middleware('throttle:90,1')->name('command');
     });
+});
+
+Route::prefix('cozinha')->name('kds.')->middleware('can:kitchen.prepare')->group(function () {
+    Route::get('/', [KitchenController::class, 'index'])->name('index');
+    Route::get('/fila', [KitchenController::class, 'board'])->name('board');
+    Route::post('/ecra', [KitchenController::class, 'bind'])->middleware('throttle:10,1')->name('bind');
+    Route::delete('/ecra', [KitchenController::class, 'unbind'])->name('unbind');
+    Route::post('/operacoes/{operation}', [KitchenController::class, 'command'])->middleware('throttle:90,1')->name('command');
 });

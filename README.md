@@ -4,11 +4,11 @@ Quatro interfaces — POS, ERP, ADM e MVL — sobre um único núcleo Laravel e 
 
 ## Estado real — 14/12/2026
 
-**Fase 3 em curso — POS de balcão e mesas implementado e verificado.** Catálogo, pedidos, vendas internas, caixa, pagamentos manuais, troco, fecho, descontos, cancelamentos, devoluções, reembolsos e atendimento de mesas (juntar/libertar, transferências, divisão por itens e por pessoas) sobre o núcleo partilhado em `restaurante-core/`. Suíte: **103 testes / 989 asserções em MySQL**, incluindo concorrência real. Cozinha (KDS), takeaway e delivery ainda não existem. Fundação Técnica e ADM básico continuam disponíveis.
+**Fase 3 em curso — POS de balcão, mesas e cozinha (KDS) implementados e verificados.** Catálogo, pedidos, vendas internas, caixa, pagamentos manuais, troco, fecho, descontos, cancelamentos, devoluções, reembolsos e atendimento de mesas (juntar/libertar, transferências, divisão por itens e por pessoas) e ecrã de cozinha (envio, preparação, pronto e entrega) sobre o núcleo partilhado em `restaurante-core/`. Suíte: **108 testes / 1 113 asserções em MySQL**, incluindo concorrência real. Takeaway, delivery, impressão e consumo de ingredientes ainda não existem. Fundação Técnica e ADM básico continuam disponíveis.
 
 A conta do primeiro administrador ainda deve ser criada pelo responsável, com palavra-passe escolhida no terminal. Não existem funcionários nem credenciais padrão na base de desenvolvimento.
 
-O POS está disponível para **ensaio interno**, sem stock nem emissão fiscal. Ainda faltam resolução financeira de divergências, descontos/devoluções/reembolsos, mesas, KDS, takeaway/delivery e impressão. ERP e MVL seguem depois. Ver [entrega e limites do POS](docs/FASE-3-POS-BALCAO.md).
+O POS está disponível para **ensaio interno**, sem stock nem emissão fiscal. Ainda faltam takeaway/delivery, impressão e o consumo de ingredientes na preparação (depende do ERP). ERP e MVL seguem depois. Ver [entrega e limites do POS](docs/FASE-3-POS-BALCAO.md).
 
 ## Abrir e criar o primeiro acesso
 

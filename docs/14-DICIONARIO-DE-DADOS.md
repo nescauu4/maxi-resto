@@ -47,7 +47,7 @@ Campos comuns: `id`, `public_id`, `establishment_id`, `created_at`, `updated_at`
 
 ## Atendimento, venda e pagamentos
 
-Atualização 14/12/2026 (POS-F): `service_account` e `account_table` existem como `service_accounts` e `service_account_tables`; os itens de mesa estão em `service_items`, com quantidades vendida/cancelada/transferida em vez de `sale_item_allocation` separado. Ver [relatório da fase 3](FASE-3-POS-BALCAO.md). As restantes entidades desta secção mantêm o estado anterior.
+Atualização 14/12/2026 (POS-F): `service_account` e `account_table` existem como `service_accounts` e `service_account_tables`; os itens de mesa estão em `service_items`, com quantidades vendida/cancelada/transferida em vez de `sale_item_allocation` separado. Ver [relatório da fase 3](FASE-3-POS-BALCAO.md). Atualização POS-G: as tarefas de cozinha existem como `kitchen_tickets` (pedido enviado, estado e autores de cada passo) e `kitchen_ticket_lines` (parcelas com quantidades canceladas/transferidas); `service_items.sent_quantity` guarda o enviado. As restantes entidades desta secção mantêm o estado anterior.
 
 | Entidade | Campos essenciais | Restrições/relações |
 | --- | --- | --- |

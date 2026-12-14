@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,21 @@ class ServiceAccount extends Model
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class)->orderBy('id');
+    }
+
+    /** Kitchen tickets with a line for one of this account's items (transferred and merged items included). */
+    public function kitchenTickets(): Builder
+    {
+        return KitchenTicket::whereIn('id', KitchenTicketLine::whereIn('service_item_id', ServiceItem::where('service_account_id', $this->id)->select('id'))
+            ->select('kitchen_ticket_id'))->orderBy('id');
+    }
+
+    /** True while a ticket not yet delivered still asks the kitchen for one of this account's items. */
+    public function awaitsKitchen(): bool
+    {
+        return KitchenTicketLine::whereIn('service_item_id', ServiceItem::where('service_account_id', $this->id)->select('id'))
+            ->whereRaw('quantity - cancelled_quantity - transferred_quantity > 0')
+            ->whereHas('ticket', fn ($query) => $query->whereIn('state', KitchenTicket::OPEN_STATES))->exists();
     }
 
     /** Tables currently assigned (not released). */
