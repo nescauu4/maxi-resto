@@ -23,7 +23,7 @@ final class ReportController extends Controller
 
     public function index(Request $request, Reports $reports): mixed
     {
-        $report = array_key_exists((string) $request->query('relatorio'), Reports::REPORTS) ? (string) $request->query('relatorio') : 'vendas';
+        $report = is_string($request->query('relatorio')) && array_key_exists($request->query('relatorio'), Reports::REPORTS) ? $request->query('relatorio') : 'vendas';
         [$from, $to] = $this->period($request);
         $tables = $reports->build($report, $request->user()->establishment_id, $from, $to);
 
@@ -94,6 +94,9 @@ final class ReportController extends Controller
         $today = CarbonImmutable::now(Reports::ZONE)->startOfDay();
         $to = isset($valid['ate']) ? CarbonImmutable::parse($valid['ate'], Reports::ZONE) : $today;
         $from = isset($valid['de']) ? CarbonImmutable::parse($valid['de'], Reports::ZONE) : $to->startOfMonth();
+        if ($from->gt($to)) {
+            throw ValidationException::withMessages(['de' => 'A data inicial não pode ser depois da final.']);
+        }
         if ($from->diffInDays($to) + 1 > self::MAX_DAYS) {
             throw ValidationException::withMessages(['ate' => 'Escolha um período até '.self::MAX_DAYS.' dias.']);
         }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Erp\Reports;
 use App\Models\Category;
 use App\Models\Device;
 use App\Models\Hall;
@@ -23,6 +24,7 @@ use App\Models\StockLocation;
 use App\Models\StockLot;
 use App\Models\StockMovement;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
@@ -188,6 +190,11 @@ class ErpRecipesTest extends FoundationTestCase
         $this->pos('kitchen-deliver', ['ticket_id' => $ticket->id, 'version' => $ticket->fresh()->version])->assertOk();
         $this->settleAndClose($account)->assertOk();
         $this->assertSame(2, StockIssue::count());
+
+        // ERP-F: 4 portions sold, only 2 left stock — the margin is provisional, never definitive.
+        $today = CarbonImmutable::now('Africa/Maputo');
+        $row = collect(collect(app(Reports::class)->build('vendas', $this->establishment->id, $today, $today))->keyBy('key')['vendas.produtos']['rows'])->keyBy(0)['P02 · Hambúrguer'];
+        $this->assertSame(['4', 120000, 0, 0, 120000, 12400, 'Provisório'], array_slice($row, 1, 7));
     }
 
     public function test_net_recipes_round_units_up_and_a_shortage_needs_the_manager(): void
@@ -230,6 +237,16 @@ class ErpRecipesTest extends FoundationTestCase
         $this->assertEquals(4.7, $this->balance('I01'));
         $this->assertSame(2, StockMovement::where('kind', 'reversal')->count());
         $this->assertSame('0.150000', StockIssue::where('product_id', $this->products['I01']->id)->value('reversed_quantity'));
+
+        // ERP-F: the one portion sold carries the cost of the kitchen exits less what went back; the portion
+        // cancelled after use stays in the product's cost, and the margin is definitive.
+        $this->kds('ready', $ticket)->assertOk();
+        $this->pos('kitchen-deliver', ['ticket_id' => $ticket->id, 'version' => $ticket->fresh()->version])->assertOk();
+        $this->settleAndClose($account)->assertOk();
+        $today = CarbonImmutable::now('Africa/Maputo');
+        $tables = collect(app(Reports::class)->build('vendas', $this->establishment->id, $today, $today))->keyBy('key');
+        $row = collect($tables['vendas.produtos']['rows'])->keyBy(0)['P02 · Hambúrguer'];
+        $this->assertSame(['1', 30000, 0, 0, 30000, 12400, 'Definitivo', 17600], array_slice($row, 1, 8));
     }
 
     public function test_stock_products_leave_once_on_handover_and_counter_sales_consume_at_confirmation(): void

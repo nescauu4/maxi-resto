@@ -164,6 +164,7 @@ class ErpReportsTest extends FoundationTestCase
         $this->signedIn($this->cashier)->get(route('erp.reports'))->assertForbidden();
         $this->signedIn($this->stock)->post(route('erp.reports.export'), ['tabela' => 'stock.saldos'])->assertForbidden();
         $this->signedIn($this->finance)->get(route('erp.reports', ['relatorio' => 'stock', 'de' => '2026-01-01', 'ate' => '2027-12-31']))->assertSessionHasErrors('ate');
+        $this->signedIn($this->finance)->get(route('erp.reports', ['de' => now('Africa/Maputo')->addDays(2)->toDateString()]))->assertSessionHasErrors('de');
         $this->signedIn($this->finance)->post(route('erp.reports.export'), ['tabela' => 'nada.disto'])->assertNotFound();
 
         $page = $this->signedIn($this->finance)->get(route('erp.reports', ['relatorio' => 'stock']))->assertOk();
@@ -188,6 +189,21 @@ class ErpReportsTest extends FoundationTestCase
         $losses = $this->signedIn($this->manager)->post(route('erp.reports.export'), ['tabela' => 'producao.perdas'])->assertOk()->streamedContent();
         $this->assertStringContainsString(";Desperdício;-1;un;-25,00;Definitivo;\"'=SOMA(1;2) garrafa partida\"", $losses);
         $this->assertStringContainsString('Desperdício;-25,00', $losses);
+    }
+
+    public function test_sales_without_a_stock_exit_keep_the_margin_provisional(): void
+    {
+        $this->opening('B01', '10', '25');
+        // Sold before the stock cut-off: no exit and no cost for this unit.
+        $this->sale(['B01' => '1']);
+        $this->erp($this->manager, 'stock-activate', ['current_password' => $this->password])->assertOk();
+        $this->sale(['B01' => '1']);
+
+        $row = $this->rows($this->build('vendas')['vendas.produtos'])['B01 · Refrigerante'];
+        // 2 sold for 120,00 but only one left stock (25,00): the margin is not definitive.
+        $this->assertSame(['2', 12000, 0, 0, 12000, 2500, 'Provisório', 9500], array_slice($row, 1, 8));
+        $summary = collect($this->build('vendas')['vendas.produtos']['summary'])->keyBy('label');
+        $this->assertSame([0, 12000], [$summary['Margem com custo definitivo']['value'], $summary['Receita sem custo definitivo']['value']]);
     }
 
     public function test_receipts_report_matches_the_finance_summary_and_every_report_opens(): void

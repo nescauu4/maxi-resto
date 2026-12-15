@@ -103,7 +103,7 @@ final class Reports
         $rows = [];
         $row = function (string $key, string $name) use (&$rows): string {
             $rows[$key] ??= ['name' => $name, 'quantity' => BigDecimal::zero(), 'gross' => 0, 'discount' => 0, 'adjusted' => 0, 'net' => 0,
-                'cost' => 0, 'has_cost' => false, 'provisional' => false, 'product' => ! str_starts_with($key, 'fee:')];
+                'cost' => 0, 'has_cost' => false, 'provisional' => false, 'covered' => BigDecimal::zero(), 'product' => ! str_starts_with($key, 'fee:')];
 
             return $key;
         };
@@ -133,13 +133,15 @@ final class Reports
             $rows[$key]['cost'] += $cost['cents'];
             $rows[$key]['has_cost'] = true;
             $rows[$key]['provisional'] = $rows[$key]['provisional'] || $cost['provisional'];
+            $rows[$key]['covered'] = $cost['covered'];
         }
 
         uasort($rows, fn ($a, $b) => [$b['net'], $a['name']] <=> [$a['net'], $b['name']]);
         $table = [];
         $totals = ['net' => 0, 'known_net' => 0, 'known_cost' => 0, 'uncertain_net' => 0, 'provisional_cost' => 0];
         foreach ($rows as $entry) {
-            $status = ! $entry['has_cost'] ? 'unavailable' : ($entry['provisional'] ? 'provisional' : 'known');
+            $uncovered = $entry['has_cost'] && $entry['quantity']->isGreaterThan($entry['covered']);
+            $status = ! $entry['has_cost'] ? 'unavailable' : ($entry['provisional'] || $uncovered ? 'provisional' : 'known');
             $margin = $status === 'unavailable' ? null : $entry['net'] - $entry['cost'];
             $table[] = [$entry['name'], (string) $entry['quantity'], $entry['gross'], $entry['discount'], $entry['adjusted'], $entry['net'],
                 $entry['has_cost'] ? $entry['cost'] : null, $entry['product'] ? self::COST_STATUS[$status] : 'Taxa (sem custo de stock)', $margin, $this->percent($margin, $entry['net'])];
@@ -159,7 +161,7 @@ final class Reports
             'key' => 'vendas.produtos', 'title' => 'Vendas e margem por produto',
             'formula' => 'Receita líquida = valor das linhas vendidas (já com descontos) − devoluções/cancelamentos. Custo = custo dos lotes que saíram do stock por operações do produto (ingredientes na preparação, produto em stock na entrega) − devoluções ao stock. Margem = receita líquida − custo.',
             'reference' => 'Receita: data de confirmação da venda. Correções: data da correção. Custo: data da saída do stock (uma mesa aberta antes da meia-noite pode ter o custo num dia e a venda no outro).',
-            'excludes' => 'Sinais e recebimentos não são receita. Custo «Provisório»: há saídas sem custo conhecido (falta autorizada ou lote sem preço) e o custo mostrado está incompleto. Custo «Indisponível»: o produto não tem receita nem stock próprio, ou o stock automático não estava ativo — sem margem. A produção para stock entra no custo quando o produto sai na entrega. Itens cancelados depois de usados ficam no custo do produto.',
+            'excludes' => 'Sinais e recebimentos não são receita. Custo «Provisório»: há saídas sem custo conhecido (falta autorizada ou lote sem preço), ou parte da quantidade vendida não teve saída de stock no período (venda antes da ativação do stock ou da receita, preparação noutro dia); o custo mostrado está incompleto. Custo «Indisponível»: o produto não tem receita nem stock próprio, ou o stock automático não estava ativo — sem margem. A produção para stock entra no custo quando o produto sai na entrega. Itens cancelados depois de usados ficam no custo do produto.',
             'columns' => [['label' => 'Produto', 'type' => 'text'], ['label' => 'Quantidade líquida', 'type' => 'quantity'], ['label' => 'Bruto', 'type' => 'money'],
                 ['label' => 'Descontos', 'type' => 'money'], ['label' => 'Devoluções/cancelamentos', 'type' => 'money'], ['label' => 'Receita líquida', 'type' => 'money'],
                 ['label' => 'Custo', 'type' => 'money'], ['label' => 'Estado do custo', 'type' => 'text'], ['label' => 'Margem', 'type' => 'money'], ['label' => 'Margem %', 'type' => 'percent']],
@@ -176,7 +178,11 @@ final class Reports
      * Net cost of stock exits caused by sales operations in the period, by the product sold (PR-08). Production batches
      * are left out: their cost moves into the produced lot and counts when that product leaves.
      *
-     * @return array<int, array{cents: int, provisional: bool}>
+     * «covered» is the quantity of the product sold whose exit was registered (the basis of each source once, less the
+     * share returned to stock): when it is below the quantity sold, part of the sales has no cost and the margin cannot
+     * be definitive (sales before the stock cut-off or before the recipe was active).
+     *
+     * @return array<int, array{cents: int, provisional: bool, covered: BigDecimal}>
      */
     private function costOfSales(): array
     {
@@ -187,22 +193,32 @@ final class Reports
             ->leftJoin('service_items as ksi', 'ksi.id', '=', 'ktl.service_item_id')
             ->leftJoin('sale_lines as sl', fn ($j) => $j->on('sl.id', '=', 'si.source_id')->where('si.source_type', 'sale_line'))
             ->where('si.establishment_id', $this->establishment)->where('si.source_type', '<>', 'production_batch')
-            ->selectRaw('si.id, si.cost_cents, si.provisional, COALESCE(pol.product_id, svi.product_id, ksi.product_id, sl.product_id) AS sold_product_id')
+            ->selectRaw('si.id, si.source_type, si.source_id, si.basis_quantity, si.quantity, si.reversed_quantity, si.cost_cents, si.provisional, COALESCE(pol.product_id, svi.product_id, ksi.product_id, sl.product_id) AS sold_product_id')
             ->selectRaw("EXISTS (SELECT 1 FROM stock_movements m WHERE m.source_type = 'stock_issue' AND m.source_id = si.id AND m.unit_cost IS NULL AND m.kind <> 'reversal') AS unknown_cost");
 
         $costs = [];
+        $sources = [];
         foreach ($issues()->where('si.created_at', '>=', $this->start)->where('si.created_at', '<', $this->end)->get() as $issue) {
-            $costs[$issue->sold_product_id] ??= ['cents' => 0, 'provisional' => false];
+            $costs[$issue->sold_product_id] ??= ['cents' => 0, 'provisional' => false, 'covered' => BigDecimal::zero()];
             $costs[$issue->sold_product_id]['cents'] += (int) $issue->cost_cents;
             $costs[$issue->sold_product_id]['provisional'] = $costs[$issue->sold_product_id]['provisional'] || $issue->provisional || $issue->unknown_cost;
+            if (! isset($sources[$issue->source_type.':'.$issue->source_id])) {
+                $sources[$issue->source_type.':'.$issue->source_id] = true;
+                $kept = BigDecimal::of($issue->quantity)->minus($issue->reversed_quantity);
+                $costs[$issue->sold_product_id]['covered'] = $costs[$issue->sold_product_id]['covered']
+                    ->plus(BigDecimal::of($issue->basis_quantity)->multipliedBy($kept)->dividedBy($issue->quantity, 6, RoundingMode::Down));
+            }
         }
         $reversals = DB::table('stock_movements')->where('establishment_id', $this->establishment)->where('kind', 'reversal')->where('source_type', 'stock_issue')
             ->where('created_at', '>=', $this->start)->where('created_at', '<', $this->end)->get(['source_id', 'quantity', 'unit_cost']);
         if ($reversals->isNotEmpty()) {
             $sold = $issues()->whereIn('si.id', $reversals->pluck('source_id')->unique())->pluck('sold_product_id', 'si.id');
             foreach ($reversals as $movement) {
-                $product = $sold[$movement->source_id];
-                $costs[$product] ??= ['cents' => 0, 'provisional' => false];
+                $product = $sold[$movement->source_id] ?? null;
+                if ($product === null) {
+                    continue;
+                }
+                $costs[$product] ??= ['cents' => 0, 'provisional' => false, 'covered' => BigDecimal::zero()];
                 if ($movement->unit_cost === null) {
                     $costs[$product]['provisional'] = true;
                 } else {
@@ -404,8 +420,9 @@ final class Reports
         $rows = $orders->map(function ($order) use ($obligations, $states) {
             $obligation = $obligations->get($order->id);
 
-            return ['CMP-'.$order->id, $order->code.' · '.$order->name, $this->local($order->received_at), (int) $order->total_cents,
-                $obligation ? $states[$obligation->state] : 'Fatura por registar', $obligation ? (int) $obligation->paid_cents : 0, $obligation ? $obligation->balance() : (int) $order->total_cents];
+            return ['C-'.$order->id, $order->code.' · '.$order->name, $this->local($order->received_at), (int) $order->total_cents,
+                $obligation ? $states[$obligation->state] : 'Fatura por registar', $obligation ? (int) $obligation->paid_cents : 0,
+                $obligation ? (in_array($obligation->state, ['cancelled', 'rejected'], true) ? 0 : $obligation->balance()) : (int) $order->total_cents];
         })->all();
         $open = DB::table('purchase_orders')->where('establishment_id', $this->establishment)->whereIn('state', ['submitted', 'approved']);
 
@@ -428,7 +445,7 @@ final class Reports
         $batches = DB::table('production_batches as b')->join('production_orders as o', 'o.id', '=', 'b.production_order_id')->join('products as p', 'p.id', '=', 'o.product_id')
             ->where('b.establishment_id', $this->establishment)->where('b.state', 'completed')->where('b.completed_at', '>=', $this->start)->where('b.completed_at', '<', $this->end)
             ->orderBy('b.completed_at')->get(['b.*', 'o.id as order_id', 'p.code', 'p.name', 'p.base_unit']);
-        $rows = $batches->map(fn ($b) => ['PRD-'.$b->order_id.' · parcela '.$b->sequence, $b->code.' · '.$b->name, $this->local($b->completed_at), (string) BigDecimal::of($b->quantity),
+        $rows = $batches->map(fn ($b) => ['OP-'.$b->order_id.' · parcela '.$b->sequence, $b->code.' · '.$b->name, $this->local($b->completed_at), (string) BigDecimal::of($b->quantity),
             (string) BigDecimal::of($b->good_quantity), (string) BigDecimal::of($b->loss_quantity), $b->base_unit, (int) $b->cost_cents, $b->provisional ? self::COST_STATUS['provisional'] : self::COST_STATUS['known'],
             $b->loss_reason])->all();
 

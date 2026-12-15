@@ -27,6 +27,7 @@
 <div><label class="form-label small mb-1" for="p-from">De</label><input class="form-control form-control-sm" type="date" id="p-from" name="de" value="{{ $from->toDateString() }}"></div>
 <div><label class="form-label small mb-1" for="p-to">Até (inclusive)</label><input class="form-control form-control-sm" type="date" id="p-to" name="ate" value="{{ $to->toDateString() }}"></div>
 <button class="btn btn-outline-dark btn-sm">Ver período</button><span class="small text-secondary">Dias inteiros na hora de Maputo; até {{ \App\Http\Controllers\Erp\ReportController::MAX_DAYS }} dias.</span>
+@error('de')<div class="text-danger small w-100">{{ $message }}</div>@enderror
 @error('ate')<div class="text-danger small w-100">{{ $message }}</div>@enderror</form>
 @foreach($tables as $table)
 <section class="workspace-card mb-4" aria-labelledby="t-{{ $loop->index }}">

@@ -24,7 +24,7 @@ Cada tabela mostra, em «Como se calcula», a **fórmula**, a **data de referên
 - O custo é o dos **lotes que saíram do stock** por operações do produto vendido: ingredientes na confirmação da preparação ou da venda de balcão, produto em stock na entrega, entregas B2B. As devoluções ao stock («Cancelado sem uso») abatem o custo.
 - Estado do custo por produto:
   - **Definitivo**: todas as saídas têm custo de lote conhecido.
-  - **Provisório**: houve saída sem custo conhecido (falta autorizada ou lote sem preço). A margem aparece marcada e não entra na margem definitiva.
+  - **Provisório**: houve saída sem custo conhecido (falta autorizada ou lote sem preço), **ou parte da quantidade vendida não teve saída de stock no período** (vendida antes da ativação do stock ou da receita, ou preparada noutro dia). A margem aparece marcada e não entra na margem definitiva.
   - **Indisponível**: o produto não tem receita nem stock próprio, ou o stock automático não estava ativo. Sem custo e sem margem; **nunca 100 %**.
 - Resumo: receita líquida, «margem com custo definitivo» (só produtos com custo definitivo) e «receita sem custo definitivo», à parte.
 - A produção para stock entra no custo quando o produto produzido sai na entrega. Itens cancelados depois de usados ficam no custo do produto.
@@ -45,16 +45,27 @@ Cada tabela mostra, em «Como se calcula», a **fórmula**, a **data de referên
 
 ## Verificação
 
-Testes: `ErpReportsTest` (3 testes):
+Testes: `ErpReportsTest` (4 testes) e duas verificações em `ErpRecipesTest` (margem de mesa definitiva e provisória):
 
 - margem por produto com custo de lote, devolução, custo indisponível e provisório (TS-50);
 - receita líquida a conferir com o resumo financeiro e stock valorizado com lote sem preço;
 - acesso negado a caixa e stock, período > 366 dias recusado, outro estabelecimento ausente, CSV com cabeçalho, auditoria e proteção contra fórmulas (TS-58);
+- vendas sem saída de stock deixam a margem provisória;
 - recebimentos a conferir com o resumo e todos os relatórios abertos.
 
-Suíte: 147 testes / 1 949 asserções em MySQL (Linux: 146/147; só a verificação de MySQL 8.4 falha em MySQL 8.0).
+Suíte: 148 testes / 1 969 asserções em MySQL (Linux: 147/148; só a verificação de MySQL 8.4 falha em MySQL 8.0).
 
 Navegador: venda de 3 pratos paga em dinheiro. Os seis relatórios abrem sem erros. Vendas: 1 050,00, «Confere com Finanças», custo «Indisponível» (produto sem receita). Recebimentos: 1 050,00 em dinheiro, a conferir. A exportação CSV foi descarregada.
+
+## Revisão (15/12/2026)
+
+Correções após revisão do código, com testes:
+
+- **Margem «Definitivo» inflacionada.** Um produto com parte das vendas sem saída de stock aparecia como «Definitivo», com a margem toda sobre só parte do custo. É o caso de vendas antes do corte do stock ou antes de a receita estar ativa. Agora compara-se a quantidade vendida com a quantidade cuja saída foi registada (cada origem uma vez, menos o que voltou ao stock). Se faltar, o custo fica «Provisório». Verificado também em mesas: cozinha, cancelamento com e sem uso, e fecho.
+- **Referências erradas.** As compras apareciam como `CMP-n` e a produção como `PRD-n`; agora usam `C-n` e `OP-n`, como no resto do ERP.
+- **Saldo de faturas canceladas/rejeitadas.** Mostrava ainda o valor como saldo; agora é 0.
+- **Período invertido.** «De» depois de «Até» (por exemplo, só «De» no futuro) dava relatórios vazios sem aviso; agora é recusado com mensagem.
+- Robustez: um parâmetro `relatorio` inválido abre «Vendas e margem». Uma devolução ao stock sem origem conhecida é ignorada em vez de dar erro.
 
 ## Limites
 
@@ -62,4 +73,5 @@ Navegador: venda de 3 pratos paga em dinheiro. Os seis relatórios abrem sem err
 - Exportação só em CSV (sem Excel/PDF); sem filtros por categoria, local, operador ou canal.
 - O stock valorizado e a validade são a posição atual; não há posição histórica numa data passada.
 - A margem não inclui despesas operacionais nem impostos; não é lucro.
+- Uma falta autorizada que depois é regularizada com um lote continua com o custo «Provisório» nas vendas: o custo regularizado não volta à venda original.
 - A perda na produção é estimada pela proporção da quantidade perdida no custo da parcela.
