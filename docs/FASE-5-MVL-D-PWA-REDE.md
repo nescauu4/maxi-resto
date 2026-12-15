@@ -55,6 +55,13 @@ Ficam por decidir pelo responsável:
 
 O nome real, o token do DNS e o certificado não vão para o Git.
 
+O responsável vai comprar o domínio também para alojamento web (15/12/2026). Proposta para o mesmo domínio servir os dois:
+
+- **O site** fica no alojamento: registos `@`/`www` apontam para o servidor do alojamento, como indicar o fornecedor.
+- **O sistema do restaurante** fica no servidor local: só o subdomínio `mesa` aponta para o IP privado. O sistema não é instalado no alojamento (o POS tem de funcionar sem Internet e não há sincronização cloud).
+- **O DNS** tem de ter API para o certificado. Se o DNS do alojamento não for suportado pelo Caddy, passar os servidores de nomes do domínio para um fornecedor com API (por exemplo Cloudflare) e recriar lá os registos do site e do e-mail do alojamento. Confirmar antes de comprar que o registo do domínio permite mudar os servidores de nomes.
+- **O e-mail** do alojamento (registos `MX`) continua a funcionar se os registos forem copiados na mudança de DNS.
+
 ### Como funciona
 
 - O nome (por exemplo `mesa.exemplo.co.mz`) aponta para o IP do servidor na rede do restaurante (por exemplo `192.168.1.10`). Nada é aberto para a Internet: o servidor continua inacessível de fora.
