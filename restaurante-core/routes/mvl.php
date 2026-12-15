@@ -3,9 +3,10 @@
 use App\Http\Controllers\Mvl\StaffController;
 use Illuminate\Support\Facades\Route;
 
-// MVL-A: staff on a phone, with individual login and the core permissions; no payment operations exist here.
+// MVL-A/MVL-B: staff on a phone, with individual login and the core permissions; no payment operations exist here.
 Route::prefix('mvl')->name('mvl.')->middleware('can:orders.create')->group(function () {
     Route::get('/', [StaffController::class, 'index'])->name('index');
+    Route::get('/pedidos-qr', [StaffController::class, 'qr'])->name('qr.live');
     Route::get('/mesas/{id}', [StaffController::class, 'show'])->whereNumber('id')->name('tables.show');
     Route::get('/mesas/{id}/estado', [StaffController::class, 'live'])->whereNumber('id')->name('tables.live');
     Route::post('/operacoes/{operation}', [StaffController::class, 'command'])->middleware('throttle:90,1')->name('command');

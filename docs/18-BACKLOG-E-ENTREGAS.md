@@ -69,7 +69,7 @@ Uma primeira venda interna de ensaio não equivale a autorização de faturaçã
 | ID | Trabalho | Dependência | Evidência de conclusão |
 | --- | --- | --- | --- |
 | MVL-A | Staff: mesas, pedidos, estados e conta | POS-F/POS-G; acessos | Operação móvel; TS-24 — implementado em 15/12/2026 ([relatório](FASE-5-MVL-A-EQUIPA.md)) |
-| MVL-B | Cliente QR, sessão e aprovação | MVL-A; PR-19 | TS-25 a TS-29 |
+| MVL-B | Cliente QR, sessão e aprovação | MVL-A; PR-19 | TS-25 a TS-29 — implementado em 15/12/2026 ([relatório](FASE-5-MVL-B-CLIENTE-QR.md)) |
 | MVL-C | Chamadas e atendimento | MVL-B | TS-30; responsável e histórico |
 | MVL-D | PWA/cache e acesso LAN seguro | MVL-C; ensaio de rede | Sem sucesso offline fictício; cache privado protegido |
 | DEV-A | Serviço/fila de impressão | POS-H; hardware ensaiado | TS-53; original/reimpressão claros |

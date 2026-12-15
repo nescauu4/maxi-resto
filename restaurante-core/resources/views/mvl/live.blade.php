@@ -1,3 +1,4 @@
+@include('mvl.qr-orders')
 @php($q = fn ($value) => \App\Support\Money::quantityDisplay((string) $value))
 <section class="workspace-card mb-3" aria-labelledby="items-title"><h2 class="h6" id="items-title">Consumo da mesa</h2>
 @if($account->state !== 'open')<p class="text-secondary mb-0">Este atendimento já foi encerrado no caixa.</p>@endif

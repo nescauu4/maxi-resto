@@ -4,6 +4,7 @@ use App\Http\Controllers\Adm\AuditController;
 use App\Http\Controllers\Adm\DashboardController;
 use App\Http\Controllers\Adm\IdentityController;
 use App\Http\Controllers\Adm\InstallationController;
+use App\Http\Controllers\Adm\QrController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +12,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->name('login.store');
 });
+require __DIR__.'/cliente.php';
 Route::get('/device/{kind}/identity', [InstallationController::class, 'deviceIdentity'])->middleware('throttle:30,1')->where('kind', 'POS|KDS|TV|PRINT');
 Route::middleware(['auth', 'active.session'])->group(function () {
     Route::get('/', fn () => view('home'))->name('home');
@@ -38,6 +40,11 @@ Route::middleware(['auth', 'active.session'])->group(function () {
         Route::post('/installation/{kind}', [InstallationController::class, 'save'])->name('installation.store');
         Route::put('/installation/{kind}/{id}', [InstallationController::class, 'save'])->whereNumber('id')->name('installation.update');
         Route::post('/devices/{id}/credential/{operation}', [InstallationController::class, 'credential'])->middleware('can:devices.manage')->whereNumber('id')->where('operation', 'issue|revoke')->name('devices.credential');
+        Route::middleware('can:settings.manage')->group(function () {
+            Route::get('/qr', [QrController::class, 'index'])->name('qr.index');
+            Route::get('/qr/imprimir', [QrController::class, 'print'])->name('qr.print');
+            Route::post('/qr/{id}/{operation}', [QrController::class, 'change'])->whereNumber('id')->where('operation', 'emitir|revogar')->middleware('throttle:30,1')->name('qr.change');
+        });
         Route::get('/settings', [InstallationController::class, 'settings'])->middleware('can:settings.manage')->name('settings');
         Route::put('/settings', [InstallationController::class, 'updateSettings'])->middleware('can:settings.manage')->name('settings.update');
         Route::get('/diagnosis', [DashboardController::class, 'diagnosis'])->middleware('can:settings.manage')->name('diagnosis');

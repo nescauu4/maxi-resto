@@ -152,3 +152,9 @@ Revisão ERP-F (15/12/2026): sem migrations; `git pull` e `npm run build`. Suít
 Décima oitava migration (`2026_12_15_130453_add_mvl_bill_requests`): o pedido de conta do MVL (`service_accounts.bill_requested_at` e `bill_requested_by`). Aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **150 testes/2 028 asserções MySQL**.
 
 Para ensaiar: criar no ADM um utilizador com o perfil Garçom; no telemóvel (mesma rede do servidor) ou no navegador com ecrã estreito, entrar e abrir «MVL · Equipa» (`/mvl`). O caixa vê «Conta pedida» em POS → Mesas. Para o telemóvel alcançar o servidor, o servidor tem de escutar na rede local (por exemplo `artisan serve --host=0.0.0.0`) e a firewall do Windows tem de permitir a porta; o acesso seguro na rede local ainda não foi ensaiado (MVL-D).
+
+## Atualização MVL-B (cliente pelo QR) — 15/12/2026
+
+Décima nona migration (`2026_12_15_133717_create_mvl_qr_orders`): QR das mesas, sessões e pedidos dos clientes. Aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **154 testes/2 186 asserções MySQL**.
+
+Para ensaiar: ADM → «QR das mesas» → «Emitir QR» numa mesa (pede a palavra-passe e o motivo). Para imprimir, indique o endereço do servidor na rede do restaurante (por exemplo `http://192.168.1.10:8000`): o servidor tem de escutar na rede (`artisan serve --host=0.0.0.0`) e a firewall do Windows tem de permitir a porta. Leia o QR com um telemóvel ligado ao mesmo Wi-Fi, faça um pedido e aprove-o em MVL (`/mvl`) como garçom ou caixa. O QR depende da chave `APP_KEY` do `.env`: se a chave mudar, é preciso renovar e reimprimir os QR.

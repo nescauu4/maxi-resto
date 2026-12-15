@@ -1,6 +1,7 @@
 @extends('pos.layout')
 @section('heading', 'Mesas')
 @section('pos-content')
+@if($qrWaiting)<div class="alert alert-warning d-flex justify-content-between align-items-center gap-2" role="status"><span><strong>{{ $qrWaiting }}</strong> pedido{{ $qrWaiting > 1 ? 's' : '' }} do cliente (QR) por aprovar.</span><a class="btn btn-dark btn-sm" href="{{ route('mvl.index') }}">Aprovar no MVL</a></div>@endif
 <div class="row g-4">
 <div class="col-lg-8">
 @forelse($halls as $hall)

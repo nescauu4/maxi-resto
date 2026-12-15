@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Mvl;
 
+use App\Actions\Mvl\QrApproval;
 use App\Actions\Mvl\Staff;
 use App\Actions\Pos\Catalog;
 use App\Actions\Pos\Kitchen;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Hall;
 use App\Models\KitchenTicket;
 use App\Models\Product;
+use App\Models\QrOrder;
 use App\Models\ServiceAccount;
 use App\Support\Audit;
 use Illuminate\Http\Request;
@@ -25,7 +27,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 final class StaffController extends Controller
 {
     /** Operations a waiter can run here; payments, sales and closing are deliberately absent. */
-    private const OPERATIONS = ['table-open', 'table-add', 'table-item', 'table-send', 'table-cancel-item', 'kitchen-deliver', 'bill-request'];
+    private const OPERATIONS = ['table-open', 'table-add', 'table-item', 'table-send', 'table-cancel-item', 'kitchen-deliver', 'bill-request', 'qr-approve', 'qr-reject'];
+
+    public function __construct(private QrApproval $approval) {}
 
     public function index(Request $request): mixed
     {
@@ -35,8 +39,20 @@ final class StaffController extends Controller
         $occupied = DB::table('service_account_tables')->where('establishment_id', $establishment)->whereNull('released_at')->pluck('service_account_id', 'restaurant_table_id');
         $accounts = ServiceAccount::where('establishment_id', $establishment)->where('channel', 'table')->where('state', 'open')->with(['items', 'sales'])->get()->keyBy('id');
         $ready = $this->readyTickets($establishment, $accounts->keys()->all());
+        $qrOrders = $this->qrOrders($request);
 
-        return view('mvl.tables', compact('halls', 'occupied', 'accounts', 'ready'));
+        return view('mvl.tables', compact('halls', 'occupied', 'accounts', 'ready', 'qrOrders'));
+    }
+
+    /** QR orders waiting for staff (MVL-B), polled by the tables screen. */
+    public function qr(Request $request): mixed
+    {
+        return view('mvl.qr-orders', ['qrOrders' => $this->qrOrders($request)]);
+    }
+
+    private function qrOrders(Request $request): Collection
+    {
+        return $request->user()->hasPermission('orders.qr.approve') ? $this->approval->awaiting($request->user()->establishment_id) : collect();
     }
 
     public function show(Request $request, int $id): mixed
@@ -63,12 +79,14 @@ final class StaffController extends Controller
         return view('mvl.live', $this->liveData($account));
     }
 
-    /** @return array{account: ServiceAccount, tickets: Collection<int, KitchenTicket>} */
+    /** @return array{account: ServiceAccount, tickets: Collection<int, KitchenTicket>, qrOrders: Collection<int, QrOrder>} */
     private function liveData(ServiceAccount $account): array
     {
         $account->load(['tables', 'items', 'billRequester']);
+        $qrOrders = $account->state === 'open' && auth()->user()->hasPermission('orders.qr.approve')
+            ? $this->approval->awaiting($account->establishment_id, $account->tables->pluck('id')->all()) : collect();
 
-        return ['account' => $account, 'tickets' => $account->kitchenTickets()->with('lines')->get()];
+        return ['account' => $account, 'tickets' => $account->kitchenTickets()->with('lines')->get(), 'qrOrders' => $qrOrders];
     }
 
     public function command(Request $request, string $operation, Staff $staff, TableService $tables, Kitchen $kitchen): mixed
@@ -85,6 +103,8 @@ final class StaffController extends Controller
                 'table-cancel-item' => $tables->cancelItem($actor, null, $data),
                 'kitchen-deliver' => $kitchen->deliver($actor, null, $data),
                 'bill-request' => $staff->requestBill($actor, $data),
+                'qr-approve' => $this->approval->approve($actor, $data),
+                'qr-reject' => $this->approval->reject($actor, $data),
             };
         } catch (ValidationException|HttpException $e) {
             Audit::record($actor, 'mvl.operation.denied', context: ['source' => $operation, 'reason' => 'Operação recusada sem efeitos.']);
@@ -93,7 +113,12 @@ final class StaffController extends Controller
         if ($request->expectsJson()) {
             return response()->json($result);
         }
-        $account = $operation === 'kitchen-deliver' ? (int) ($data['account_id'] ?? 0) : $result['id'];
+        $account = match ($operation) {
+            'kitchen-deliver' => (int) ($data['account_id'] ?? 0),
+            'qr-approve' => $result['service_account_id'] ?? 0,
+            'qr-reject' => 0,
+            default => $result['id'],
+        };
         $status = match ($operation) {
             'table-open' => $result['resumed'] ? 'Esta mesa já tinha atendimento aberto: continua no mesmo.' : 'Mesa aberta.',
             'table-add' => 'Mesa junta a este atendimento.',
@@ -102,6 +127,12 @@ final class StaffController extends Controller
             'table-cancel-item' => 'Cancelamento autorizado e registado.',
             'kitchen-deliver' => 'Pedido '.$result['number'].' entregue na mesa.',
             'bill-request' => $result['repeated'] ? 'A conta já tinha sido pedida ao caixa.' : 'Conta pedida ao caixa. O pagamento é feito no caixa.',
+            'qr-approve' => match ($result['state']) {
+                'approved' => 'Pedido Q-'.$result['id'].' aprovado e enviado para a cozinha · pedido '.$result['number'].'.',
+                'review' => 'O preço mudou desde o envio: o pedido Q-'.$result['id'].' voltou ao cliente para aceitar os novos valores.',
+                default => 'A sessão do cliente terminou: o pedido Q-'.$result['id'].' expirou sem ir para a cozinha.',
+            },
+            'qr-reject' => 'Pedido Q-'.$result['id'].' recusado. O cliente vê o motivo.',
         };
 
         return $account ? redirect()->route('mvl.tables.show', $account)->with('status', $status) : redirect()->route('mvl.index')->with('status', $status);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Pos;
 
+use App\Actions\Mvl\QrApproval;
 use App\Actions\Pos\Catalog;
 use App\Http\Controllers\Controller;
 use App\Models\CashSession;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class TableController extends Controller
 {
-    public function __construct(private CounterController $counter) {}
+    public function __construct(private CounterController $counter, private QrApproval $approval) {}
 
     public function index(Request $request): mixed
     {
@@ -33,7 +34,9 @@ class TableController extends Controller
             ->selectRaw('service_items.service_account_id AS account_id, COUNT(DISTINCT kitchen_tickets.id) AS total')
             ->groupBy('service_items.service_account_id')->pluck('total', 'account_id');
 
-        return view('pos.tables', compact('halls', 'occupied', 'accounts', 'ready'));
+        $qrWaiting = $request->user()->hasPermission('orders.qr.approve') ? $this->approval->awaiting($establishment)->count() : 0;
+
+        return view('pos.tables', compact('halls', 'occupied', 'accounts', 'ready', 'qrWaiting'));
     }
 
     /** Takeaway and delivery orders (UI-11): open ones and those finished today. */

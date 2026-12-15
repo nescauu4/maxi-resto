@@ -7,6 +7,7 @@ use App\Models\KitchenTicket;
 use App\Models\KitchenTicketLine;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
+use App\Models\Product;
 use App\Models\RestaurantTable;
 use App\Models\Sale;
 use App\Models\SaleLine;
@@ -43,11 +44,7 @@ final class TableService
                 'guests' => ['nullable', 'integer', 'min:1', 'max:500']])->validate();
             $tables = RestaurantTable::where('establishment_id', $actor->establishment_id)->whereIn('id', $data['tables'])->with('hall')->get();
             abort_unless($tables->count() === count($data['tables']), 404);
-            $account = ServiceAccount::create(['establishment_id' => $actor->establishment_id, 'opened_by' => $actor->id, 'state' => 'open',
-                'guests' => $data['guests'] ?? null, 'version' => 1, 'opened_at' => now()]);
-            foreach ($tables as $table) {
-                $this->assign($actor, $account, $table);
-            }
+            $account = $this->openFor($actor, $tables, $data['guests'] ?? null);
 
             return ['type' => 'service_account', 'id' => $account->id, 'tables' => $tables->pluck('code')->all(), 'guests' => $account->guests];
         });
@@ -85,13 +82,9 @@ final class TableService
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.item', $data, function () use ($actor, $data) {
             $account = $this->account($actor, $data);
             Validator::make($data, ['product_id' => ['required', 'integer'], 'note' => ['nullable', 'string', 'max:300']])->validate();
-            abort_if($account->items()->count() >= self::MAX_ITEMS, 422, 'Limite de '.self::MAX_ITEMS.' itens por atendimento neste ensaio.');
             $product = $this->orders->product($actor, (int) $data['product_id']);
             $quantity = Orders::quantity($product->base_unit, $data['quantity'] ?? null);
-            $snapshot = $this->orders->snapshot($product, $quantity);
-            $item = ServiceItem::create(collect($snapshot)->only(['name', 'unit', 'quantity', 'unit_price', 'price_version', 'product_version', 'total_cents'])->all()
-                + ['establishment_id' => $actor->establishment_id, 'service_account_id' => $account->id, 'product_id' => $product->id,
-                    'added_by' => $actor->id, 'note' => $data['note'] ?? null, 'created_at' => now()]);
+            $item = $this->addItem($actor, $account, $product, $this->orders->snapshot($product, $quantity), $data['note'] ?? null);
             $this->touch($account);
 
             return ['type' => 'service_account', 'id' => $account->id, 'item_id' => $item->id, 'quantity' => $item->quantity,
@@ -105,17 +98,7 @@ final class TableService
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.sent', $data, function (int $command) use ($actor, $data) {
             $account = $this->account($actor, $data);
             $portions = $this->selected($account, $data, fn (ServiceItem $item) => $item->unsent(), 'ainda está por enviar');
-            $ticket = KitchenTicket::create(['establishment_id' => $actor->establishment_id, 'service_account_id' => $account->id,
-                'number' => (int) KitchenTicket::where('establishment_id', $actor->establishment_id)->max('number') + 1,
-                'label' => mb_substr($account->label(), 0, 200), 'state' => 'pending', 'version' => 1,
-                'sent_by' => $actor->id, 'command_id' => $command, 'sent_at' => now()]);
-            foreach ($portions as $portion) {
-                $item = $portion['item'];
-                $ticket->lines()->create(['establishment_id' => $actor->establishment_id, 'service_item_id' => $item->id, 'name' => $item->name,
-                    'unit' => $item->unit, 'quantity' => $portion['quantity'], 'note' => $item->note]);
-                $item->sent_quantity = (string) BigDecimal::of($item->sent_quantity)->plus($portion['quantity']);
-                $item->save();
-            }
+            $ticket = $this->dispatch($actor, $command, $account, $portions);
             $this->touch($account);
 
             return ['type' => 'service_account', 'id' => $account->id, 'kitchen_ticket_id' => $ticket->id, 'number' => $ticket->number,
@@ -295,6 +278,58 @@ final class TableService
         return $target;
     }
 
+    /**
+     * New open table service holding these tables. Runs inside the caller's command (POS-F open, MVL-B approval).
+     *
+     * @param  Collection<int, RestaurantTable>  $tables
+     */
+    public function openFor(User $actor, Collection $tables, ?int $guests = null): ServiceAccount
+    {
+        $account = ServiceAccount::create(['establishment_id' => $actor->establishment_id, 'opened_by' => $actor->id, 'state' => 'open',
+            'guests' => $guests, 'version' => 1, 'opened_at' => now()]);
+        foreach ($tables as $table) {
+            $this->assign($actor, $account, $table);
+        }
+
+        return $account;
+    }
+
+    /**
+     * Item with a catalogue snapshot (Orders::snapshot) in an open service. Runs inside the caller's command.
+     *
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function addItem(User $actor, ServiceAccount $account, Product $product, array $snapshot, ?string $note): ServiceItem
+    {
+        abort_if($account->items()->count() >= self::MAX_ITEMS, 422, 'Limite de '.self::MAX_ITEMS.' itens por atendimento neste ensaio.');
+
+        return ServiceItem::create(collect($snapshot)->only(['name', 'unit', 'quantity', 'unit_price', 'price_version', 'product_version', 'total_cents'])->all()
+            + ['establishment_id' => $actor->establishment_id, 'service_account_id' => $account->id, 'product_id' => $product->id,
+                'added_by' => $actor->id, 'note' => $note, 'created_at' => now()]);
+    }
+
+    /**
+     * One KDS ticket for these portions of items not sent before. Runs inside the caller's command.
+     *
+     * @param  Collection<int, array{item: ServiceItem, quantity: string}>  $portions
+     */
+    public function dispatch(User $actor, int $command, ServiceAccount $account, Collection $portions): KitchenTicket
+    {
+        $ticket = KitchenTicket::create(['establishment_id' => $actor->establishment_id, 'service_account_id' => $account->id,
+            'number' => (int) KitchenTicket::where('establishment_id', $actor->establishment_id)->max('number') + 1,
+            'label' => mb_substr($account->label(), 0, 200), 'state' => 'pending', 'version' => 1,
+            'sent_by' => $actor->id, 'command_id' => $command, 'sent_at' => now()]);
+        foreach ($portions as $portion) {
+            $item = $portion['item'];
+            $ticket->lines()->create(['establishment_id' => $actor->establishment_id, 'service_item_id' => $item->id, 'name' => $item->name,
+                'unit' => $item->unit, 'quantity' => $portion['quantity'], 'note' => $item->note]);
+            $item->sent_quantity = (string) BigDecimal::of($item->sent_quantity ?? '0')->plus($portion['quantity']);
+            $item->save();
+        }
+
+        return $ticket;
+    }
+
     private function assign(User $actor, ServiceAccount $account, RestaurantTable $table): void
     {
         abort_unless($table->active && $table->hall?->active, 409, 'A mesa '.$table->name.' está inativa.');
@@ -304,7 +339,7 @@ final class TableService
             'restaurant_table_id' => $table->id, 'assigned_by' => $actor->id, 'assigned_at' => now()]);
     }
 
-    private function touch(ServiceAccount $account): void
+    public function touch(ServiceAccount $account): void
     {
         $account->version++;
         $account->save();

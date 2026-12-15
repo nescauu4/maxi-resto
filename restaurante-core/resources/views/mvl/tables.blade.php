@@ -1,6 +1,7 @@
 @extends('mvl.layout')
 @section('heading', 'Mesas')
 @section('mvl-content')
+<div data-mvl-live data-url="{{ route('mvl.qr.live') }}">@include('mvl.qr-orders')</div>
 @forelse($halls as $hall)
 <section class="mb-4" aria-labelledby="hall-{{ $hall->id }}"><h2 class="h6 text-secondary" id="hall-{{ $hall->id }}">{{ $hall->name }}</h2>
 <div class="row g-2">
