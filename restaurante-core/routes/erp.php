@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Erp\B2bController;
 use App\Http\Controllers\Erp\CommandController;
 use App\Http\Controllers\Erp\ProductionController;
 use App\Http\Controllers\Erp\PurchaseController;
@@ -26,6 +27,15 @@ Route::prefix('erp')->name('erp.')->middleware('can:erp.access')->group(function
     Route::middleware('can:production.manage')->group(function () {
         Route::get('/producao', [ProductionController::class, 'orders'])->name('production');
         Route::get('/producao/{id}', [ProductionController::class, 'order'])->whereNumber('id')->name('production.show');
+    });
+    Route::middleware('can:erp.customers')->group(function () {
+        Route::get('/clientes', [B2bController::class, 'customers'])->name('customers');
+        Route::get('/clientes/{id}', [B2bController::class, 'customer'])->whereNumber('id')->name('customers.show');
+    });
+    Route::middleware('can:b2b.manage')->group(function () {
+        Route::get('/b2b', [B2bController::class, 'index'])->name('b2b');
+        Route::get('/b2b/cotacoes/{id}', [B2bController::class, 'quotation'])->whereNumber('id')->name('quotations.show');
+        Route::get('/b2b/encomendas/{id}', [B2bController::class, 'order'])->whereNumber('id')->name('orders.show');
     });
     Route::get('/fornecedores', [PurchaseController::class, 'suppliers'])->middleware('can:purchases.manage')->name('suppliers');
     Route::post('/operacoes/{operation}', CommandController::class)->middleware('throttle:60,1')->name('command');

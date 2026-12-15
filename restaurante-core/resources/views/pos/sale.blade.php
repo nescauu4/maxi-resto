@@ -4,6 +4,7 @@
 <div class="row g-4"><section class="col-lg-7"><div class="workspace-card">
 <div class="d-flex justify-content-between gap-3"><h2 class="h5">Produtos confirmados</h2><span class="status-pill">{{ $sale->credit() > 0 ? 'Crédito a devolver' : ($sale->balance() === 0 ? 'Liquidada' : 'Por liquidar') }}</span></div>
 <p class="small text-secondary">Documento interno de ensaio · Não é fatura nem comprovativo fiscal.</p>
+@if($sale->b2b_order_id)<p class="small">Origem: <a href="{{ route('pos.b2b.show', $sale->b2b_order_id) }}">encomenda B2B {{ $sale->b2bOrder->reference() }} · {{ $sale->customer->name }}</a>@if($sale->credit_due_at) · <strong>crédito até {{ $sale->credit_due_at->format('d/m/Y') }}</strong>@endif</p>@endif
 @if($sale->service_account_id)<p class="small">Origem: <a href="{{ route('pos.tables.show', $sale->service_account_id) }}">atendimento #{{ $sale->service_account_id }} · {{ $sale->serviceAccount->label() }}</a></p>@endif
 <div class="table-responsive"><table class="table"><thead><tr><th>Produto</th><th>Quantidade</th><th>Total</th></tr></thead><tbody>@foreach($sale->lines as $line)<tr><td>{{ $line->name }}</td><td>{{ \App\Support\Money::quantityDisplay($line->quantity) }} {{ $line->unit }}</td><td class="text-nowrap">{{ \App\Support\Money::display($line->total_cents) }}</td></tr>@endforeach</tbody></table></div>
 <dl class="row"><dt class="col-6">Venda original</dt><dd class="col-6 text-end">{{ \App\Support\Money::display($sale->total_cents) }}</dd>
@@ -14,7 +15,7 @@
 <dt class="col-6">Reembolsado da venda</dt><dd class="col-6 text-end">{{ \App\Support\Money::display($sale->refunded_cents) }}</dd>
 <dt class="col-6">Saldo por receber</dt><dd class="col-6 text-end fw-bold">{{ \App\Support\Money::display($sale->balance()) }}</dd>
 @if($sale->credit() > 0)<dt class="col-6">Crédito a devolver</dt><dd class="col-6 text-end fw-bold">{{ \App\Support\Money::display($sale->credit()) }}</dd>@endif</dl>
-@if($sale->balance() > 0)<p class="small mb-0">{{ $sale->service_account_id ? 'Pode receber em parcelas. O atendimento só é encerrado com esta venda liquidada.' : 'A entrega ao balcão exige liquidação. Crédito ainda não está disponível.' }}</p>@endif
+@if($sale->balance() > 0)<p class="small mb-0">{{ $sale->service_account_id ? 'Pode receber em parcelas. O atendimento só é encerrado com esta venda liquidada.' : ($sale->credit_due_at ? 'Venda a crédito autorizado: pode receber em parcelas até ao vencimento.' : ($sale->b2b_order_id ? 'O sinal já foi aplicado. A mercadoria sai depois de liquidado o saldo.' : 'A entrega ao balcão exige liquidação. Crédito só existe para clientes B2B aprovados.')) }}</p>@endif
 </div>
 <h2 class="h5 mt-4">Pagamentos</h2>
 @forelse($sale->payments as $payment)<section class="workspace-card mb-3">

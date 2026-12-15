@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Erp;
 
+use App\Actions\Erp\B2b;
 use App\Actions\Erp\Counts;
+use App\Actions\Erp\Customers;
 use App\Actions\Erp\Production;
 use App\Actions\Erp\Purchasing;
 use App\Actions\Erp\Recipes;
@@ -16,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /** Single entry for ERP writes. Decisions taken in the manager's own session re-confirm the password. */
 final class CommandController extends Controller
 {
-    private const REAUTHENTICATE = ['purchase-approve', 'purchase-return', 'purchase-cancel', 'count-resolve', 'stock-activate'];
+    private const REAUTHENTICATE = ['purchase-approve', 'purchase-return', 'purchase-cancel', 'count-resolve', 'stock-activate', 'customer-credit'];
 
     private const MESSAGES = [
         'supplier' => 'Fornecedor guardado.', 'purchase-save' => 'Compra guardada em rascunho.', 'purchase-submit' => 'Compra submetida para aprovação.',
@@ -30,9 +32,14 @@ final class CommandController extends Controller
         'recipe-copy' => 'Nova versão em rascunho criada a partir da receita escolhida.', 'recipe-discard' => 'Rascunho descartado.',
         'production-plan' => 'Ordem de produção planeada. Nada saiu do stock.', 'production-confirm' => 'Parcela confirmada: os ingredientes saíram do stock.',
         'production-complete' => 'Parcela concluída.', 'production-close' => 'Ordem de produção encerrada.',
+        'customer' => 'Cliente guardado.', 'customer-credit' => 'Condições de crédito registadas.',
+        'quotation-save' => 'Cotação guardada em rascunho.', 'quotation-issue' => 'Cotação emitida. Só pode ser aceite até à validade.',
+        'quotation-revise' => 'Nova versão da cotação em rascunho.', 'quotation-reject' => 'Cotação rejeitada.',
+        'quotation-accept' => 'Cotação aceite: encomenda criada.', 'b2b-produce' => 'Ordem de produção criada para o que falta.',
+        'b2b-cancel' => 'Remanescente da encomenda cancelado.',
     ];
 
-    public function __invoke(Request $request, string $operation, Purchasing $purchasing, Stock $stock, Counts $counts, Recipes $recipes, Production $production): mixed
+    public function __invoke(Request $request, string $operation, Purchasing $purchasing, Stock $stock, Counts $counts, Recipes $recipes, Production $production, Customers $customers, B2b $b2b): mixed
     {
         $operations = [
             'supplier' => [$purchasing, 'supplier'], 'purchase-save' => [$purchasing, 'save'], 'purchase-submit' => [$purchasing, 'submit'],
@@ -44,6 +51,9 @@ final class CommandController extends Controller
             'recipe-save' => [$recipes, 'save'], 'recipe-activate' => [$recipes, 'activate'], 'recipe-copy' => [$recipes, 'copy'], 'recipe-discard' => [$recipes, 'discard'],
             'production-plan' => [$production, 'plan'], 'production-confirm' => [$production, 'confirm'],
             'production-complete' => [$production, 'complete'], 'production-close' => [$production, 'close'],
+            'customer' => [$customers, 'save'], 'customer-credit' => [$customers, 'credit'],
+            'quotation-save' => [$b2b, 'saveQuotation'], 'quotation-issue' => [$b2b, 'issue'], 'quotation-revise' => [$b2b, 'revise'],
+            'quotation-reject' => [$b2b, 'reject'], 'quotation-accept' => [$b2b, 'accept'], 'b2b-produce' => [$b2b, 'produce'], 'b2b-cancel' => [$b2b, 'cancelRemaining'],
         ];
         abort_unless(isset($operations[$operation]), 404);
         if (in_array($operation, self::REAUTHENTICATE, true)) {
@@ -69,6 +79,9 @@ final class CommandController extends Controller
             'recipe_version' => redirect()->route('erp.recipes.show', $result['product_id']),
             'recipe_product' => redirect()->route('erp.recipes.show', $result['id']),
             'production_order' => redirect()->route('erp.production.show', $result['id']),
+            'customer' => redirect()->route('erp.customers.show', $result['id']),
+            'quotation' => redirect()->route('erp.quotations.show', $result['id']),
+            'b2b_order' => redirect()->route('erp.orders.show', $result['id']),
             default => redirect()->back(),
         };
 

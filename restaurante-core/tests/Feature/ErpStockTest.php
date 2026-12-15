@@ -150,7 +150,11 @@ class ErpStockTest extends FoundationTestCase
         $this->assertEquals(80, $this->quantity($this->products['E01']));
         $this->signedIn($this->stock)->get(route('erp.purchases.show', $purchase->id))->assertOk()->assertSee('recebido 80 de 100 aprovado')->assertSee('recebido 80 de 80 aprovado');
         $this->command($this->manager, 'purchase-cancel', ['id' => $purchase->id, 'version' => $purchase->fresh()->version, 'reason' => 'Tarde demais', 'current_password' => $this->password])->assertConflict();
-        $this->signedIn($this->user('cashier'))->get(route('erp.index'))->assertForbidden();
+        // ERP-D: the cashier registers customers, so the ERP opens on Customers only.
+        $cashier = $this->user('cashier');
+        $this->signedIn($cashier)->get(route('erp.index'))->assertRedirect(route('erp.customers'));
+        $this->signedIn($cashier)->get(route('erp.stock'))->assertForbidden();
+        $this->signedIn($cashier)->get(route('erp.purchases'))->assertForbidden();
     }
 
     public function test_receipt_without_required_lot_or_expiry_is_refused_atomically(): void

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Pos;
 
+use App\Actions\Pos\B2bCounter;
 use App\Actions\Pos\CashRegister;
 use App\Actions\Pos\Catalog;
 use App\Actions\Pos\Channels;
@@ -27,6 +28,8 @@ use App\Support\Audit;
 use App\Support\Money;
 use App\Support\PosTerminal;
 use Brick\Math\BigDecimal;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -160,7 +163,7 @@ final class CounterController extends Controller
         return view('pos.pending', compact('payments', 'refunds'));
     }
 
-    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen, Channels $channels, Printing $printing): mixed
+    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen, Channels $channels, Printing $printing, B2bCounter $b2b): mixed
     {
         $operations = [
             'open' => [$cash, 'open'], 'move' => [$cash, 'move'], 'count' => [$cash, 'count'],
@@ -177,6 +180,7 @@ final class CounterController extends Controller
             'channel-open' => [$channels, 'open'], 'channel-update' => [$channels, 'update'], 'channel-pickup' => [$channels, 'pickup'],
             'channel-dispatch' => [$channels, 'dispatch'], 'channel-deliver' => [$channels, 'deliver'], 'channel-fail' => [$channels, 'fail'],
             'channel-cancel' => [$channels, 'cancel'], 'cash-transfer' => [$cash, 'transfer'], 'cash-transfer-resolve' => [$cash, 'resolveTransfer'], 'print' => [$printing, 'request'], 'print-result' => [$printing, 'result'],
+            'b2b-deposit' => [$b2b, 'deposit'], 'b2b-deposit-verify' => [$b2b, 'verifyDeposit'], 'b2b-deliver' => [$b2b, 'deliver'], 'b2b-dispatch' => [$b2b, 'dispatch'],
         ];
         abort_unless(isset($operations[$operation]), 404);
         try {
@@ -195,13 +199,38 @@ final class CounterController extends Controller
             return redirect()->back()->with('status', 'Pedido de cozinha '.$result['number'].' entregue.');
         }
         $route = match ($result['type']) {
-            'pos_order' => 'pos.orders.show', 'sale' => 'pos.sales.show', 'service_account' => 'pos.tables.show', default => 'pos.cash',
+            'pos_order' => 'pos.orders.show', 'sale' => 'pos.sales.show', 'service_account' => 'pos.tables.show', 'b2b_order' => 'pos.b2b.show', default => 'pos.cash',
         };
         if ($operation === 'close') {
             return redirect()->route('pos.closures.show', $result['id']);
         }
+        if (str_starts_with($operation, 'b2b-')) {
+            return $this->b2bRedirect($operation, $result);
+        }
 
         return redirect()->route($route, $result['type'] === 'cash_session' ? [] : [$result['id']])
             ->with('status', isset($result['kitchen_ticket_id']) ? 'Enviado para a cozinha · pedido '.$result['number'].'.' : (($result['discount_invalidated'] ?? false) ? 'Pedido alterado. O desconto anterior foi retirado e precisa de nova autorização.' : (($result['state'] ?? '') === 'divergent' ? 'Recebimento preservado como divergência. Pode ser devolvido com autorização do gerente; a venda não recebeu uma segunda liquidação.' : 'Operação registada.')));
+    }
+
+    /** @param  array<string, mixed>  $result */
+    private function b2bRedirect(string $operation, array $result): RedirectResponse
+    {
+        $money = fn (string $key) => Money::display((int) ($result[$key] ?? 0));
+        if ($operation === 'b2b-deliver') {
+            $status = 'Entrega registada: venda '.$money('total_cents').', sinal aplicado '.$money('allocated_cents').'. '.match (true) {
+                $result['state'] === 'dispatched' && $result['credit_due_at'] !== null => 'Saldo '.$money('balance_cents').' a crédito até '.Carbon::parse($result['credit_due_at'])->format('d/m/Y').'; mercadoria entregue.',
+                $result['state'] === 'dispatched' => 'Nada por pagar; mercadoria entregue.',
+                default => 'Receba o saldo de '.$money('balance_cents').' e depois entregue a mercadoria na encomenda.',
+            };
+
+            return redirect()->route('pos.sales.show', $result['id'])->with('status', $status);
+        }
+        $status = match ($operation) {
+            'b2b-deposit' => $result['state'] === 'pending' ? 'Sinal digital registado, por confirmar.' : 'Sinal de '.$money('amount_cents').' recebido como crédito do cliente.',
+            'b2b-deposit-verify' => 'Sinal confirmado.',
+            default => 'Mercadoria entregue.',
+        };
+
+        return redirect()->route('pos.b2b.show', $result['b2b_order_id'] ?? $result['id'])->with('status', $status);
     }
 }

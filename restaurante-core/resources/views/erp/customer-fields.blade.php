@@ -1,0 +1,8 @@
+<div class="row g-3"><div class="col-md-3"><label class="form-label" for="c-code">Código</label><input class="form-control" id="c-code" name="code" maxlength="40" value="{{ old('code',$customer?->code) }}" required></div>
+<div class="col-md-3"><label class="form-label" for="c-kind">Tipo</label><select class="form-select" id="c-kind" name="kind">@foreach(\App\Models\Customer::KINDS as $k=>$l)<option value="{{ $k }}" @selected(old('kind',$customer?->kind)===$k)>{{ $l }}</option>@endforeach</select></div>
+<div class="col-md-6"><label class="form-label" for="c-name">Nome</label><input class="form-control" id="c-name" name="name" maxlength="160" value="{{ old('name',$customer?->name) }}" required></div>
+<div class="col-md-4"><label class="form-label" for="c-contact">Contacto</label><input class="form-control" id="c-contact" name="contact" maxlength="80" value="{{ old('contact',$customer?->contact) }}"></div>
+<div class="col-md-3"><label class="form-label" for="c-tax">NUIT (se aplicável)</label><input class="form-control" id="c-tax" name="tax_id" maxlength="40" value="{{ old('tax_id',$customer?->tax_id) }}"></div>
+<div class="col-md-5"><label class="form-label" for="c-address">Morada</label><input class="form-control" id="c-address" name="address" maxlength="300" value="{{ old('address',$customer?->address) }}"></div>
+@if($customer)<div class="col-md-3"><label class="form-label" for="c-active">Estado</label><select class="form-select" id="c-active" name="active"><option value="1" @selected($customer->active)>Ativo</option><option value="0" @selected(! $customer->active)>Inativo</option></select></div>@endif
+</div>

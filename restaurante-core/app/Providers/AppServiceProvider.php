@@ -16,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
         Gate::before(function (User $user, string $ability, array $arguments) {
-            $groups = ['erp.access' => ['stock.read', 'purchases.manage', 'purchases.approve', 'stock.receive'], 'erp.purchases' => ['purchases.manage', 'purchases.approve', 'stock.receive'], 'erp.recipes' => ['catalog.manage', 'production.manage']];
+            $groups = ['erp.access' => ['stock.read', 'purchases.manage', 'purchases.approve', 'stock.receive', 'customers.manage', 'b2b.manage', 'credit.approve'], 'erp.purchases' => ['purchases.manage', 'purchases.approve', 'stock.receive'], 'erp.recipes' => ['catalog.manage', 'production.manage'], 'erp.customers' => ['customers.manage', 'b2b.manage', 'credit.approve']];
             if (isset($groups[$ability])) {
                 return collect($groups[$ability])->contains(fn (string $permission) => $user->hasPermission($permission));
             }

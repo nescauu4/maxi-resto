@@ -12,7 +12,7 @@ class Sale extends Model
 
     protected function casts(): array
     {
-        return ['total_cents' => 'integer', 'paid_cents' => 'integer', 'discount_cents' => 'integer', 'adjusted_cents' => 'integer', 'refunded_cents' => 'integer', 'version' => 'integer', 'confirmed_at' => 'datetime'];
+        return ['total_cents' => 'integer', 'paid_cents' => 'integer', 'discount_cents' => 'integer', 'adjusted_cents' => 'integer', 'refunded_cents' => 'integer', 'version' => 'integer', 'confirmed_at' => 'datetime', 'credit_due_at' => 'date'];
     }
 
     public function lines()
@@ -48,6 +48,16 @@ class Sale extends Model
     public function serviceAccount()
     {
         return $this->belongsTo(ServiceAccount::class);
+    }
+
+    public function customer()
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function b2bOrder()
+    {
+        return $this->belongsTo(B2bOrder::class);
     }
 
     public function refunds()

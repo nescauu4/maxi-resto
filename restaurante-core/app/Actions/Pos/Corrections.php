@@ -23,6 +23,7 @@ final class Corrections
         return $this->commands->run($actor, $terminal, 'sales.confirm', 'pos.sale.adjusted', $data, function (int $command) use ($actor, $terminal, $data) {
             $this->cash->active($actor, $terminal);
             $sale = Sale::where('establishment_id', $actor->establishment_id)->findOrFail($data['sale_id'] ?? 0);
+            abort_if($sale->b2b_order_id !== null, 409, 'Correções de vendas de encomendas B2B ainda não estão disponíveis: o sinal alocado não tem reembolso automático.');
             ExecuteCommand::version($sale, $data);
             Validator::make($data, ['kind' => ['required', Rule::in(['return', 'cancel'])],
                 'physical_state' => ['required', Rule::in(['not_used', 'used'])],

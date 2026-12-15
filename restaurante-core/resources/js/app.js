@@ -9,9 +9,10 @@ document.querySelectorAll('[data-payment-form]').forEach((form) => {
     const method = form.querySelector('[data-payment-method]');
     const update = () => {
         const cash = method.value === 'cash';
-        form.querySelector('[data-cash-fields]').hidden = !cash;
+        const cashFields = form.querySelector('[data-cash-fields]');
+        if (cashFields) cashFields.hidden = !cash;
         form.querySelector('[data-digital-fields]').hidden = cash;
-        form.elements.tendered.required = cash;
+        if (form.elements.tendered) form.elements.tendered.required = cash;
         form.elements.account_id.required = !cash;
         form.elements.external_reference.required = !cash;
         Array.from(form.elements.account_id.options).forEach((option) => { option.hidden = !!option.dataset.method && option.dataset.method !== method.value; });

@@ -21,7 +21,14 @@ final class StockController extends Controller
 
     public function home(Request $request): mixed
     {
-        return redirect()->route($request->user()->hasPermission('stock.read') ? 'erp.stock' : 'erp.purchases');
+        $user = $request->user();
+
+        return redirect()->route(match (true) {
+            $user->hasPermission('stock.read') => 'erp.stock',
+            $user->can('erp.purchases') => 'erp.purchases',
+            $user->hasPermission('b2b.manage') => 'erp.b2b',
+            default => 'erp.customers',
+        });
     }
 
     public function stock(Request $request): mixed

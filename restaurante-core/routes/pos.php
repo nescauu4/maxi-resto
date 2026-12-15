@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Kds\KitchenController;
+use App\Http\Controllers\Pos\B2bCounterController;
 use App\Http\Controllers\Pos\CatalogController;
 use App\Http\Controllers\Pos\CounterController;
 use App\Http\Controllers\Pos\PrintController;
@@ -25,6 +26,8 @@ Route::prefix('pos')->name('pos.')->group(function () {
         Route::get('/mesas', [TableController::class, 'index'])->name('tables');
         Route::get('/takeaway', [TableController::class, 'channels'])->name('channels');
         Route::get('/mesas/atendimentos/{id}', [TableController::class, 'show'])->whereNumber('id')->name('tables.show');
+        Route::get('/b2b', [B2bCounterController::class, 'index'])->name('b2b');
+        Route::get('/b2b/{id}', [B2bCounterController::class, 'show'])->whereNumber('id')->name('b2b.show');
         Route::get('/impressao/{id}', [PrintController::class, 'receipt'])->whereNumber('id')->name('print');
         Route::post('/operacoes/{operation}', [CounterController::class, 'command'])->middleware('throttle:90,1')->name('command');
     });

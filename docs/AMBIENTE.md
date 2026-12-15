@@ -128,3 +128,7 @@ Décima terceira migration aditiva (`2026_12_14_152916_create_erp_stock_tables`)
 ## Atualização ERP-C (receitas e produção) — 15/12/2026
 
 Décima quarta migration aditiva (`2026_12_15_064347_create_erp_recipes_and_production`); aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **132 testes/1 597 asserções MySQL**. Para ensaiar: no catálogo definir o «Local de saída/consumo» dos pratos (ex.: Cozinha) e das bebidas com «Controla stock» (ex.: Bar); registar o inventário de abertura; criar receitas em `/erp/receitas` e pô-las em vigor; o gerente ativa o stock automático em `/erp/stock` («Ativar a partir de agora»). A partir daí «Confirmar preparação» no KDS desconta os ingredientes; produção para stock em `/erp/producao`.
+
+## Atualização ERP-D (B2B) — 15/12/2026
+
+Décima quinta migration aditiva (`2026_12_15_070802_create_erp_b2b`); aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **136 testes/1 723 asserções MySQL**. Para ensaiar: o gerente regista o cliente em `/erp/clientes` e, se for o caso, o crédito (limite e prazo); em `/erp/b2b` cria a cotação com validade, emite-a e regista o aceite; no POS, com a caixa aberta, `/pos/b2b` → encomenda → «Receber sinal», «Registar entrega» (quantidades parciais), pagar o saldo na página da venda e «Entregar mercadoria». O perfil Caixa passa a ver o ERP só em «Clientes».
