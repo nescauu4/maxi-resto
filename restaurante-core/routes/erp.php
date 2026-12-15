@@ -5,6 +5,7 @@ use App\Http\Controllers\Erp\CommandController;
 use App\Http\Controllers\Erp\FinanceController;
 use App\Http\Controllers\Erp\ProductionController;
 use App\Http\Controllers\Erp\PurchaseController;
+use App\Http\Controllers\Erp\ReportController;
 use App\Http\Controllers\Erp\StockController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +44,8 @@ Route::prefix('erp')->name('erp.')->middleware('can:erp.access')->group(function
         Route::get('/contas-a-pagar', [FinanceController::class, 'payables'])->name('payables');
         Route::get('/contas-a-pagar/{id}', [FinanceController::class, 'obligation'])->whereNumber('id')->name('payables.show');
     });
+    Route::get('/relatorios', [ReportController::class, 'index'])->middleware('can:reports.read')->name('reports');
+    Route::post('/relatorios/exportar', [ReportController::class, 'export'])->middleware(['can:reports.export', 'throttle:30,1'])->name('reports.export');
     Route::get('/reconciliacao', [FinanceController::class, 'reconciliation'])->middleware('can:payments.reconcile')->name('reconciliation');
     Route::get('/fornecedores', [PurchaseController::class, 'suppliers'])->middleware('can:purchases.manage')->name('suppliers');
     Route::post('/operacoes/{operation}', CommandController::class)->middleware('throttle:60,1')->name('command');

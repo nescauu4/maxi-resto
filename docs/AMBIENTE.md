@@ -140,3 +140,7 @@ Décima sexta migration aditiva (`2026_12_15_080956_create_erp_finance`); aplica
 ## Revisão ERP-E — 15/12/2026
 
 Décima sétima migration (`2026_12_15_090357_finance_payment_reference_active_only`): a referência de um pagamento é única só entre pagamentos confirmados. Aplicar com `artisan migrate` (nunca `migrate:fresh`). Suíte: **144 testes/1 873 asserções MySQL**.
+
+## Atualização ERP-F (relatórios) — 15/12/2026
+
+Sem migrations novas; basta `git pull` e recompilar os assets (`npm run build`). Suíte: **147 testes/1 949 asserções MySQL**. Para ensaiar: entrar como gerente ou financeiro e abrir ERP → «Relatórios» (`/erp/relatorios`); escolher o período e usar «Exportar CSV» em cada tabela. As exportações ficam na auditoria (ADM).

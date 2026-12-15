@@ -18,6 +18,7 @@
             @can('b2b.manage')<a class="nav-link {{ request()->routeIs('erp.b2b','erp.quotations*','erp.orders*')?'active':'' }}" href="{{ route('erp.b2b') }}">Cotações e encomendas</a>@endcan
             @can('erp.finance')<a class="nav-link {{ request()->routeIs('erp.finance')?'active':'' }}" href="{{ route('erp.finance') }}">Finanças</a>
             <a class="nav-link {{ request()->routeIs('erp.payables*')?'active':'' }}" href="{{ route('erp.payables') }}">Contas a pagar</a>@endcan
+            @can('reports.read')<a class="nav-link {{ request()->routeIs('erp.reports')?'active':'' }}" href="{{ route('erp.reports') }}">Relatórios</a>@endcan
             @can('payments.reconcile')<a class="nav-link {{ request()->routeIs('erp.reconciliation')?'active':'' }}" href="{{ route('erp.reconciliation') }}">Reconciliação</a>@endcan
             @can('catalog.read')<a class="nav-link" href="{{ route('pos.catalog') }}">Produtos</a>@endcan
         </nav>
