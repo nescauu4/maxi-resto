@@ -158,3 +158,9 @@ Para ensaiar: criar no ADM um utilizador com o perfil Garçom; no telemóvel (me
 Décima nona migration (`2026_12_15_133717_create_mvl_qr_orders`): QR das mesas, sessões e pedidos dos clientes. Aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **154 testes/2 186 asserções MySQL**.
 
 Para ensaiar: ADM → «QR das mesas» → «Emitir QR» numa mesa (pede a palavra-passe e o motivo). Para imprimir, indique o endereço do servidor na rede do restaurante (por exemplo `http://192.168.1.10:8000`): o servidor tem de escutar na rede (`artisan serve --host=0.0.0.0`) e a firewall do Windows tem de permitir a porta. Leia o QR com um telemóvel ligado ao mesmo Wi-Fi, faça um pedido e aprove-o em MVL (`/mvl`) como garçom ou caixa. O QR depende da chave `APP_KEY` do `.env`: se a chave mudar, é preciso renovar e reimprimir os QR.
+
+## Atualização MVL-C (chamadas) — 15/12/2026
+
+Vigésima migration (`2026_12_15_135847_create_mvl_calls`): chamadas dos clientes. Aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **157 testes/2 262 asserções MySQL**.
+
+Para ensaiar: no telemóvel do cliente (QR da mesa, MVL-B) carregar «Chamar o garçom» ou «Pedir a conta»; no MVL (`/mvl`) como garçom carregar «Vou eu» e depois «Concluída». O pedido de conta aceite aparece como «Conta pedida» no POS.

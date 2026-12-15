@@ -4,6 +4,10 @@
 @section('content')
 <p class="small mb-2" data-mvl-status role="status" aria-live="polite">Ligado ao servidor.</p>
 <p class="small text-secondary">Mostre o código <strong>{{ $session->code }}</strong> ao garçom se ele pedir. Só vê os pedidos feitos neste telemóvel.</p>
+<div class="row g-2 mb-3">
+<form class="col-6" method="post" action="{{ route('cliente.call', 'garcom') }}">@csrf<button class="btn btn-outline-dark btn-lg w-100 h-100">Chamar o garçom</button></form>
+<form class="col-6" method="post" action="{{ route('cliente.call', 'conta') }}">@csrf<button class="btn btn-outline-dark btn-lg w-100 h-100">Pedir a conta</button></form>
+</div>
 <div data-mvl-live data-url="{{ route('cliente.live') }}">@include('cliente.orders')</div>
 
 <form method="post" action="{{ route('cliente.review') }}" aria-labelledby="menu-title">@csrf

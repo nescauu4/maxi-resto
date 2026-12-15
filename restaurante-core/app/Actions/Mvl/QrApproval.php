@@ -32,7 +32,8 @@ final class QrApproval
             }
             abort_unless($order->state === 'pending', 409, $order->state === 'review'
                 ? 'O preço mudou: este pedido aguarda que o cliente aceite os novos valores.'
-                : 'Este pedido já foi respondido ('.mb_strtolower(QrOrder::STATES[$order->state]).').');
+                : $this->answered($order));
+            ExecuteCommand::version($order, $data);
             $products = [];
             $changed = false;
             foreach ($order->lines as $line) {
@@ -78,7 +79,8 @@ final class QrApproval
         return $this->commands->run($actor, null, 'orders.qr.approve', 'mvl.qr.rejected', $data, function () use ($actor, $data) {
             Validator::make($data, ['reason' => ['required', 'string', 'min:3', 'max:300']], [], ['reason' => 'motivo'])->validate();
             [, $order] = $this->order($actor, $data);
-            abort_unless(in_array($order->state, QrOrder::AWAITING, true), 409, 'Este pedido já foi respondido ('.mb_strtolower(QrOrder::STATES[$order->state]).').');
+            abort_unless(in_array($order->state, QrOrder::AWAITING, true), 409, $this->answered($order));
+            ExecuteCommand::version($order, $data);
             $order->update(['state' => 'rejected', 'reject_reason' => trim($data['reason']), 'decided_by' => $actor->id, 'decided_at' => now(),
                 'version' => $order->version + 1]);
 
@@ -103,7 +105,8 @@ final class QrApproval
     }
 
     /**
-     * The order of this restaurant, with its session locked first (the customer's writes take the same lock).
+     * The order of this restaurant, with its session locked first (the customer's writes take the same lock). The version
+     * is checked after the state by each operation.
      *
      * @return array{0: QrSession, 1: QrOrder}
      */
@@ -112,10 +115,20 @@ final class QrApproval
         Validator::make($data, ['qr_order_id' => ['required', 'integer']])->validate();
         $order = QrOrder::where('establishment_id', $actor->establishment_id)->findOrFail($data['qr_order_id']);
         $session = QrSession::whereKey($order->qr_session_id)->lockForUpdate()->firstOrFail();
-        $order = QrOrder::whereKey($order->id)->lockForUpdate()->with('lines')->firstOrFail();
-        ExecuteCommand::version($order, $data);
+        $order = QrOrder::whereKey($order->id)->lockForUpdate()->with(['lines', 'decider'])->firstOrFail();
 
         return [$session, $order];
+    }
+
+    /** What a second waiter on an old screen sees: the current state and who answered (TS-26). */
+    private function answered(QrOrder $order): string
+    {
+        return match ($order->state) {
+            'approved' => 'Este pedido já foi aprovado por '.$order->decider?->name.'.',
+            'rejected' => 'Este pedido já foi recusado por '.$order->decider?->name.'.',
+            'withdrawn' => 'O cliente retirou este pedido.',
+            default => 'Este pedido terminou com a sessão do cliente.',
+        };
     }
 
     /** The service of the session; for its first order, the table's open service or a new one on that table. */

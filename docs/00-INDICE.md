@@ -44,6 +44,7 @@ Em 12/12/2026, a fase 3 autorizada em DEC-009 tem o [primeiro incremento POS de 
 | [Fase 4 — ERP-F relatórios](FASE-4-ERP-F-RELATORIOS.md) | Que relatórios existem, como se calcula cada indicador e margem, e como se exporta? |
 | [Fase 5 — MVL-A equipa](FASE-5-MVL-A-EQUIPA.md) | O que faz o garçom no telemóvel, como pede a conta e o que acontece sem rede? |
 | [Fase 5 — MVL-B cliente QR](FASE-5-MVL-B-CLIENTE-QR.md) | Como o cliente pede pelo QR da mesa, quem aprova, o que acontece se o preço mudar e como se imprimem os QR? |
+| [Fase 5 — MVL-C chamadas](FASE-5-MVL-C-CHAMADAS.md) | Como o cliente chama o garçom ou pede a conta e quem fica responsável? |
 
 ## Estados utilizados
 

@@ -10,6 +10,8 @@ Atualização 15/12/2026 (DEC-015): MVL-A implementado em `/mvl` — mesas, abri
 
 Atualização 15/12/2026 (DEC-016): MVL-B implementado — QR por mesa emitido no ADM, sessão própria por telemóvel em `/mesa`, pedidos pendentes até aprovação no MVL, revisão de preço aceite pelo cliente. Estado e limites em [FASE-5-MVL-B-CLIENTE-QR.md](FASE-5-MVL-B-CLIENTE-QR.md). Chamadas (MVL-C) e PWA/rede (MVL-D) continuam por fazer.
 
+Atualização 15/12/2026 (DEC-017): MVL-C implementado — «Chamar o garçom» e «Pedir a conta» no telemóvel do cliente, uma chamada ativa por tipo, «Vou eu»/«Concluída» no MVL com um responsável. Estado e limites em [FASE-5-MVL-C-CHAMADAS.md](FASE-5-MVL-C-CHAMADAS.md). PWA/rede (MVL-D) continua por fazer.
+
 Utilização por garçom/funcionário autenticado: visualizar mesas, abrir atendimento, adicionar produtos, enviar pedidos, acompanhar cozinha, aprovar/rejeitar pedidos QR, receber chamadas e encaminhar a conta. Transferências seguem a permissão proposta `orders.transfer` e os limites de PR-01.
 
 Confirmado PG-06: o garçom não conclui pagamentos na primeira versão. Solicitar conta ou encaminhá-la ao caixa não equivale a cobrar.

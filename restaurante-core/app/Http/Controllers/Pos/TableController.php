@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Pos;
 
+use App\Actions\Mvl\Calls;
 use App\Actions\Mvl\QrApproval;
 use App\Actions\Pos\Catalog;
 use App\Http\Controllers\Controller;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 class TableController extends Controller
 {
-    public function __construct(private CounterController $counter, private QrApproval $approval) {}
+    public function __construct(private CounterController $counter, private QrApproval $approval, private Calls $calls) {}
 
     public function index(Request $request): mixed
     {
@@ -35,8 +36,9 @@ class TableController extends Controller
             ->groupBy('service_items.service_account_id')->pluck('total', 'account_id');
 
         $qrWaiting = $request->user()->hasPermission('orders.qr.approve') ? $this->approval->awaiting($establishment)->count() : 0;
+        $callsWaiting = $this->calls->active($establishment)->where('state', 'open')->count();
 
-        return view('pos.tables', compact('halls', 'occupied', 'accounts', 'ready', 'qrWaiting'));
+        return view('pos.tables', compact('halls', 'occupied', 'accounts', 'ready', 'qrWaiting', 'callsWaiting'));
     }
 
     /** Takeaway and delivery orders (UI-11): open ones and those finished today. */

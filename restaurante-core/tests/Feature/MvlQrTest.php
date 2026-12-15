@@ -133,7 +133,7 @@ class MvlQrTest extends FoundationTestCase
         $this->signedIn($this->waiter)->postJson(route('mvl.command', 'qr-approve'), ['qr_order_id' => $order->id, 'version' => $version, 'command_key' => (string) Str::uuid()])
             ->assertOk()->assertJsonPath('state', 'approved');
         $this->signedIn($this->otherWaiter)->postJson(route('mvl.command', 'qr-approve'), ['qr_order_id' => $order->id, 'version' => $version, 'command_key' => (string) Str::uuid()])
-            ->assertConflict();
+            ->assertConflict()->assertJsonPath('message', 'Este pedido já foi aprovado por '.$this->waiter->name.'.');
         $this->staff($this->otherWaiter, 'qr-approve', $order)->assertConflict();
         $this->assertSame([1, 1, 1], [KitchenTicket::count(), ServiceItem::count(), ServiceAccount::count()]);
         $item = ServiceItem::sole();

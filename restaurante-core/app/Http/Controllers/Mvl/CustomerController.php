@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mvl;
 
 use App\Actions\Mvl\Customer;
 use App\Http\Controllers\Controller;
+use App\Models\QrCall;
 use App\Models\QrOrder;
 use App\Models\QrSession;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ final class CustomerController extends Controller
         }
         $menu = Customer::menu($session->establishment_id);
 
-        return view('cliente.menu', ['session' => $session, 'menu' => $menu, 'orders' => $this->orders($session)]);
+        return view('cliente.menu', ['session' => $session, 'menu' => $menu] + $this->state($session));
     }
 
     /** The customer's own orders, polled by the phone. */
@@ -52,7 +53,7 @@ final class CustomerController extends Controller
     {
         [$session, $message] = $this->session($request, $customer);
 
-        return $session ? view('cliente.orders', ['orders' => $this->orders($session)]) : view('cliente.ended', ['message' => $message]);
+        return $session ? view('cliente.orders', $this->state($session)) : view('cliente.ended', ['message' => $message]);
     }
 
     public function review(Request $request, Customer $customer): mixed
@@ -103,6 +104,52 @@ final class CustomerController extends Controller
         return redirect()->route('cliente.index')->with('status', $answer === 'aceitar'
             ? 'Novos preços aceites. O pedido '.$order->reference().' voltou a aguardar a aprovação do garçom.'
             : 'Pedido '.$order->reference().' retirado.');
+    }
+
+    /** «Chamar o garçom» / «Pedir a conta» (MVL-C). Repeating while a call is active returns the same call. */
+    public function call(Request $request, string $kind, Customer $customer): mixed
+    {
+        [$session] = $this->session($request, $customer);
+        if (! $session) {
+            return redirect()->route('cliente.index');
+        }
+        try {
+            $result = $customer->call($session, $kind === 'conta' ? 'bill' : 'waiter');
+        } catch (HttpException $e) {
+            return redirect()->route('cliente.index')->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('cliente.index')->with('status', $result['repeated']
+            ? ($kind === 'conta' ? 'O pedido de conta já tinha sido feito e continua ativo.' : 'A chamada já tinha sido feita e continua ativa.').' Não é preciso repetir.'
+            : ($kind === 'conta' ? 'Conta pedida. Um garçom vem à mesa; o pagamento é feito no caixa.' : 'Garçom chamado. Vai ver aqui quando alguém aceitar.'));
+    }
+
+    public function cancelCall(Request $request, int $id, Customer $customer): mixed
+    {
+        [$session] = $this->session($request, $customer);
+        if (! $session) {
+            return redirect()->route('cliente.index');
+        }
+        try {
+            $customer->cancelCall($session, $id, $request->only('version'));
+        } catch (HttpException $e) {
+            if ($e->getStatusCode() === 404) {
+                throw $e;
+            }
+
+            return redirect()->route('cliente.index')->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('cliente.index')->with('status', 'Chamada cancelada.');
+    }
+
+    /** @return array{orders: mixed, calls: mixed} */
+    private function state(QrSession $session): array
+    {
+        $calls = QrCall::where('qr_session_id', $session->id)->where(fn ($query) => $query->whereIn('state', QrCall::ACTIVE)
+            ->orWhere('created_at', '>', now()->subMinutes(30)))->orderByDesc('id')->get()->unique('kind')->values();
+
+        return ['orders' => $this->orders($session), 'calls' => $calls];
     }
 
     /** @return array{0: ?QrSession, 1: string} */

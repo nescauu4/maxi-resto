@@ -1,4 +1,16 @@
 @php($q = fn ($value) => \App\Support\Money::quantityDisplay((string) $value))
+@if($calls->isNotEmpty())
+<section class="workspace-card mb-3" aria-labelledby="calls-title"><h2 class="h6" id="calls-title">Chamadas</h2>
+@foreach($calls as $call)
+<div class="border-bottom py-2" data-qr-call="{{ $call->kind }}"><div class="d-flex justify-content-between align-items-start gap-2"><span>{{ \App\Models\QrCall::KINDS[$call->kind] }} · {{ $call->created_at->timezone('Africa/Maputo')->format('H:i') }}</span>
+<span class="badge {{ ['open' => 'text-bg-warning', 'accepted' => 'text-bg-success'][$call->state] ?? 'text-bg-light border' }} text-wrap">{{ \App\Models\QrCall::STATES[$call->state] }}</span></div>
+@if($call->state === 'open')
+<form method="post" action="{{ route('cliente.call.cancel', $call->id) }}" class="mt-2">@csrf<input type="hidden" name="version" value="{{ $call->version }}"><button class="btn btn-outline-secondary btn-sm w-100">Cancelar a chamada</button></form>
+@endif
+</div>
+@endforeach
+</section>
+@endif
 <section class="workspace-card mb-3" aria-labelledby="orders-title"><h2 class="h6" id="orders-title">Os seus pedidos</h2>
 @forelse($orders as $order)
 <article class="border-bottom py-2" data-qr-order="{{ $order->reference() }}">

@@ -5,7 +5,7 @@
 @foreach($qrOrders as $order)
 <article class="border-top pt-2 mt-2" data-qr-order="{{ $order->reference() }}">
 <div class="d-flex justify-content-between align-items-start gap-2"><span><strong>{{ $order->table->name }}</strong> · {{ $order->reference() }} · {{ $order->submitted_at->timezone('Africa/Maputo')->format('H:i') }}</span>
-<span class="badge text-bg-dark">Código {{ $order->session->code }}</span></div>
+<span class="badge text-bg-dark text-nowrap">Código {{ $order->session->code }}</span></div>
 <ul class="list-unstyled small mb-1 mt-1">@foreach($order->lines as $line)<li><strong>{{ $q($line->quantity) }} {{ $line->unit }}</strong> {{ $line->name }}@if($line->note) · <span class="text-secondary">{{ $line->note }}</span>@endif</li>@endforeach</ul>
 <p class="small mb-2">Total {{ \App\Support\Money::display($order->total_cents) }}</p>
 @if($order->state === 'review')

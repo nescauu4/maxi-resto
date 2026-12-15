@@ -10,5 +10,7 @@ Route::prefix('mesa')->name('cliente.')->middleware('throttle:mesa')->group(func
     Route::get('/estado', [CustomerController::class, 'live'])->name('live');
     Route::post('/rever', [CustomerController::class, 'review'])->name('review');
     Route::post('/pedidos', [CustomerController::class, 'store'])->name('store');
+    Route::post('/chamadas/{kind}', [CustomerController::class, 'call'])->where('kind', 'garcom|conta')->name('call');
+    Route::post('/chamadas/{id}/cancelar', [CustomerController::class, 'cancelCall'])->whereNumber('id')->name('call.cancel');
     Route::post('/pedidos/{id}/{answer}', [CustomerController::class, 'answer'])->whereNumber('id')->where('answer', 'aceitar|retirar')->name('answer');
 });

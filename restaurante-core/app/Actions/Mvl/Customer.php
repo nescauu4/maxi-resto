@@ -5,6 +5,7 @@ namespace App\Actions\Mvl;
 use App\Actions\Pos\Catalog;
 use App\Actions\Pos\Orders;
 use App\Models\Product;
+use App\Models\QrCall;
 use App\Models\QrOrder;
 use App\Models\QrOrderLine;
 use App\Models\QrSession;
@@ -37,6 +38,9 @@ final class Customer
 
     /** Open sessions not yet confirmed per table; more means someone is abusing the QR (proposal, DEC-016). */
     public const MAX_OPEN_SESSIONS = 30;
+
+    /** Calls a phone can make in one hour, counting cancelled ones (proposal, DEC-017). */
+    public const MAX_CALLS_PER_HOUR = 10;
 
     private const CODE_ALPHABET = 'ACDEFHJKMNPRTUVWXY3479';
 
@@ -124,6 +128,8 @@ final class Customer
             }
             $locked->update(['closed_at' => now(), 'closed_reason' => $reason]);
             QrOrder::where('qr_session_id', $session->id)->whereIn('state', QrOrder::AWAITING)
+                ->update(['state' => 'expired', 'version' => DB::raw('version + 1')]);
+            QrCall::where('qr_session_id', $session->id)->whereIn('state', QrCall::ACTIVE)
                 ->update(['state' => 'expired', 'version' => DB::raw('version + 1')]);
             $session->setRawAttributes($locked->getAttributes(), true);
         });
@@ -243,6 +249,56 @@ final class Customer
 
             return $order;
         });
+    }
+
+    /**
+     * «Chamar o garçom» or «Pedir a conta» (OP-03, MVL-04). While a call of the same kind is still open or accepted,
+     * repeating returns it instead of calling the team again (AC-18, TS-30).
+     *
+     * @return array{call: QrCall, repeated: bool}
+     */
+    public function call(QrSession $session, string $kind): array
+    {
+        abort_unless(isset(QrCall::KINDS[$kind]), 404);
+
+        return DB::transaction(function () use ($session, $kind) {
+            $session = $this->locked($session);
+            $active = QrCall::where('qr_session_id', $session->id)->where('kind', $kind)->whereIn('state', QrCall::ACTIVE)->first();
+            if ($active) {
+                return ['call' => $active, 'repeated' => true];
+            }
+            $recent = QrCall::where('qr_session_id', $session->id)->where('created_at', '>', now()->subHour())->count();
+            abort_if($recent >= self::MAX_CALLS_PER_HOUR, 429, 'Já fez muitas chamadas nesta hora. Faça sinal a um garçom ou dirija-se ao balcão.');
+            $call = QrCall::create(['establishment_id' => $session->establishment_id, 'qr_session_id' => $session->id,
+                'restaurant_table_id' => $session->restaurant_table_id, 'service_account_id' => $session->service_account_id,
+                'kind' => $kind, 'state' => 'open', 'version' => 1, 'created_at' => now()]);
+            $this->auditCall($session, 'mvl.qr.call.created', $call);
+
+            return ['call' => $call, 'repeated' => false];
+        });
+    }
+
+    /** The customer cancels a call nobody accepted yet; an accepted one stays in the history (MVL-04). */
+    public function cancelCall(QrSession $session, int $id, array $data): QrCall
+    {
+        return DB::transaction(function () use ($session, $id, $data) {
+            $session = $this->locked($session);
+            $call = QrCall::where('qr_session_id', $session->id)->whereKey($id)->lockForUpdate()->firstOrFail();
+            Validator::make($data, ['version' => ['required', 'integer', 'min:1']])->validate();
+            abort_unless((int) $data['version'] === $call->version, 409, 'A chamada mudou entretanto. Veja o estado atualizado.');
+            abort_unless($call->state === 'open', 409, $call->state === 'accepted' ? 'Um garçom já aceitou a chamada e vem a caminho.' : 'Esta chamada já terminou.');
+            $call->update(['state' => 'cancelled', 'cancelled_at' => now(), 'version' => $call->version + 1]);
+            $this->auditCall($session, 'mvl.qr.call.cancelled', $call);
+
+            return $call;
+        });
+    }
+
+    private function auditCall(QrSession $session, string $action, QrCall $call): void
+    {
+        DB::table('audit_events')->insert(['establishment_id' => $session->establishment_id, 'actor_id' => null, 'action' => $action,
+            'target_type' => 'qr_call', 'target_id' => $call->id, 'created_at' => now(),
+            'context' => json_encode(['qr_session_id' => $session->id, 'table_id' => $session->restaurant_table_id, 'kind' => $call->kind, 'state' => $call->state], JSON_THROW_ON_ERROR)]);
     }
 
     /** Only the session's own order; any other id is simply not found (TS-28). */
