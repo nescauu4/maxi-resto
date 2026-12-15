@@ -34,7 +34,7 @@ final class CustomerController extends Controller
         }
         $response = redirect()->route('cliente.index');
 
-        return $newToken ? $response->withCookie(Cookie::make(Customer::COOKIE, $newToken, self::COOKIE_MINUTES, null, null, null, true, false, 'lax')) : $response;
+        return $newToken ? $response->withCookie(Cookie::make(Customer::COOKIE, $newToken, self::COOKIE_MINUTES, null, null, $request->isSecure(), true, false, 'lax')) : $response;
     }
 
     public function index(Request $request, Customer $customer): mixed

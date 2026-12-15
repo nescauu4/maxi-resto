@@ -53,7 +53,8 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        // MVL-D: the browser also drops this site's caches and service workers (only honoured over HTTPS).
+        return redirect()->route('login')->header('Clear-Site-Data', '"cache", "storage"');
     }
 
     public function editPassword()

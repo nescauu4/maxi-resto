@@ -5,6 +5,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Sistema de Restaurante')</title>
     @vite(['resources/css/app.css','resources/js/app.js'])
+    @stack('head')
 </head>
 <body>
 <header class="border-bottom bg-white">
@@ -13,7 +14,7 @@
         @auth
         <div class="d-flex align-items-center gap-3 flex-wrap">
             <span class="text-secondary small">{{ auth()->user()->name }}</span>
-            <form method="post" action="{{ route('logout') }}">@csrf<button class="btn btn-outline-secondary btn-sm">Sair</button></form>
+            <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="btn btn-outline-secondary btn-sm">Sair</button></form>
         </div>
         @endauth
     </nav>

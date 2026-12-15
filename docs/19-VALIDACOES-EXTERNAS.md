@@ -36,7 +36,7 @@ Até este gate ser satisfeito: documentos de ensaio claramente identificados; em
 | Impressora cozinha | Por confirmar | Modelo, papel, som/protocolo e destino | Pedido novo/alterado/cancelado e reimpressão |
 | Gaveta | Por confirmar | Interface física e ligação à impressora | Abertura apenas em ação autorizada e auditoria |
 | Telemóveis/tablets staff | Por confirmar | SO/browser, Wi-Fi, bateria e gestão | Login, pedido, toque e reconexão |
-| Rede de clientes | 1 lógica prevista | Isolamento, DNS, HTTPS e alcance permitido | QR com/sem Internet sem acesso a ADM/MySQL |
+| Rede de clientes | 1 lógica prevista | Isolamento, DNS, HTTPS e alcance permitido | QR com/sem Internet sem acesso a ADM/MySQL — ficha MVL-06 em [FASE-5-MVL-D-PWA-REDE.md](FASE-5-MVL-D-PWA-REDE.md), por preencher |
 
 Não instalar drivers desconhecidos nem afirmar suporte universal a USB/Bluetooth/ESC-POS. Um protocolo provável é hipótese até testar modelo/firmware. Serviço local deve poder diagnosticar falha sem expor acesso irrestrito ao computador.
 

@@ -31,4 +31,5 @@
 <p class="text-secondary">Não existem salões ativos. O administrador configura salões e mesas no ADM.</p>
 @endforelse
 <p class="small text-secondary">Pagamentos e vendas são feitos só no caixa. Aqui pede-se a conta e acompanha-se a cozinha.</p>
+<p class="small"><a href="{{ route('mvl.diagnostics') }}">Diagnóstico da ligação</a></p>
 @endsection

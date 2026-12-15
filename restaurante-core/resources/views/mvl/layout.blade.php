@@ -1,5 +1,9 @@
 @extends('layouts.app')
 @section('title', 'MVL · Sistema de Restaurante')
+@push('head')
+<link rel="manifest" href="{{ route('pwa.manifest') }}"><meta name="theme-color" content="#20252a">
+<link rel="apple-touch-icon" href="{{ asset('icons/equipa-192.png') }}"><meta name="pwa-scope" content="{{ route('mvl.index', absolute: false) }}" data-sw="{{ route('pwa.sw') }}">
+@endpush
 @section('content')
 <div class="mvl-shell mx-auto">
 <div class="d-flex align-items-center justify-content-between gap-2 mb-3">

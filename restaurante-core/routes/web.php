@@ -6,6 +6,7 @@ use App\Http\Controllers\Adm\IdentityController;
 use App\Http\Controllers\Adm\InstallationController;
 use App\Http\Controllers\Adm\QrController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PwaController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -13,6 +14,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'store'])->name('login.store');
 });
 require __DIR__.'/cliente.php';
+// MVL-D: public PWA files (no page or data in them).
+Route::get('/sw.js', [PwaController::class, 'serviceWorker'])->name('pwa.sw');
+Route::get('/equipa.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
 Route::get('/device/{kind}/identity', [InstallationController::class, 'deviceIdentity'])->middleware('throttle:30,1')->where('kind', 'POS|KDS|TV|PRINT');
 Route::middleware(['auth', 'active.session'])->group(function () {
     Route::get('/', fn () => view('home'))->name('home');

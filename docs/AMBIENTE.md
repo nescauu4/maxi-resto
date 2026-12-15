@@ -164,3 +164,15 @@ Para ensaiar: ADM → «QR das mesas» → «Emitir QR» numa mesa (pede a palav
 Vigésima migration (`2026_12_15_135847_create_mvl_calls`): chamadas dos clientes. Aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **157 testes/2 262 asserções MySQL**.
 
 Para ensaiar: no telemóvel do cliente (QR da mesa, MVL-B) carregar «Chamar o garçom» ou «Pedir a conta»; no MVL (`/mvl`) como garçom carregar «Vou eu» e depois «Concluída». O pedido de conta aceite aparece como «Conta pedida» no POS.
+
+## Atualização MVL-D (PWA e rede local) — 15/12/2026
+
+Sem migration nova. Recompilar os assets (`npm run build`): o service worker (`/sw.js`) usa a lista da compilação. Suíte: **161 testes/2 327 asserções MySQL**.
+
+Nova variável opcional no `.env` (ver `.env.example`):
+
+- `MVL_CLIENT_NETWORKS`: redes do Wi-Fi de clientes, por exemplo `192.168.20.0/24`. Dessas redes só abre o menu da mesa. Deixe vazio se a equipa usa o mesmo Wi-Fi que os clientes.
+
+Com HTTPS (opções A/B em [FASE-5-MVL-D-PWA-REDE.md](FASE-5-MVL-D-PWA-REDE.md), por ensaiar), pôr também `APP_URL=https://…` e `SESSION_SECURE_COOKIE=true`.
+
+Para ensaiar: entrar no MVL num telemóvel e abrir «Diagnóstico da ligação» (no fundo da lista de mesas). Em `http://IP` o service worker fica desativado (falta HTTPS), mas tudo o resto funciona como antes. No próprio servidor (`http://127.0.0.1:8000`) o navegador já o ativa. Preencher a ficha MVL-06 do relatório.

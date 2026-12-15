@@ -161,3 +161,72 @@ if (mvlStatus) {
     online(navigator.onLine);
     setInterval(refresh, 15000);
 }
+
+// MVL-D: the service worker only keeps layout files and a «sem ligação» page. It needs a secure context (HTTPS or the
+// server itself); without one the pages simply work online, as before.
+const pwaScope = document.querySelector('meta[name="pwa-scope"]');
+if (pwaScope && 'serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register(pwaScope.dataset.sw, { scope: pwaScope.content }).catch(() => {});
+}
+
+// Leaving the session also empties this site's caches on the phone; the server asks the same with Clear-Site-Data.
+document.querySelectorAll('form[data-logout]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+        if (!('caches' in window) || form.dataset.cleared) return;
+        event.preventDefault();
+        try {
+            const keys = await caches.keys();
+            await Promise.all(keys.filter((key) => key.startsWith('restaurante-')).map((key) => caches.delete(key)));
+        } catch { /* the server-side header still applies */ }
+        form.dataset.cleared = '1';
+        form.submit();
+    });
+});
+
+// MVL-06: connection check shown on /mvl/diagnostico.
+const diagnostics = document.querySelector('[data-pwa-diagnostics]');
+if (diagnostics) {
+    const show = (name, text, bad = false) => {
+        const cell = diagnostics.querySelector(`[data-diag="${name}"]`);
+        cell.textContent = text;
+        cell.classList.toggle('text-danger', bad);
+    };
+    const run = async () => {
+        show('secure', window.isSecureContext ? 'Sim' : 'Não — o navegador não permite a aplicação neste endereço (falta HTTPS).', !window.isSecureContext);
+        if (!('serviceWorker' in navigator)) {
+            show('sw', 'Não suportado por este navegador.', true);
+        } else if (!window.isSecureContext) {
+            show('sw', 'Indisponível sem contexto seguro.', true);
+        } else {
+            const registration = await navigator.serviceWorker.getRegistration(diagnostics.dataset.scope).catch(() => null);
+            show('sw', registration?.active ? 'Ativo' : (registration ? 'A instalar' : 'Não registado'), !registration);
+        }
+        const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        show('standalone', standalone ? 'Sim' : 'Não (aberto no navegador)');
+        show('online', navigator.onLine ? 'Com rede' : 'Sem rede', !navigator.onLine);
+        const times = [];
+        let drift = null;
+        for (let i = 0; i < 3; i += 1) {
+            const start = Date.now();
+            try {
+                const response = await fetch(diagnostics.dataset.ping, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+                const body = await response.json();
+                const end = Date.now();
+                times.push(end - start);
+                drift = body.server_time - Math.round((start + end) / 2);
+            } catch {
+                break;
+            }
+        }
+        if (times.length === 0) {
+            show('latency', 'Sem resposta do servidor.', true);
+            show('clock', 'Sem resposta do servidor.', true);
+            return;
+        }
+        show('latency', `${Math.min(...times)}–${Math.max(...times)} ms (${times.length} medições)`, Math.max(...times) > 1000);
+        const seconds = Math.round(Math.abs(drift) / 1000);
+        show('clock', seconds < 2 ? 'Menos de 2 segundos' : `${seconds} s ${drift > 0 ? 'atrás do servidor' : 'à frente do servidor'}`, seconds >= 60);
+    };
+    diagnostics.querySelector('[data-diag-run]').addEventListener('click', run);
+    run();
+}
