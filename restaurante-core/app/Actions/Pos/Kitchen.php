@@ -27,12 +27,12 @@ final class Kitchen
         return $this->transition($actor, $display, 'kitchen.prepare', 'kds.ticket.ready', $data, 'preparing', 'ready', 'ready');
     }
 
-    public function deliver(User $actor, PosTerminal $terminal, array $data): array
+    public function deliver(User $actor, ?PosTerminal $terminal, array $data): array
     {
         return $this->transition($actor, $terminal, 'orders.create', 'pos.kitchen.delivered', $data, 'ready', 'delivered', 'delivered');
     }
 
-    private function transition(User $actor, PosTerminal $terminal, string $permission, string $name, array $data, string $from, string $to, string $step): array
+    private function transition(User $actor, ?PosTerminal $terminal, string $permission, string $name, array $data, string $from, string $to, string $step): array
     {
         return $this->commands->run($actor, $terminal, $permission, $name, $data, function (int $command) use ($actor, $terminal, $data, $from, $to, $step) {
             $ticket = KitchenTicket::where('establishment_id', $actor->establishment_id)->findOrFail($data['ticket_id'] ?? 0);
@@ -43,7 +43,7 @@ final class Kitchen
             $before = ['state' => $ticket->state, 'version' => $ticket->version];
             $stock = $step === 'started' ? $this->consume($actor, $command, $ticket, $data) : null;
             $ticket->fill(['state' => $to, $step.'_by' => $actor->id, $step.'_at' => now(), 'version' => $ticket->version + 1]);
-            if ($terminal->kind === 'KDS') {
+            if ($terminal?->kind === 'KDS') {
                 $ticket->{$step.'_device_id'} = $terminal->id;
             }
             $ticket->save();

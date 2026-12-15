@@ -25,7 +25,7 @@ class TableController extends Controller
             ->with(['tables' => fn ($query) => $query->where('active', true)->orderBy('code')])->get();
         $occupied = DB::table('service_account_tables')->where('establishment_id', $establishment)->whereNull('released_at')
             ->pluck('service_account_id', 'restaurant_table_id');
-        $accounts = ServiceAccount::where('establishment_id', $establishment)->where('channel', 'table')->where('state', 'open')->with(['tables', 'items'])->orderBy('id')->get()->keyBy('id');
+        $accounts = ServiceAccount::where('establishment_id', $establishment)->where('channel', 'table')->where('state', 'open')->with(['tables', 'items', 'sales'])->orderBy('id')->get()->keyBy('id');
         $ready = KitchenTicket::where('kitchen_tickets.establishment_id', $establishment)->where('state', 'ready')
             ->join('kitchen_ticket_lines', 'kitchen_ticket_lines.kitchen_ticket_id', '=', 'kitchen_tickets.id')
             ->join('service_items', 'service_items.id', '=', 'kitchen_ticket_lines.service_item_id')

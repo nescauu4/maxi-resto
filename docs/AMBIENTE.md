@@ -146,3 +146,9 @@ Décima sétima migration (`2026_12_15_090357_finance_payment_reference_active_o
 Sem migrations novas; basta `git pull` e recompilar os assets (`npm run build`). Suíte: **147 testes/1 949 asserções MySQL**. Para ensaiar: entrar como gerente ou financeiro e abrir ERP → «Relatórios» (`/erp/relatorios`); escolher o período e usar «Exportar CSV» em cada tabela. As exportações ficam na auditoria (ADM).
 
 Revisão ERP-F (15/12/2026): sem migrations; `git pull` e `npm run build`. Suíte: **148 testes/1 969 asserções MySQL**.
+
+## Atualização MVL-A (equipa no telemóvel) — 15/12/2026
+
+Décima oitava migration (`2026_12_15_130453_add_mvl_bill_requests`): o pedido de conta do MVL (`service_accounts.bill_requested_at` e `bill_requested_by`). Aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **150 testes/2 028 asserções MySQL**.
+
+Para ensaiar: criar no ADM um utilizador com o perfil Garçom; no telemóvel (mesma rede do servidor) ou no navegador com ecrã estreito, entrar e abrir «MVL · Equipa» (`/mvl`). O caixa vê «Conta pedida» em POS → Mesas. Para o telemóvel alcançar o servidor, o servidor tem de escutar na rede local (por exemplo `artisan serve --host=0.0.0.0`) e a firewall do Windows tem de permitir a porta; o acesso seguro na rede local ainda não foi ensaiado (MVL-D).

@@ -14,6 +14,9 @@
 <p class="small text-secondary mb-0">Aberto em {{ $account->opened_at->timezone('Africa/Maputo')->format('d/m H:i') }}@if($account->guests) · {{ $account->guests }} {{ $account->guests === 1 ? 'pessoa' : 'pessoas' }}@endif
 @if($account->closed_at) · Encerrado em {{ $account->closed_at->timezone('Africa/Maputo')->format('d/m H:i') }}@endif</p></div>
 <div class="text-end"><span class="small text-secondary d-block">Por cobrar</span><strong class="fs-5" data-pending-total>{{ \App\Support\Money::display($pendingCents) }}</strong></div></div>
+@if($isTable && $account->billPending())
+<p class="alert alert-info mt-3 mb-0" data-bill-pending>Conta pedida pelo MVL às {{ $account->bill_requested_at->timezone('Africa/Maputo')->format('H:i') }}{{ $account->billRequester ? ' por '.$account->billRequester->name : '' }}. Confirme o consumo e cobre no caixa.</p>
+@endif
 @if($open && $isTable)
 <div class="d-flex flex-wrap gap-2 mt-3">
 @foreach($account->tables as $table)

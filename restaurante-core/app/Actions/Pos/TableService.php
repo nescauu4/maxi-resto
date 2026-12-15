@@ -36,7 +36,7 @@ final class TableService
 
     public function __construct(private ExecuteCommand $commands, private CashRegister $cash, private ManagerApproval $approval, private Orders $orders, private Consumption $consumption) {}
 
-    public function open(User $actor, PosTerminal $terminal, array $data): array
+    public function open(User $actor, ?PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.opened', $data, function () use ($actor, $data) {
             Validator::make($data, ['tables' => ['required', 'array', 'min:1', 'max:10'], 'tables.*' => ['integer', 'distinct'],
@@ -53,7 +53,7 @@ final class TableService
         });
     }
 
-    public function addTable(User $actor, PosTerminal $terminal, array $data): array
+    public function addTable(User $actor, ?PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.joined', $data, function () use ($actor, $data) {
             $account = $this->tableAccount($actor, $data);
@@ -65,7 +65,7 @@ final class TableService
         });
     }
 
-    public function releaseTable(User $actor, PosTerminal $terminal, array $data): array
+    public function releaseTable(User $actor, ?PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.released', $data, function () use ($actor, $data) {
             $account = $this->tableAccount($actor, $data);
@@ -80,7 +80,7 @@ final class TableService
         });
     }
 
-    public function item(User $actor, PosTerminal $terminal, array $data): array
+    public function item(User $actor, ?PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.item', $data, function () use ($actor, $data) {
             $account = $this->account($actor, $data);
@@ -100,7 +100,7 @@ final class TableService
     }
 
     /** «Enviar para a cozinha»: one KDS ticket with the selected portions not sent before. Paying is independent of preparation. */
-    public function send(User $actor, PosTerminal $terminal, array $data): array
+    public function send(User $actor, ?PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.sent', $data, function (int $command) use ($actor, $data) {
             $account = $this->account($actor, $data);
@@ -123,7 +123,7 @@ final class TableService
         });
     }
 
-    public function cancelItem(User $actor, PosTerminal $terminal, array $data): array
+    public function cancelItem(User $actor, ?PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.item.cancelled', $data, function (int $command) use ($actor, $data) {
             $account = $this->account($actor, $data);
@@ -141,7 +141,7 @@ final class TableService
         });
     }
 
-    public function transfer(User $actor, PosTerminal $terminal, array $data): array
+    public function transfer(User $actor, ?PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.transferred', $data, function (int $command) use ($actor, $data) {
             $source = $this->tableAccount($actor, $data);
@@ -157,7 +157,7 @@ final class TableService
         });
     }
 
-    public function merge(User $actor, PosTerminal $terminal, array $data): array
+    public function merge(User $actor, ?PosTerminal $terminal, array $data): array
     {
         return $this->commands->run($actor, $terminal, 'orders.create', 'pos.table.merged', $data, function (int $command) use ($actor, $data) {
             $source = $this->tableAccount($actor, $data);

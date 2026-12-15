@@ -42,6 +42,7 @@ Em 12/12/2026, a fase 3 autorizada em DEC-009 tem o [primeiro incremento POS de 
 | [Fase 4 — ERP-D B2B](FASE-4-ERP-D-B2B.md) | Como funcionam clientes com crédito, cotações, sinais e entregas parciais de encomendas? |
 | [Fase 4 — ERP-E finanças](FASE-4-ERP-E-FINANCAS.md) | Como se registam, aprovam e pagam despesas? Como se reconciliam pagamentos digitais e se devolvem sinais? |
 | [Fase 4 — ERP-F relatórios](FASE-4-ERP-F-RELATORIOS.md) | Que relatórios existem, como se calcula cada indicador e margem, e como se exporta? |
+| [Fase 5 — MVL-A equipa](FASE-5-MVL-A-EQUIPA.md) | O que faz o garçom no telemóvel, como pede a conta e o que acontece sem rede? |
 
 ## Estados utilizados
 

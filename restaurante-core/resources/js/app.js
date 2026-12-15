@@ -60,7 +60,7 @@ if (kdsWrapper) {
             if (soundOn && [...current].some((token) => !known.has(token))) beep();
             known = current;
             if (keepMessage === true && status.classList.contains('text-danger')) return;
-            status.textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) + '.';
+            status.textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Maputo' }) + '.';
             status.classList.remove('text-danger');
         } catch {
             status.textContent = 'Sem ligação ao servidor. A informação pode estar desatualizada.';
@@ -99,3 +99,65 @@ document.querySelectorAll('[data-discount-toggle]').forEach((toggle) => {
     const fields = toggle.closest('form').querySelector('[data-discount-fields]');
     toggle.addEventListener('change', () => { fields.disabled = !toggle.checked; fields.hidden = !toggle.checked; });
 });
+
+// MVL staff (MVL-01/MVL-05): operations go to the server with their own attempt key. Without an answer the screen says
+// «envio por confirmar» and repeats the same attempt (same key), so the server returns the first result, never a copy.
+const mvlStatus = document.querySelector('[data-mvl-status]');
+if (mvlStatus) {
+    const pending = document.querySelector('[data-mvl-pending]');
+    const error = document.querySelector('[data-mvl-error]');
+    const live = document.querySelector('[data-mvl-live]');
+    let lastAttempt = null;
+    const online = (ok) => {
+        mvlStatus.textContent = ok ? 'Ligado ao servidor · ' + new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Maputo' }) : 'Sem ligação ao servidor. O que vê pode estar desatualizado.';
+        mvlStatus.classList.toggle('text-danger', !ok);
+    };
+    const send = async (attempt) => {
+        error.classList.add('d-none');
+        attempt.button && (attempt.button.disabled = true);
+        try {
+            const response = await fetch(attempt.action, { method: 'POST', body: attempt.body, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const body = await response.json().catch(() => ({}));
+            online(true);
+            pending.classList.add('d-none');
+            lastAttempt = null;
+            if (!response.ok) {
+                const first = body.errors ? Object.values(body.errors)[0][0] : null;
+                error.textContent = first || body.message || 'A operação não foi registada.';
+                error.classList.remove('d-none');
+                attempt.button && (attempt.button.disabled = false);
+                return;
+            }
+            const target = body.type === 'service_account' && body.id ? attempt.base + '/mesas/' + body.id : window.location.href;
+            window.location.assign(target);
+        } catch {
+            online(false);
+            lastAttempt = attempt;
+            pending.classList.remove('d-none');
+            attempt.button && (attempt.button.disabled = false);
+        }
+    };
+    document.addEventListener('submit', (event) => {
+        const form = event.target.closest('[data-mvl-form]');
+        if (!form) return;
+        event.preventDefault();
+        send({ action: form.action, body: new FormData(form), button: form.querySelector('button'), base: form.action.replace(/\/operacoes\/.*$/, '') });
+    });
+    document.querySelector('[data-mvl-retry]')?.addEventListener('click', () => { if (lastAttempt) send(lastAttempt); });
+    const refresh = async () => {
+        if (!live) {
+            try { const r = await fetch(window.location.href, { method: 'HEAD', cache: 'no-store' }); online(r.ok); } catch { online(false); }
+            return;
+        }
+        try {
+            const response = await fetch(live.dataset.url, { headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' });
+            if (!response.ok || response.redirected) throw new Error(String(response.status));
+            live.innerHTML = await response.text();
+            online(true);
+        } catch {
+            online(false);
+        }
+    };
+    online(navigator.onLine);
+    setInterval(refresh, 15000);
+}

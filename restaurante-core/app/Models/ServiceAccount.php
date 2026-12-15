@@ -18,7 +18,7 @@ class ServiceAccount extends Model
     protected function casts(): array
     {
         return ['version' => 'integer', 'guests' => 'integer', 'opened_at' => 'datetime', 'closed_at' => 'datetime',
-            'expected_at' => 'datetime', 'dispatched_at' => 'datetime', 'fulfilled_at' => 'datetime'];
+            'expected_at' => 'datetime', 'dispatched_at' => 'datetime', 'fulfilled_at' => 'datetime', 'bill_requested_at' => 'datetime'];
     }
 
     public const STAGES = ['received' => 'Recebido', 'preparing' => 'Em preparação', 'ready' => 'Pronto', 'picked_up' => 'Levantado',
@@ -81,6 +81,22 @@ class ServiceAccount extends Model
     public function tables(): BelongsToMany
     {
         return $this->belongsToMany(RestaurantTable::class, 'service_account_tables')->wherePivotNull('released_at')->orderBy('code');
+    }
+
+    public function billRequester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'bill_requested_by');
+    }
+
+    /** The bill was asked for and nothing was sold since: the cash desk still has to answer it (MVL-A). */
+    public function billPending(): bool
+    {
+        if ($this->state !== 'open' || $this->bill_requested_at === null) {
+            return false;
+        }
+        $lastSale = $this->relationLoaded('sales') ? $this->sales->max('confirmed_at') : $this->sales()->max('confirmed_at');
+
+        return $lastSale === null || $this->bill_requested_at->gt($lastSale);
     }
 
     public function label(): string

@@ -6,6 +6,8 @@ Versão 0.2. Duas experiências confirmadas; especificação de acesso, pedidos 
 
 ## MVL Staff
 
+Atualização 15/12/2026 (DEC-015): MVL-A implementado em `/mvl` — mesas, abrir/retomar, adicionar, enviar, entregar os prontos e pedir a conta; sem pagamentos. Estado e limites em [FASE-5-MVL-A-EQUIPA.md](FASE-5-MVL-A-EQUIPA.md). Cliente QR, chamadas e PWA continuam por fazer.
+
 Utilização por garçom/funcionário autenticado: visualizar mesas, abrir atendimento, adicionar produtos, enviar pedidos, acompanhar cozinha, aprovar/rejeitar pedidos QR, receber chamadas e encaminhar a conta. Transferências seguem a permissão proposta `orders.transfer` e os limites de PR-01.
 
 Confirmado PG-06: o garçom não conclui pagamentos na primeira versão. Solicitar conta ou encaminhá-la ao caixa não equivale a cobrar.

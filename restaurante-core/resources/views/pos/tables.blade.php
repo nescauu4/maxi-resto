@@ -10,7 +10,7 @@
 <div class="col-6 col-md-4 col-xl-3">
 @if($account)
 <a class="workspace-card d-block text-decoration-none text-dark h-100" href="{{ route('pos.tables.show', $account->id) }}" data-table="{{ $table->code }}">
-<strong>{{ $table->name }}</strong><span class="badge text-bg-dark ms-1">Ocupada</span>@if($ready[$account->id] ?? 0)<span class="badge text-bg-success ms-1">{{ $ready[$account->id] }} pronto{{ $ready[$account->id] > 1 ? 's' : '' }} na cozinha</span>@endif
+<strong>{{ $table->name }}</strong><span class="badge text-bg-dark ms-1">Ocupada</span>@if($account->billPending())<span class="badge text-bg-info ms-1">Conta pedida</span>@endif @if($ready[$account->id] ?? 0)<span class="badge text-bg-success ms-1">{{ $ready[$account->id] }} pronto{{ $ready[$account->id] > 1 ? 's' : '' }} na cozinha</span>@endif
 <span class="d-block small mt-1">Atendimento #{{ $account->id }}@if($account->guests) · {{ $account->guests }} {{ $account->guests === 1 ? 'pessoa' : 'pessoas' }}@endif</span>
 <span class="d-block small text-secondary">Por cobrar: {{ \App\Support\Money::display($account->items->sum(fn ($item) => $item->remainingCents())) }}</span></a>
 @else
