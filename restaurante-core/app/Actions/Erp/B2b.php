@@ -94,13 +94,16 @@ final class B2b
         });
     }
 
-    /** New revision copied from an issued, expired or rejected version. The issued one is superseded. */
+    /** New revision copied from the latest version, if issued, expired or rejected. The issued one is superseded. */
     public function revise(User $actor, array $data): array
     {
         return $this->commands->run($actor, null, 'b2b.manage', 'erp.quotation.revised', $data, function () use ($actor, $data) {
             $source = $this->quotation($actor, $data, ['issued', 'rejected']);
             abort_if(Quotation::where('series', $source->series)->where('state', 'draft')->exists(), 409, 'Já existe uma versão em rascunho desta cotação.');
             abort_if(Quotation::where('series', $source->series)->where('state', 'accepted')->exists(), 409, 'Esta cotação já foi aceite. Alterações à encomenda não se fazem por nova versão.');
+            // Only from the latest version: reviving an older one would leave two live versions, each acceptable.
+            $latest = (int) Quotation::where('series', $source->series)->max('revision');
+            abort_unless($source->revision === $latest, 409, 'Só se cria nova versão a partir da mais recente (v'.$latest.').');
             $copy = Quotation::create($source->only(['establishment_id', 'customer_id', 'series', 'payment_terms', 'expected_at', 'terms', 'total_cents'])
                 + ['revision' => (int) Quotation::where('series', $source->series)->max('revision') + 1, 'state' => 'draft', 'version' => 1, 'created_by' => $actor->id]);
             foreach ($source->lines as $line) {
@@ -134,6 +137,7 @@ final class B2b
         return $this->commands->run($actor, null, 'b2b.manage', 'erp.quotation.accepted', $data, function () use ($actor, $data) {
             $quotation = $this->quotation($actor, $data, ['issued', 'accepted']);
             abort_if($quotation->state === 'accepted', 409, 'Esta cotação já foi aceite: a encomenda '.$quotation->order?->reference().' já existe.');
+            abort_if(Quotation::where('series', $quotation->series)->where('state', 'accepted')->exists(), 409, 'Outra versão desta cotação já foi aceite.');
             abort_if($quotation->expired(), 409, 'A cotação expirou em '.$quotation->valid_until->format('d/m/Y').'. Crie uma nova versão com nova validade.');
             $note = Validator::make($data, ['note' => ['nullable', 'string', 'max:300']], [], ['note' => 'aceite por'])->validate()['note'] ?? null;
             $order = B2bOrder::create(['establishment_id' => $actor->establishment_id, 'customer_id' => $quotation->customer_id, 'quotation_id' => $quotation->id,

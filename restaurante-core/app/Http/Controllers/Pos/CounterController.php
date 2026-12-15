@@ -16,6 +16,7 @@ use App\Actions\Pos\TableService;
 use App\Http\Controllers\Controller;
 use App\Models\CashSession;
 use App\Models\CashTransfer;
+use App\Models\CustomerReceipt;
 use App\Models\Device;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
@@ -101,7 +102,9 @@ final class CounterController extends Controller
         $transfers = $session ? CashTransfer::where(fn ($query) => $query->where('source_session_id', $session->id)->orWhere('target_session_id', $session->id))
             ->with(['source.device', 'source.operator', 'target.device', 'target.operator'])->latest('id')->get() : collect();
 
-        return view('pos.cash', compact('terminal', 'session', 'pending', 'refunds', 'otherSessions', 'transfers'));
+        $deposits = $session ? CustomerReceipt::where('cash_session_id', $session->id)->where('state', 'pending')->get() : collect();
+
+        return view('pos.cash', compact('terminal', 'session', 'pending', 'refunds', 'deposits', 'otherSessions', 'transfers'));
     }
 
     public function closure(Request $request, int $id): mixed

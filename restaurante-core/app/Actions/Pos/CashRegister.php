@@ -5,6 +5,7 @@ namespace App\Actions\Pos;
 use App\Models\CashMovement;
 use App\Models\CashSession;
 use App\Models\CashTransfer;
+use App\Models\CustomerReceipt;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
 use App\Models\PosOrder;
@@ -154,7 +155,9 @@ final class CashRegister
             abort_unless($session->state === 'counting' && $session->counted_cents !== null, 409, 'Submeta primeiro a contagem.');
             $pending = PaymentAttempt::where('cash_session_id', $session->id)->unresolved()->orderBy('id')->get(['id', 'state', 'method', 'amount_cents', 'refunded_cents'])->toArray();
             $refunds = PaymentRefund::where('cash_session_id', $session->id)->where('state', 'pending')->orderBy('id')->get(['id', 'payment_id', 'amount_cents', 'method'])->toArray();
-            if ($pending || $refunds) {
+            // B2B deposits paid digitally (ERP-D) wait for confirmation like payments do.
+            $deposits = CustomerReceipt::where('cash_session_id', $session->id)->where('state', 'pending')->orderBy('id')->get(['id', 'b2b_order_id', 'method', 'amount_cents'])->toArray();
+            if ($pending || $refunds || $deposits) {
                 Validator::make($data, ['accept_pending' => ['accepted']])->validate();
             }
             $snapshot = [
@@ -163,6 +166,8 @@ final class CashRegister
                 'difference_cents' => $session->difference_cents, 'pending' => $pending, 'pending_refunds' => $refunds,
                 'digital_refunded_cents' => PaymentRefund::where('verification_session_id', $session->id)->where('state', 'confirmed')->where('method', '<>', 'cash')->sum('amount_cents'),
                 'digital_confirmed_cents' => PaymentAttempt::where('cash_session_id', $session->id)->where('state', 'confirmed')->where('method', '<>', 'cash')->sum('amount_cents'),
+                'pending_deposits' => $deposits,
+                'deposits_digital_confirmed_cents' => (int) CustomerReceipt::where('cash_session_id', $session->id)->where('state', 'confirmed')->where('method', '<>', 'cash')->sum('amount_cents'),
             ];
             $this->approval->consume($actor, $command, 'close', $snapshot, $data);
             $session->update(['state' => 'closed', 'closed_at' => now(), 'closing_snapshot' => $snapshot, 'version' => $session->version + 1]);

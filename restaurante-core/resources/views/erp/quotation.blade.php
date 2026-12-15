@@ -28,10 +28,10 @@
 <form method="post" action="{{ route('erp.command','quotation-accept') }}">@include('pos.key',['version'=>$quotation->version])<input type="hidden" name="quotation_id" value="{{ $quotation->id }}">
 <label class="form-label" for="a-note">Aceite por (nome / documento)</label><input class="form-control" id="a-note" name="note" maxlength="300"><button class="btn btn-dark mt-3">Registar aceite</button></form></section></div>@endunless
 <div class="col-md-6"><section class="workspace-card h-100"><h2 class="h5">{{ $quotation->expired() ? 'Cotação expirada' : 'Alterar ou recusar' }}</h2>
-<form method="post" action="{{ route('erp.command','quotation-revise') }}" class="mb-2">@include('pos.key',['version'=>$quotation->version])<input type="hidden" name="quotation_id" value="{{ $quotation->id }}"><button class="btn btn-outline-dark">Nova versão</button></form>
+@if($quotation->revision === $versions->max('revision'))<form method="post" action="{{ route('erp.command','quotation-revise') }}" class="mb-2">@include('pos.key',['version'=>$quotation->version])<input type="hidden" name="quotation_id" value="{{ $quotation->id }}"><button class="btn btn-outline-dark">Nova versão</button></form>@endif
 <form method="post" action="{{ route('erp.command','quotation-reject') }}">@include('pos.key',['version'=>$quotation->version])<input type="hidden" name="quotation_id" value="{{ $quotation->id }}"><label class="form-label small" for="r-note">Motivo da recusa</label><input class="form-control" id="r-note" name="note" maxlength="300"><button class="btn btn-outline-danger mt-2">Registar recusa</button></form></section></div>
 </div>
-@elseif($quotation->state==='rejected')
+@elseif($quotation->state==='rejected' && $quotation->revision === $versions->max('revision'))
 <form method="post" action="{{ route('erp.command','quotation-revise') }}">@include('pos.key',['version'=>$quotation->version])<input type="hidden" name="quotation_id" value="{{ $quotation->id }}"><button class="btn btn-outline-dark">Nova versão</button></form>
 @endif
 @endsection

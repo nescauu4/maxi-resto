@@ -6,6 +6,7 @@ use App\Actions\Erp\Credit;
 use App\Models\B2bDelivery;
 use App\Models\B2bOrder;
 use App\Models\CashMovement;
+use App\Models\CashSession;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerReceipt;
@@ -142,6 +143,23 @@ class ErpB2bTest extends FoundationTestCase
         $this->issue(Quotation::latest('id')->first())->assertConflict()->assertJsonPath('message', fn (string $m) => str_contains($m, 'não está autorizado'));
     }
 
+    public function test_only_the_latest_version_can_be_revised_so_a_series_is_accepted_once(): void
+    {
+        $v1 = $this->quotation('10');
+        $this->issue($v1)->assertOk();
+        $this->erp($this->finance, 'quotation-reject', ['quotation_id' => $v1->id, 'version' => $v1->fresh()->version, 'note' => 'Caro'])->assertOk();
+        $v2 = Quotation::findOrFail($this->erp($this->finance, 'quotation-revise', ['quotation_id' => $v1->id, 'version' => $v1->fresh()->version])->assertOk()->json('id'));
+        $this->erp($this->finance, 'quotation-save', ['quotation_id' => $v2->id, 'version' => $v2->version, 'payment_terms' => 'prepaid',
+            'valid_until' => today()->addDays(7)->toDateString(), 'lines' => [['product_id' => $this->sauce->id, 'quantity' => '12']]])->assertOk();
+        $this->issue($v2)->assertOk();
+
+        // Reviving the rejected v1 would leave two live versions of one quotation, each acceptable once.
+        $this->erp($this->finance, 'quotation-revise', ['quotation_id' => $v1->id, 'version' => $v1->fresh()->version])->assertConflict();
+        $this->assertSame(2, Quotation::where('series', $v1->series)->count());
+        $this->erp($this->finance, 'quotation-accept', ['quotation_id' => $v2->id, 'version' => $v2->fresh()->version])->assertOk();
+        $this->assertSame(1, B2bOrder::whereIn('quotation_id', Quotation::where('series', $v1->series)->pluck('id'))->count());
+    }
+
     public function test_deposit_is_allocated_once_to_a_partial_delivery_and_goods_leave_after_payment(): void
     {
         $order = $this->accepted('100');
@@ -189,6 +207,23 @@ class ErpB2bTest extends FoundationTestCase
         $next = $this->accepted('10');
         $this->deliver($next, '10')->assertOk()->assertJsonPath('allocated_cents', 10000)->assertJsonPath('state', 'dispatched');
         $this->assertSame(10000, CustomerReceipt::findOrFail($receipt)->available());
+    }
+
+    public function test_a_pending_digital_deposit_must_be_accepted_when_closing_the_cash_session(): void
+    {
+        $this->openCash();
+        $order = $this->accepted('100');
+        $account = ReceivingAccount::create(['establishment_id' => $this->establishment->id, 'code' => 'MP', 'method' => 'mpesa', 'name' => 'M-Pesa']);
+        $this->pos('b2b-deposit', ['order_id' => $order->id, 'version' => $order->fresh()->version, 'method' => 'mpesa', 'amount' => '200', 'account_id' => $account->id, 'external_reference' => 'MP90'])->assertOk();
+        $session = CashSession::where('device_id', $this->pos->id)->latest('id')->firstOrFail();
+        $data = fn () => ['session_id' => $session->id, 'version' => $session->fresh()->version];
+        $this->pos('count', $data())->assertOk();
+        $this->pos('submit-count', $data() + ['counted' => '1000'])->assertOk();
+        $this->signedIn($this->cashier)->withSession(['pos_terminal' => ['id' => $this->pos->id, 'fingerprint' => $this->pos->credential_hash]])
+            ->get(route('pos.cash'))->assertOk()->assertSee('Sinal B2B');
+        $this->pos('close', $data() + $this->approval())->assertUnprocessable()->assertJsonValidationErrors('accept_pending');
+        $this->pos('close', $data() + ['accept_pending' => 1] + $this->approval())->assertOk();
+        $this->assertSame([20000], array_column($session->fresh()->closing_snapshot['pending_deposits'], 'amount_cents'));
     }
 
     public function test_credit_needs_the_manager_and_the_limit_is_checked_again_on_every_commitment(): void
