@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Erp\CommandController;
+use App\Http\Controllers\Erp\ProductionController;
 use App\Http\Controllers\Erp\PurchaseController;
 use App\Http\Controllers\Erp\StockController;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,14 @@ Route::prefix('erp')->name('erp.')->middleware('can:erp.access')->group(function
         Route::get('/compras', [PurchaseController::class, 'index'])->name('purchases');
         Route::get('/compras/nova', [PurchaseController::class, 'create'])->middleware('can:purchases.manage')->name('purchases.create');
         Route::get('/compras/{id}', [PurchaseController::class, 'show'])->whereNumber('id')->name('purchases.show');
+    });
+    Route::middleware('can:erp.recipes')->group(function () {
+        Route::get('/receitas', [ProductionController::class, 'recipes'])->name('recipes');
+        Route::get('/receitas/{product}', [ProductionController::class, 'recipe'])->whereNumber('product')->name('recipes.show');
+    });
+    Route::middleware('can:production.manage')->group(function () {
+        Route::get('/producao', [ProductionController::class, 'orders'])->name('production');
+        Route::get('/producao/{id}', [ProductionController::class, 'order'])->whereNumber('id')->name('production.show');
     });
     Route::get('/fornecedores', [PurchaseController::class, 'suppliers'])->middleware('can:purchases.manage')->name('suppliers');
     Route::post('/operacoes/{operation}', CommandController::class)->middleware('throttle:60,1')->name('command');

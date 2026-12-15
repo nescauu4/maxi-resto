@@ -145,7 +145,8 @@
 @if($open && $isTable)
 @can('sales.confirm')
 <form method="post" action="{{ route('pos.command', 'table-close') }}" class="mt-3">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">
-<button class="btn btn-outline-dark w-100" @disabled($pendingItems->isNotEmpty() || $kitchenOpen)>Encerrar atendimento e libertar mesas</button></form>
+@include('pos.stock-shortage', ['prefix' => 'close-shortage'])
+<button class="btn btn-outline-dark w-100 mt-2" @disabled($pendingItems->isNotEmpty() || $kitchenOpen)>Encerrar atendimento e libertar mesas</button></form>
 <p class="small text-secondary mt-2 mb-0">Exige todos os itens resolvidos, vendas liquidadas, nenhum pagamento por confirmar e os pedidos de cozinha entregues ou cancelados.</p>
 @endcan
 @endif

@@ -13,11 +13,13 @@
 @if($open)
 @if($account->channel === 'takeaway')
 <form method="post" action="{{ route('pos.command', 'channel-pickup') }}" class="mt-3">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">
-<button class="btn btn-success w-100">Confirmar levantamento pelo cliente</button></form>
+@include('pos.stock-shortage', ['prefix' => 'pickup-shortage'])
+<button class="btn btn-success w-100 mt-2">Confirmar levantamento pelo cliente</button></form>
 @else
-<form method="post" action="{{ route('pos.command', 'channel-dispatch') }}" class="mt-3 d-flex gap-2 align-items-end">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">
-<div class="flex-grow-1"><label class="form-label small" for="dispatch-courier">Responsável pela entrega</label><input class="form-control" id="dispatch-courier" name="courier" maxlength="120" value="{{ $account->courier }}" required></div>
-<button class="btn btn-success text-nowrap">Confirmar saída</button></form>
+<form method="post" action="{{ route('pos.command', 'channel-dispatch') }}" class="mt-3">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">
+<div class="d-flex gap-2 align-items-end"><div class="flex-grow-1"><label class="form-label small" for="dispatch-courier">Responsável pela entrega</label><input class="form-control" id="dispatch-courier" name="courier" maxlength="120" value="{{ $account->courier }}" required></div>
+<button class="btn btn-success text-nowrap">Confirmar saída</button></div>
+@include('pos.stock-shortage', ['prefix' => 'dispatch-shortage'])</form>
 @endif
 <p class="small text-secondary mt-2 mb-0">Exige o pedido todo cobrado e pago e nada por preparar na cozinha. Os pedidos prontos da cozinha ficam entregues.</p>
 <details class="mt-3"><summary>Alterar dados do cliente</summary>

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Pos;
 
+use App\Actions\Erp\Consumption;
 use App\Models\DeliveryZone;
 use App\Models\KitchenTicket;
 use App\Models\Sale;
@@ -23,7 +24,7 @@ use Illuminate\Validation\Rule;
  */
 final class Channels
 {
-    public function __construct(private ExecuteCommand $commands, private TableService $tables, private ManagerApproval $approval) {}
+    public function __construct(private ExecuteCommand $commands, private TableService $tables, private ManagerApproval $approval, private Consumption $consumption) {}
 
     public function open(User $actor, PosTerminal $terminal, array $data): array
     {
@@ -72,9 +73,9 @@ final class Channels
 
     public function pickup(User $actor, PosTerminal $terminal, array $data): array
     {
-        return $this->commands->run($actor, $terminal, 'orders.create', 'pos.channel.picked_up', $data, function () use ($actor, $data) {
+        return $this->commands->run($actor, $terminal, 'orders.create', 'pos.channel.picked_up', $data, function (int $command) use ($actor, $data) {
             $account = $this->ready($actor, $data, 'takeaway');
-            $this->handOver($actor, $account);
+            $this->handOver($actor, $command, $account, $data);
             $account->update(['fulfilment' => 'picked_up', 'fulfilled_by' => $actor->id, 'fulfilled_at' => now(),
                 'state' => 'closed', 'closed_by' => $actor->id, 'closed_at' => now(), 'version' => $account->version + 1]);
 
@@ -84,10 +85,10 @@ final class Channels
 
     public function dispatch(User $actor, PosTerminal $terminal, array $data): array
     {
-        return $this->commands->run($actor, $terminal, 'orders.create', 'pos.channel.dispatched', $data, function () use ($actor, $data) {
+        return $this->commands->run($actor, $terminal, 'orders.create', 'pos.channel.dispatched', $data, function (int $command) use ($actor, $data) {
             $account = $this->ready($actor, $data, 'delivery');
             $courier = Validator::make($data, ['courier' => ['required', 'string', 'max:120']], [], ['courier' => 'responsável pela entrega'])->validate()['courier'];
-            $this->handOver($actor, $account);
+            $this->handOver($actor, $command, $account, $data);
             $account->update(['fulfilment' => 'dispatched', 'courier' => $courier, 'dispatched_by' => $actor->id, 'dispatched_at' => now(),
                 'version' => $account->version + 1]);
 
@@ -204,9 +205,10 @@ final class Channels
         return $account;
     }
 
-    /** Ready kitchen tickets leave with the customer or the courier. */
-    private function handOver(User $actor, ServiceAccount $account): void
+    /** Ready kitchen tickets leave with the customer or the courier; finished stock products leave stock now. */
+    private function handOver(User $actor, int $command, ServiceAccount $account, array $data): void
     {
+        $this->consumption->handOver($actor, $command, $account, $data);
         foreach ($account->kitchenTickets()->where('state', 'ready')->get() as $ticket) {
             $ticket->update(['state' => 'delivered', 'delivered_by' => $actor->id, 'delivered_at' => now(), 'version' => $ticket->version + 1]);
         }

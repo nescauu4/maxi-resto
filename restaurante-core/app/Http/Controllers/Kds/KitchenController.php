@@ -70,6 +70,16 @@ final class KitchenController extends Controller
         return view('kds.board', ['tickets' => $this->queue($request)]);
     }
 
+    /** Stand-alone page (not refreshed by the board) to start a ticket with the manager's authorisation for a stock shortage. */
+    public function shortage(Request $request, int $id): mixed
+    {
+        $this->display($request);
+        $ticket = KitchenTicket::where('establishment_id', $request->user()->establishment_id)->with('lines')->findOrFail($id);
+        abort_unless($ticket->state === 'pending', 409, 'Este pedido já não está por preparar.');
+
+        return view('kds.shortage', ['ticket' => $ticket]);
+    }
+
     public function command(Request $request, string $operation, Kitchen $kitchen, Printing $printing): mixed
     {
         $operations = ['start' => [$kitchen, 'start'], 'ready' => [$kitchen, 'ready'], 'print' => [$printing, 'request'], 'print-result' => [$printing, 'result']];

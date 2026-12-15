@@ -4,9 +4,11 @@ namespace App\Actions\Erp;
 
 use App\Actions\Pos\ExecuteCommand;
 use App\Actions\Pos\ManagerApproval;
+use App\Models\Establishment;
 use App\Models\ShortageCase;
 use App\Models\StockBalance;
 use App\Models\StockLot;
+use App\Models\StockMovement;
 use App\Models\StockTransfer;
 use App\Models\User;
 use App\Support\Money;
@@ -107,6 +109,25 @@ final class Stock
                 ['source_type' => 'stock_lot', 'source_id' => $lot->id, 'reason' => $data['reason']]);
 
             return ['type' => 'stock_lot', 'id' => $lot->id, 'movement_id' => $movement->id, 'quantity' => $quantity, 'unit_cost' => $cost, 'provisional' => $cost === null];
+        });
+    }
+
+    /**
+     * Explicit cut-off (ERP-C): from now on the kitchen, the counter and handovers take stock out automatically.
+     * Requires the opening inventory first and is never applied to earlier operations.
+     */
+    public function activate(User $actor, array $data): array
+    {
+        return $this->commands->run($actor, null, 'stock.adjust.approve', 'erp.stock.activated', $data, function () use ($actor) {
+            $establishment = Establishment::whereKey($actor->establishment_id)->lockForUpdate()->firstOrFail();
+            if ($establishment->stock_started_at !== null) {
+                abort(409, 'O stock automático já está ativo desde '.$establishment->stock_started_at->timezone('Africa/Maputo')->format('d/m/Y H:i').'.');
+            }
+            abort_unless(StockMovement::where('establishment_id', $actor->establishment_id)->whereIn('kind', ['opening', 'receipt', 'count_adjustment'])->exists(), 409,
+                'Registe primeiro o inventário de abertura (entradas de abertura, receções ou uma contagem aprovada).');
+            $establishment->update(['stock_started_at' => now(), 'stock_started_by' => $actor->id]);
+
+            return ['type' => 'establishment', 'id' => $establishment->id, 'stock_started_at' => $establishment->stock_started_at->toIso8601String()];
         });
     }
 

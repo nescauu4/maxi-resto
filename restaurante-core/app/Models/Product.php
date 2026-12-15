@@ -20,6 +20,16 @@ class Product extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function stockLocation()
+    {
+        return $this->belongsTo(StockLocation::class, 'stock_location_id');
+    }
+
+    public function activeRecipe()
+    {
+        return $this->hasOne(RecipeVersion::class)->where('state', 'active');
+    }
+
     public function prices()
     {
         return $this->hasMany(ProductPrice::class);

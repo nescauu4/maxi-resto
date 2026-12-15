@@ -33,6 +33,7 @@ Route::prefix('pos')->name('pos.')->group(function () {
 Route::prefix('cozinha')->name('kds.')->middleware('can:kitchen.prepare')->group(function () {
     Route::get('/', [KitchenController::class, 'index'])->name('index');
     Route::get('/fila', [KitchenController::class, 'board'])->name('board');
+    Route::get('/falta/{id}', [KitchenController::class, 'shortage'])->whereNumber('id')->name('shortage');
     Route::get('/impressao/{id}', [PrintController::class, 'kitchen'])->whereNumber('id')->name('print');
     Route::post('/ecra', [KitchenController::class, 'bind'])->middleware('throttle:10,1')->name('bind');
     Route::delete('/ecra', [KitchenController::class, 'unbind'])->name('unbind');

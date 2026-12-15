@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Signed ledger entry. Never edited; corrections are new movements. */
 class StockMovement extends Model
 {
-    public const KINDS = ['receipt' => 'Receção de compra', 'opening' => 'Inventário de abertura', 'found' => 'Entrada sem compra', 'transfer_out' => 'Transferência · saída', 'transfer_in' => 'Transferência · entrada', 'adjustment' => 'Ajuste aprovado', 'waste' => 'Desperdício aprovado', 'count_adjustment' => 'Ajuste de contagem', 'shortage' => 'Falta autorizada', 'shortage_regularization' => 'Regularização de falta', 'consumption' => 'Consumo'];
+    public const KINDS = ['receipt' => 'Receção de compra', 'opening' => 'Inventário de abertura', 'found' => 'Entrada sem compra', 'transfer_out' => 'Transferência · saída', 'transfer_in' => 'Transferência · entrada', 'adjustment' => 'Ajuste aprovado', 'waste' => 'Desperdício aprovado', 'count_adjustment' => 'Ajuste de contagem', 'shortage' => 'Falta autorizada', 'shortage_regularization' => 'Regularização de falta', 'consumption' => 'Consumo de ingredientes', 'dispatch' => 'Saída para o cliente', 'reversal' => 'Reposição de intacto', 'production_output' => 'Entrada de produção'];
 
     protected $guarded = ['id'];
 

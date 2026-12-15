@@ -124,3 +124,7 @@ Décima a décima segunda migrations aditivas (`2026_12_14_150636_add_pos_takeaw
 ## Atualização ERP-B (stock) — 14/12/2026
 
 Décima terceira migration aditiva (`2026_12_14_152916_create_erp_stock_tables`); aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **125 testes/1 422 asserções MySQL**. Para ensaiar: no ADM criar «Locais de stock» (ex.: ARM armazém, COZ cozinha, BAR bar); criar um utilizador com o perfil Stock; no catálogo marcar «Controla stock» (e lote/validade quando aplicável) nos ingredientes e bebidas; em `/erp/fornecedores` criar um fornecedor; registar o inventário de abertura em «Entrada sem compra» ou fazer uma compra.
+
+## Atualização ERP-C (receitas e produção) — 15/12/2026
+
+Décima quarta migration aditiva (`2026_12_15_064347_create_erp_recipes_and_production`); aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **132 testes/1 597 asserções MySQL**. Para ensaiar: no catálogo definir o «Local de saída/consumo» dos pratos (ex.: Cozinha) e das bebidas com «Controla stock» (ex.: Bar); registar o inventário de abertura; criar receitas em `/erp/receitas` e pô-las em vigor; o gerente ativa o stock automático em `/erp/stock` («Ativar a partir de agora»). A partir daí «Confirmar preparação» no KDS desconta os ingredientes; produção para stock em `/erp/producao`.

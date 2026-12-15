@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Money;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Item consumed in a table service; quantities are resolved by sale, cancellation or transfer. */
 class ServiceItem extends Model
@@ -17,6 +18,11 @@ class ServiceItem extends Model
     {
         return ['quantity' => 'decimal:6', 'unit_price' => 'decimal:6', 'sold_quantity' => 'decimal:6', 'cancelled_quantity' => 'decimal:6',
             'transferred_quantity' => 'decimal:6', 'sent_quantity' => 'decimal:6', 'total_cents' => 'integer', 'created_at' => 'datetime'];
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 
     /** Quantity not yet sold, cancelled or transferred. */

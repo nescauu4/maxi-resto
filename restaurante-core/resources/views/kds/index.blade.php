@@ -9,6 +9,6 @@
 <button type="button" class="btn btn-outline-secondary" data-kds-sound-test>Testar som</button>
 <form method="post" action="{{ route('kds.unbind') }}">@csrf @method('delete')<button class="btn btn-outline-secondary">Desvincular ecrã</button></form>
 </div></div>
-<p class="small text-secondary">«Confirmar preparação» marca o início do pedido. Nesta versão não há stock: nenhum ingrediente é descontado.</p>
+<p class="small text-secondary">«Confirmar preparação» marca o início do pedido e, com o stock automático ativo, desconta uma vez os ingredientes da receita. «Pronto» e a entrega não descontam de novo. Se faltar stock, o pedido só começa com a autorização do gerente.</p>
 <div data-kds-board-wrapper data-kds-url="{{ route('kds.board') }}">@include('kds.board')</div>
 @endsection

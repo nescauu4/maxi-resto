@@ -25,7 +25,7 @@
 <label class="form-label" for="discount-kind">Tipo</label><select class="form-select mb-3" id="discount-kind" name="discount_kind"><option value="amount">Valor em MZN</option><option value="percent">Percentagem</option></select>
 <label class="form-label" for="discount-value">Valor do desconto</label><input class="form-control" inputmode="decimal" id="discount-value" name="discount_value" required>
 @include('pos.approval',['prefix'=>'discount','approvalLabel'=>'gerente ou administrador'])<button class="btn btn-outline-dark mt-3">Autorizar desconto</button></form></details>
-<form class="mt-3" method="post" action="{{ route('pos.command','confirm') }}">@include('pos.key',['version'=>$order->version])<input type="hidden" name="order_id" value="{{ $order->id }}"><button class="btn btn-dark btn-lg w-100">Confirmar venda interna</button></form>
+<form class="mt-3" method="post" action="{{ route('pos.command','confirm') }}">@include('pos.key',['version'=>$order->version])<input type="hidden" name="order_id" value="{{ $order->id }}">@include('pos.stock-shortage', ['prefix' => 'confirm-shortage'])<button class="btn btn-dark btn-lg w-100 mt-2">Confirmar venda interna</button></form>
 <p class="small text-secondary mt-2">A confirmação fixa os produtos e valores. O pagamento é feito no passo seguinte.</p>
 <form method="post" action="{{ route('pos.command','refresh') }}">@include('pos.key',['version'=>$order->version])<input type="hidden" name="order_id" value="{{ $order->id }}"><button class="btn btn-outline-secondary btn-sm">Atualizar preços do catálogo</button></form>@endif
 </div></section></div>

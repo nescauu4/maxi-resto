@@ -38,7 +38,7 @@ final class Catalog
     {
         return $this->commands->run($actor, null, 'catalog.manage', 'pos.product.saved', $data, function () use ($actor, $data) {
             $record = isset($data['id']) ? Product::where('establishment_id', $actor->establishment_id)->findOrFail($data['id']) : new Product;
-            $before = $record->exists ? $record->only(['code', 'name', 'category_id', 'base_unit', 'active', 'pos_enabled', 'stock_tracked', 'lot_tracked', 'expiry_required', 'version']) : [];
+            $before = $record->exists ? $record->only(['code', 'name', 'category_id', 'base_unit', 'active', 'pos_enabled', 'stock_tracked', 'lot_tracked', 'expiry_required', 'stock_location_id', 'version']) : [];
             if ($record->exists) {
                 ExecuteCommand::version($record, $data);
             }
@@ -50,6 +50,7 @@ final class Catalog
                 'base_unit' => ['required', Rule::in(['un', 'kg', 'L'])],
                 'active' => ['required', 'boolean'], 'pos_enabled' => ['required', 'boolean'],
                 'stock_tracked' => ['sometimes', 'boolean'], 'lot_tracked' => ['sometimes', 'boolean'], 'expiry_required' => ['sometimes', 'boolean'],
+                'stock_location_id' => ['sometimes', 'nullable', 'integer', Rule::exists('stock_locations', 'id')->where('establishment_id', $actor->establishment_id)->where('active', true)],
                 'reason' => ['required', 'string', 'min:5', 'max:500'],
             ])->validate();
             // Historical quantities retain their unit. Reclassifying a used product needs a new code.
@@ -70,7 +71,7 @@ final class Catalog
             $record->version = $record->exists ? $record->version + 1 : 1;
             $record->save();
 
-            return ['type' => 'product', 'id' => $record->id, 'before' => $before, 'name' => $record->name, 'code' => $record->code, 'category_id' => $record->category_id, 'base_unit' => $record->base_unit, 'active' => (bool) $record->active, 'pos_enabled' => (bool) $record->pos_enabled, 'stock_tracked' => $record->stock_tracked, 'lot_tracked' => $record->lot_tracked, 'expiry_required' => $record->expiry_required, 'version' => $record->version, 'reason' => $data['reason']];
+            return ['type' => 'product', 'id' => $record->id, 'before' => $before, 'name' => $record->name, 'code' => $record->code, 'category_id' => $record->category_id, 'base_unit' => $record->base_unit, 'active' => (bool) $record->active, 'pos_enabled' => (bool) $record->pos_enabled, 'stock_tracked' => $record->stock_tracked, 'lot_tracked' => $record->lot_tracked, 'expiry_required' => $record->expiry_required, 'stock_location_id' => $record->stock_location_id, 'version' => $record->version, 'reason' => $data['reason']];
         });
     }
 

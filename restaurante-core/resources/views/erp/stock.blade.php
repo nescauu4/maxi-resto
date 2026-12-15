@@ -3,6 +3,13 @@
 @section('description','Saldo físico por produto, local e lote. Lotes vencidos não entram no stock utilizável.')
 @php($q = fn ($v) => \App\Support\Money::quantityDisplay($v))
 @section('erp-content')
+@php($stockStarted = \App\Models\Establishment::whereKey(auth()->user()->establishment_id)->value('stock_started_at'))
+@if(! $stockStarted)
+<section class="workspace-card mb-4"><h2 class="h5">Ativar o stock automático</h2>
+<p class="small text-secondary mb-2">Depois do inventário de abertura (entradas de abertura, receções ou uma contagem aprovada), o gerente define o corte. A partir daí a cozinha, o balcão e as entregas tiram stock automaticamente. Nada do que aconteceu antes é descontado.</p>
+@can('stock.adjust.approve')<form method="post" action="{{ route('erp.command','stock-activate') }}">@include('pos.key')<div class="row g-3 align-items-end">@include('erp.password',['prefix'=>'activate'])<div class="col-md-6"><button class="btn btn-dark">Ativar a partir de agora</button></div></div></form>
+@else<p class="small mb-0">Peça ao gerente para ativar.</p>@endcan</section>
+@endif
 <div class="row g-3 mb-4">
 <div class="col-md-4"><div class="metric-card"><span>Valor de stock com custo conhecido</span><strong>{{ \App\Support\Money::display($totals['value_cents']) }}</strong><small>Quantidade × custo de compra de cada lote (PR-08){{ $filters ? ' · filtro aplicado' : '' }}</small></div></div>
 <div class="col-md-4"><div class="metric-card"><span>Linhas com custo provisório ou falta</span><strong>{{ $totals['provisional_rows'] }}</strong><small>Não incluídas no valor; regularizar quando a origem for conhecida</small></div></div>

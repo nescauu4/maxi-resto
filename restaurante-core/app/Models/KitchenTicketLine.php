@@ -23,6 +23,17 @@ class KitchenTicketLine extends Model
         return $this->belongsTo(KitchenTicket::class, 'kitchen_ticket_id');
     }
 
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(ServiceItem::class, 'service_item_id');
+    }
+
+    /** Line whose ingredient consumption this line carries: itself, or the line it was transferred from. */
+    public function consumptionLineId(): int
+    {
+        return StockIssue::where('source_type', 'kitchen_line')->where('source_id', $this->id)->exists() || ! $this->origin_line_id ? $this->id : $this->origin_line_id;
+    }
+
     /**
      * Quantity this line still asks the kitchen for. A transferred portion is not lost: it continues
      * in a new line of the same ticket, attached to the destination item.

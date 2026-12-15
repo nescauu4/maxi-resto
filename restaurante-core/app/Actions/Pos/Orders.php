@@ -2,6 +2,7 @@
 
 namespace App\Actions\Pos;
 
+use App\Actions\Erp\Consumption;
 use App\Models\PosOrder;
 use App\Models\PosOrderLine;
 use App\Models\Product;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 final class Orders
 {
-    public function __construct(private ExecuteCommand $commands, private CashRegister $cash, private ManagerApproval $approval) {}
+    public function __construct(private ExecuteCommand $commands, private CashRegister $cash, private ManagerApproval $approval, private Consumption $consumption) {}
 
     public function create(User $actor, PosTerminal $terminal, array $data): array
     {
@@ -91,7 +92,7 @@ final class Orders
 
     public function confirm(User $actor, PosTerminal $terminal, array $data): array
     {
-        return $this->commands->run($actor, $terminal, 'sales.confirm', 'pos.sale.confirmed', $data, function () use ($actor, $terminal, $data) {
+        return $this->commands->run($actor, $terminal, 'sales.confirm', 'pos.sale.confirmed', $data, function (int $command) use ($actor, $terminal, $data) {
             // A distinct retry key still cannot sell the same order twice.
             $existing = Sale::where('establishment_id', $actor->establishment_id)->where('pos_order_id', $data['order_id'] ?? 0)->first();
             if ($existing) {
@@ -125,8 +126,10 @@ final class Orders
                         'discount_cents' => $discounts[$line->id], 'total_cents' => $line->total_cents - $discounts[$line->id]]);
             }
             $order->update(['state' => 'confirmed', 'version' => $order->version + 1]);
+            $stock = $this->stock($actor, $command, $order, $data);
 
-            return ['type' => 'sale', 'id' => $sale->id, 'total_cents' => $sale->total_cents, 'discount_cents' => $sale->discount_cents];
+            return ['type' => 'sale', 'id' => $sale->id, 'total_cents' => $sale->total_cents, 'discount_cents' => $sale->discount_cents,
+                'stock_cost_cents' => $stock['cost_cents'] ?? 0];
         });
     }
 
@@ -153,6 +156,24 @@ final class Orders
 
             return ['type' => 'pos_order', 'id' => $order->id, 'discount_cents' => $discount, 'before' => ['discount_cents' => $before], 'total_cents' => $gross - $discount];
         });
+    }
+
+    /**
+     * A counter sale is prepared and handed over at once: recipe ingredients are consumed and stock products leave now.
+     *
+     * @return ?array{cost_cents: int, provisional: bool, issues: list<int>}
+     */
+    private function stock(User $actor, int $command, PosOrder $order, array $data): ?array
+    {
+        if (! Consumption::active($actor)) {
+            return null;
+        }
+        $needs = [];
+        foreach ($order->lines()->with('product')->get() as $line) {
+            array_push($needs, ...$this->consumption->needs($line->product, (string) $line->quantity, 'pos_order_line', $line->id, 'counter'));
+        }
+
+        return $this->consumption->issue($actor, $command, $needs, $data, 'Venda de balcão #'.$order->id);
     }
 
     private function revise(PosOrder $order): bool

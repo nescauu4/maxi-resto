@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Origin of physical stock with its own unit cost (PR-08). Two receipts never share a record, even with the same supplier lot code. */
 class StockLot extends Model
 {
-    public const ORIGINS = ['receipt' => 'Compra', 'opening' => 'Inventário de abertura', 'found' => 'Entrada sem compra'];
+    public const ORIGINS = ['receipt' => 'Compra', 'opening' => 'Inventário de abertura', 'found' => 'Entrada sem compra', 'production' => 'Produção'];
 
     protected $guarded = ['id'];
 

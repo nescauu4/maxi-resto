@@ -12,6 +12,8 @@
             @endcan
             @can('erp.purchases')<a class="nav-link {{ request()->routeIs('erp.purchases*')?'active':'' }}" href="{{ route('erp.purchases') }}">Compras</a>@endcan
             @can('purchases.manage')<a class="nav-link {{ request()->routeIs('erp.suppliers')?'active':'' }}" href="{{ route('erp.suppliers') }}">Fornecedores</a>@endcan
+            @can('erp.recipes')<a class="nav-link {{ request()->routeIs('erp.recipes*')?'active':'' }}" href="{{ route('erp.recipes') }}">Receitas</a>@endcan
+            @can('production.manage')<a class="nav-link {{ request()->routeIs('erp.production*')?'active':'' }}" href="{{ route('erp.production') }}">Produção</a>@endcan
             @can('catalog.read')<a class="nav-link" href="{{ route('pos.catalog') }}">Produtos</a>@endcan
         </nav>
         <div class="small text-secondary mt-4 border-top pt-3">Quantidades na unidade base do produto. Custos em MZN pelo preço de compra de cada lote.</div>
@@ -21,7 +23,8 @@
             <div><h1 class="h3 mb-2" id="page-title">@yield('heading')</h1><p class="text-secondary mb-0">@yield('description')</p></div>
             @yield('actions')
         </div>
-        <div class="alert alert-light border small">Ensaio do ERP-B · O stock muda por receção de compras, entradas aprovadas, transferências, desperdícios, ajustes e contagens. As vendas e a cozinha ainda não descontam ingredientes (receitas no ERP-C).</div>
+        @php($stockStarted = \App\Models\Establishment::whereKey(auth()->user()->establishment_id)->value('stock_started_at'))
+        <div class="alert alert-light border small">Ensaio do ERP-C · @if($stockStarted)Stock automático ativo desde {{ \Carbon\Carbon::parse($stockStarted)->timezone('Africa/Maputo')->format('d/m/Y H:i') }}: a cozinha consome ingredientes ao confirmar a preparação, o balcão ao confirmar a venda, e os produtos em stock saem na entrega ao cliente.@else Stock automático ainda desligado: só compras, entradas, transferências, ajustes, contagens e produção mexem no stock. O gerente ativa-o em «Stock por lote» depois do inventário de abertura.@endif</div>
         @yield('erp-content')
     </section>
 </div>

@@ -44,4 +44,4 @@ Navegador: fornecedor, compra com duas linhas, aprovação pelo gerente, confer�
 - Sem devoluções a fornecedor, obrigações/pagamentos a fornecedor, custos adicionais de compra, transferências com etapa «em trânsito», quarentena manual, reservas, importação de contagens nem conversões de unidade.
 - O primeiro produto com stock precisa de ser marcado no catálogo antes da primeira compra.
 
-Próximo incremento proposto: ERP-C (receitas e consumo na confirmação de preparação), que liga o KDS ao stock. A escolha é do responsável.
+Atualização 15/12/2026: o ERP-C (DEC-011) ligou o KDS, o balcão e as entregas ao stock; ver [FASE-4-ERP-C-RECEITAS.md](FASE-4-ERP-C-RECEITAS.md). O primeiro limite acima deixou de se aplicar depois da ativação do stock automático.

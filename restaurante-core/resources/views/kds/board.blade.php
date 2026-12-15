@@ -1,3 +1,4 @@
+@php($stockActive = \App\Actions\Erp\Consumption::active(auth()->user()))
 @php($columns = ['pending' => ['Por preparar', 'start', 'Confirmar preparação'], 'preparing' => ['Em preparação', 'ready', 'Pronto'], 'ready' => ['Pronto · a aguardar entrega', null, null]])
 @php($events = $tickets->flatMap(fn ($ticket) => collect(['t'.$ticket->id])->merge($ticket->lines->filter(fn ($line) => \Brick\Math\BigDecimal::of($line->cancelled_quantity)->isPositive())->map(fn ($line) => 'c'.$line->id.':'.$line->cancelled_quantity)))->implode(' '))
 <div class="kds-board" data-kds-board data-kds-events="{{ $events }}">
@@ -29,6 +30,7 @@
 @if($operation)
 <form method="post" action="{{ route('kds.command', $operation) }}">@include('pos.key', ['version' => $ticket->version])<input type="hidden" name="ticket_id" value="{{ $ticket->id }}">
 <button class="btn {{ $state === 'pending' ? 'btn-dark' : 'btn-success' }} btn-lg w-100">{{ $button }}</button></form>
+@if($state === 'pending' && $stockActive)<a class="btn btn-link btn-sm p-0 mt-1" href="{{ route('kds.shortage', $ticket->id) }}">Falta ingrediente? Autorizar com o gerente</a>@endif
 @else
 <p class="mb-0 small">Pronto às {{ $ticket->ready_at->timezone('Africa/Maputo')->format('H:i') }}. A entrega é confirmada no POS.</p>
 @endif
