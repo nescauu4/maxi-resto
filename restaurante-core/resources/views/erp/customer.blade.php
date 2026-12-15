@@ -10,7 +10,7 @@
 <div class="col-md-4"><div class="metric-card"><span>Crédito do cliente (sinais livres)</span><strong>{{ $m($customer->receipts->filter(fn ($r) => ! $r->order || ! $r->order->isOpen())->sum(fn ($r) => $r->available())) }}</strong><small>Recebido e ainda não alocado a uma venda; não é receita</small></div></div>
 </div>
 @if($creditSales->isNotEmpty())<section class="workspace-card mb-3"><h2 class="h5">Vendas a crédito por receber</h2><table class="table table-sm mb-0"><thead><tr><th>Venda</th><th>Vencimento</th><th>Saldo</th></tr></thead><tbody>
-@foreach($creditSales as $s)<tr class="{{ $s->credit_due_at->lt(today()) ? 'table-danger' : '' }}"><td>#{{ $s->id }}</td><td>{{ $s->credit_due_at->format('d/m/Y') }}{{ $s->credit_due_at->lt(today()) ? ' · vencida' : '' }}</td><td>{{ $m($s->balance()) }}</td></tr>@endforeach</tbody></table></section>@endif
+@foreach($creditSales as $s)<tr class="{{ \App\Support\LocalDate::past($s->credit_due_at) ? 'table-danger' : '' }}"><td>#{{ $s->id }}</td><td>{{ $s->credit_due_at->format('d/m/Y') }}{{ \App\Support\LocalDate::past($s->credit_due_at) ? ' · vencida' : '' }}</td><td>{{ $m($s->balance()) }}</td></tr>@endforeach</tbody></table></section>@endif
 <section class="workspace-card mb-3"><h2 class="h5">Cotações e encomendas</h2>
 <ul class="mb-0">@foreach($quotations as $q)<li><a href="{{ route('erp.quotations.show',$q->id) }}">{{ $q->reference() }}</a> · {{ $q->displayState() }} · {{ $m($q->total_cents) }}</li>@endforeach
 @foreach($customer->orders as $o)<li><a href="{{ route('erp.orders.show',$o->id) }}">{{ $o->reference() }}</a> · {{ \App\Models\B2bOrder::STATES[$o->state] }} · {{ $m($o->total_cents) }}</li>@endforeach

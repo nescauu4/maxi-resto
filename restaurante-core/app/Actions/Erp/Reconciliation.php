@@ -9,6 +9,7 @@ use App\Models\PaymentAttempt;
 use App\Models\ReceivingAccount;
 use App\Models\ReconciliationLine;
 use App\Models\User;
+use App\Support\LocalDate;
 use App\Support\Money;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -27,7 +28,7 @@ final class Reconciliation
     public function record(User $actor, array $data): array
     {
         return $this->commands->run($actor, null, 'payments.reconcile', 'erp.reconciliation.recorded', $data, function (int $command) use ($actor, $data) {
-            $valid = Validator::make($data, ['account_id' => ['required', 'integer'], 'observed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            $valid = Validator::make($data, ['account_id' => ['required', 'integer'], 'observed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.LocalDate::today()],
                 'external_reference' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9][A-Za-z0-9 ._\/-]*$/D']],
                 [], ['account_id' => 'conta', 'observed_on' => 'data do extrato', 'external_reference' => 'referência'])->validate();
             $account = ReceivingAccount::where('establishment_id', $actor->establishment_id)->findOrFail($valid['account_id']);

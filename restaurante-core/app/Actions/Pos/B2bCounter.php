@@ -15,6 +15,7 @@ use App\Models\ReceivingAccount;
 use App\Models\Sale;
 use App\Models\SaleLine;
 use App\Models\User;
+use App\Support\LocalDate;
 use App\Support\Money;
 use App\Support\PosTerminal;
 use Brick\Math\BigDecimal;
@@ -114,7 +115,7 @@ final class B2bCounter
             $allocated = $this->allocate($actor, $command, $order, $sale);
             $credit = $order->payment_terms === 'credit' && $sale->balance() > 0;
             if ($credit) {
-                $sale->update(['credit_due_at' => today()->addDays($order->customer->credit_days ?? 0)->toDateString()]);
+                $sale->update(['credit_due_at' => LocalDate::addDays($order->customer->credit_days ?? 0)]);
             }
             $delivery = B2bDelivery::create(['establishment_id' => $actor->establishment_id, 'b2b_order_id' => $order->id, 'sale_id' => $sale->id,
                 'state' => 'awaiting_payment', 'created_by' => $actor->id, 'created_at' => now()]);

@@ -116,12 +116,29 @@ class ErpFinanceTest extends FoundationTestCase
         $this->erp($this->finance, 'obligation-payment-void', ['payment_id' => $transferPayment->id] + $this->approval('Transferência devolvida pelo banco'))
             ->assertOk()->assertJsonPath('balance_cents', 30000);
         $this->assertSame(['voided', 'approved'], [$transferPayment->fresh()->state, $expense->fresh()->state]);
-        $this->erp($this->finance, 'obligation-pay', ['version' => $expense->fresh()->version] + $transfer)->assertConflict();
         $this->pos('obligation-payment-void-cash', ['payment_id' => $cashPayment->id] + $this->approval('Pagamento em duplicado'))->assertOk()->assertJsonPath('balance_cents', 50000);
         $this->assertSame(100000, (int) CashMovement::where('cash_session_id', $this->session->id)->sum('amount_cents'));
         $this->erp($this->manager, 'obligation-cancel', ['id' => $expense->id, 'version' => $expense->fresh()->version, 'note' => 'Oficina não fez o trabalho', 'current_password' => $this->password])
             ->assertOk()->assertJsonPath('state', 'cancelled');
         $this->signedIn($this->finance)->get(route('erp.payables.show', $expense->id))->assertOk()->assertSee('Oficina Ensaio')->assertSee('TRF 001')->assertSee('Anulado');
+    }
+
+    public function test_a_voided_reference_can_be_registered_again_and_dates_follow_maputo(): void
+    {
+        // 23:30 UTC on the 15th is 01:30 on the 16th in Maputo: «today» for the restaurant is the 16th.
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 23:30:00', 'UTC'));
+        $expense = $this->expense();
+        $expense->update(['due_at' => '2026-12-15']);
+        $this->erp($this->manager, 'expense-approve', ['id' => $expense->id, 'version' => $expense->fresh()->version, 'current_password' => $this->password])->assertOk();
+        $this->assertTrue($expense->fresh()->overdue());
+        $pay = fn (string $amount) => $this->erp($this->finance, 'obligation-pay', ['id' => $expense->id, 'version' => $expense->fresh()->version, 'method' => 'transfer',
+            'amount' => $amount, 'paid_at' => '2026-12-16', 'paid_from' => 'Banco', 'external_reference' => 'TRF 9']);
+        $payment = $pay('50')->assertOk()->json('payment_id');
+        $this->erp($this->finance, 'obligation-payment-void', ['payment_id' => $payment] + $this->approval('Valor errado'))->assertOk();
+        // The same bank operation, now with the right amount: the voided record keeps its history and does not block it.
+        $pay('500')->assertOk()->assertJsonPath('state', 'paid');
+        $pay('1')->assertConflict();
+        $this->assertSame('2026-12-16', ObligationPayment::where('state', 'confirmed')->firstOrFail()->paid_at->toDateString());
     }
 
     public function test_a_received_purchase_gives_one_supplier_obligation_per_purchase_and_document(): void

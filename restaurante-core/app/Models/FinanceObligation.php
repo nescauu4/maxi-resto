@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LocalDate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -49,7 +50,7 @@ class FinanceObligation extends Model
 
     public function overdue(): bool
     {
-        return $this->payable() && $this->due_at !== null && $this->due_at->lt(today());
+        return $this->payable() && LocalDate::past($this->due_at);
     }
 
     public function supplier(): BelongsTo

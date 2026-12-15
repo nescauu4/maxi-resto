@@ -136,3 +136,7 @@ Décima quinta migration aditiva (`2026_12_15_070802_create_erp_b2b`); aplicar c
 ## Atualização ERP-E (financeiro operacional) — 15/12/2026
 
 Décima sexta migration aditiva (`2026_12_15_080956_create_erp_finance`); aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **143 testes/1 864 asserções MySQL**. Para ensaiar: criar um utilizador com o perfil Financeiro; em `/erp/contas-a-pagar` registar uma despesa; o gerente aprova-a na própria página (palavra-passe); pagar em dinheiro no POS → «Saídas de caixa» (caixa aberta) ou por transferência no ERP; reconciliar extratos em `/erp/reconciliacao`; resumo em `/erp/financas`.
+
+## Revisão ERP-E — 15/12/2026
+
+Décima sétima migration (`2026_12_15_090357_finance_payment_reference_active_only`): a referência de um pagamento é única só entre pagamentos confirmados. Aplicar com `artisan migrate` (nunca `migrate:fresh`). Suíte: **144 testes/1 873 asserções MySQL**.

@@ -14,6 +14,7 @@ use App\Models\ProductionOrder;
 use App\Models\Quotation;
 use App\Models\QuotationLine;
 use App\Models\User;
+use App\Support\LocalDate;
 use App\Support\Money;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Validator;
@@ -76,7 +77,7 @@ final class B2b
     {
         return $this->commands->run($actor, null, 'b2b.manage', 'erp.quotation.issued', $data, function (int $command) use ($actor, $data) {
             $quotation = $this->quotation($actor, $data, ['draft']);
-            if (! $quotation->valid_until || $quotation->valid_until->lt(today())) {
+            if (! $quotation->valid_until || LocalDate::past($quotation->valid_until)) {
                 throw ValidationException::withMessages(['valid_until' => 'Indique uma validade a partir de hoje antes de emitir a cotação.']);
             }
             abort_if($quotation->lines->isEmpty(), 409, 'A cotação não tem produtos.');

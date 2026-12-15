@@ -8,6 +8,7 @@ use App\Models\CustomerReceipt;
 use App\Models\CustomerRefund;
 use App\Models\ReceivingAccount;
 use App\Models\User;
+use App\Support\LocalDate;
 use App\Support\Money;
 use App\Support\PosTerminal;
 use Illuminate\Support\Facades\Validator;
@@ -32,7 +33,7 @@ final class Payouts
             $amount = $this->finance->amount($obligation, $data);
             abort_if($amount > $this->cash->expected($session), 409, 'O pagamento excede o dinheiro esperado nesta sessão ('.Money::display($this->cash->expected($session)).').');
             $this->cash->movement($actor, $session, $command, 'expense_payment', -$amount, 'Pagamento de '.$obligation->reference().' · '.$obligation->beneficiary);
-            $payment = $this->finance->apply($actor, $command, $obligation, $amount, ['method' => 'cash', 'paid_at' => today()->toDateString(), 'cash_session_id' => $session->id]);
+            $payment = $this->finance->apply($actor, $command, $obligation, $amount, ['method' => 'cash', 'paid_at' => LocalDate::today(), 'cash_session_id' => $session->id]);
             $session->increment('version');
 
             return ['type' => 'obligation', 'id' => $obligation->id, 'payment_id' => $payment->id, 'amount_cents' => $amount,

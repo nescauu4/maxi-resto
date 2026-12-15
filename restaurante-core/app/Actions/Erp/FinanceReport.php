@@ -10,6 +10,7 @@ use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
 use App\Models\ReceiptAllocation;
 use App\Models\Sale;
+use App\Support\LocalDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -54,7 +55,7 @@ final class FinanceReport
             'deposits_refunded_cents' => (int) $in(CustomerRefund::query(), 'created_at')->sum('amount_cents'),
             'customer_credit_cents' => (int) CustomerReceipt::where('establishment_id', $establishment)->where('state', 'confirmed')->get()->sum(fn (CustomerReceipt $r) => $r->available()),
             'credit_receivable_cents' => (int) $credit->sum(fn (Sale $sale) => $sale->balance()),
-            'credit_overdue_cents' => (int) $credit->filter(fn (Sale $sale) => $sale->credit_due_at->lt(today(self::ZONE)))->sum(fn (Sale $sale) => $sale->balance()),
+            'credit_overdue_cents' => (int) $credit->filter(fn (Sale $sale) => LocalDate::past($sale->credit_due_at))->sum(fn (Sale $sale) => $sale->balance()),
             'paid_out_cash_cents' => (int) $paidOut->where('method', 'cash')->sum('amount_cents'),
             'paid_out_other_cents' => (int) $paidOut->where('method', '!=', 'cash')->sum('amount_cents'),
             'payable_cents' => (int) $open->sum(fn (FinanceObligation $o) => $o->balance()),

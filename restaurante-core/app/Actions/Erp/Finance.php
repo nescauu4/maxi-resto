@@ -9,6 +9,7 @@ use App\Models\ObligationPayment;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\LocalDate;
 use App\Support\Money;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -112,12 +113,12 @@ final class Finance
     {
         return $this->commands->run($actor, null, 'expenses.manage', 'erp.obligation.paid', $data, function (int $command) use ($actor, $data) {
             $obligation = $this->obligation($actor, $data, ['approved']);
-            $valid = Validator::make($data, ['method' => ['required', Rule::in(self::NON_CASH)], 'paid_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            $valid = Validator::make($data, ['method' => ['required', Rule::in(self::NON_CASH)], 'paid_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.LocalDate::today()],
                 'paid_from' => ['required', 'string', 'max:80'], 'external_reference' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9][A-Za-z0-9 ._\/-]*$/D']],
                 [], ['method' => 'meio', 'paid_at' => 'data do pagamento', 'paid_from' => 'conta de saída', 'external_reference' => 'referência'])->validate();
             $amount = $this->amount($obligation, $data);
             $key = Str::upper(preg_replace('/\s+/', '', trim($valid['external_reference'])));
-            abort_if(ObligationPayment::where('establishment_id', $actor->establishment_id)->where('method', $valid['method'])->where('reference_key', $key)->exists(),
+            abort_if(ObligationPayment::where('establishment_id', $actor->establishment_id)->where('method', $valid['method'])->where('state', 'confirmed')->where('reference_key', $key)->exists(),
                 409, 'Esta referência de pagamento já foi registada.');
             $payment = $this->apply($actor, $command, $obligation, $amount, ['method' => $valid['method'], 'paid_at' => $valid['paid_at'],
                 'paid_from' => $valid['paid_from'], 'external_reference' => trim($valid['external_reference']), 'reference_key' => $key]);
@@ -205,7 +206,9 @@ final class Finance
             $note = $this->note($data, $state === 'rejected');
             $expense->update(['state' => $state, 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_note' => $note, 'version' => $expense->version + 1]);
 
-            return ['type' => 'obligation', 'id' => $expense->id, 'state' => $state, 'amount_cents' => $expense->amount_cents, 'beneficiary' => $expense->beneficiary];
+            // Profiles accumulate (04-PERFIS): whoever registered the expense may also approve it, and that is recorded.
+            return ['type' => 'obligation', 'id' => $expense->id, 'state' => $state, 'amount_cents' => $expense->amount_cents, 'beneficiary' => $expense->beneficiary,
+                'self_approved' => $expense->created_by === $actor->id];
         });
     }
 

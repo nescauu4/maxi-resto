@@ -69,7 +69,7 @@ final class FinanceController extends Controller
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     private function period(Request $request): array
     {
-        $valid = $request->validate(['de' => ['nullable', 'date_format:Y-m-d'], 'ate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:de']]);
+        $valid = $request->validate(['de' => ['nullable', 'date_format:Y-m-d'], 'ate' => ['nullable', 'date_format:Y-m-d', ...($request->filled('de') ? ['after_or_equal:de'] : [])]]);
         $today = CarbonImmutable::now('Africa/Maputo')->startOfDay();
         $from = isset($valid['de']) ? CarbonImmutable::parse($valid['de'], 'Africa/Maputo') : $today->startOfMonth();
         $to = isset($valid['ate']) ? CarbonImmutable::parse($valid['ate'], 'Africa/Maputo') : $today;

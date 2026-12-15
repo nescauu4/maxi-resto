@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LocalDate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -45,7 +46,7 @@ class Quotation extends Model
     /** An issued quotation past its validity is expired: it can no longer be accepted, only renewed as a new revision. */
     public function expired(): bool
     {
-        return $this->state === 'issued' && $this->valid_until !== null && $this->valid_until->lt(today());
+        return $this->state === 'issued' && LocalDate::past($this->valid_until);
     }
 
     public function displayState(): string
