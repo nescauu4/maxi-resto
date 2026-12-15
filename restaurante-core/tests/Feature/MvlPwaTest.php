@@ -103,6 +103,16 @@ class MvlPwaTest extends FoundationTestCase
         $this->assertTrue($this->get('https://localhost'.$path)->getCookie(Customer::COOKIE)->isSecure());
     }
 
+    public function test_with_https_by_domain_the_qr_must_use_the_configured_address(): void
+    {
+        $this->issueQr();
+        config(['app.url' => 'https://mesa.exemplo.co.mz']);
+        $this->signedIn($this->admin)->get(route('adm.qr.print', ['endereco' => 'http://192.168.1.10:8000']))->assertOk()
+            ->assertSee('O sistema está configurado para <strong>https://mesa.exemplo.co.mz</strong> (HTTPS)', false);
+        $this->get(route('adm.qr.print', ['endereco' => 'https://mesa.exemplo.co.mz']))->assertOk()
+            ->assertDontSee('O sistema está configurado para', false)->assertSee('Endereço nos códigos: <strong>https://mesa.exemplo.co.mz</strong>', false);
+    }
+
     public function test_the_connection_diagnostics_are_for_staff_only(): void
     {
         $this->get(route('mvl.diagnostics'))->assertRedirect(route('login'));

@@ -52,9 +52,10 @@ final class QrController extends Controller
 
     /**
      * Address printed in the QR: «endereco» if given (http(s)://host[:port]), otherwise the one used to open the ADM.
-     * A loopback address only works on the server itself, so it is flagged.
+     * A loopback address only works on the server itself, so it is flagged. With HTTPS by a domain (DEC-019), APP_URL is
+     * the address the certificate covers: a different one in the QR is flagged as well.
      *
-     * @return array{url: string, local: bool, error: ?string}
+     * @return array{url: string, local: bool, error: ?string, expected: ?string}
      */
     private function base(Request $request): array
     {
@@ -72,6 +73,9 @@ final class QrController extends Controller
         $url ??= $request->getSchemeAndHttpHost();
         $host = parse_url($url, PHP_URL_HOST);
 
-        return ['url' => $url, 'local' => in_array($host, ['localhost', '127.0.0.1', '::1', '[::1]'], true), 'error' => $error];
+        $configured = rtrim((string) config('app.url'), '/');
+        $expected = str_starts_with($configured, 'https://') && strcasecmp($configured, $url) !== 0 ? $configured : null;
+
+        return ['url' => $url, 'local' => in_array($host, ['localhost', '127.0.0.1', '::1', '[::1]'], true), 'error' => $error, 'expected' => $expected];
     }
 }

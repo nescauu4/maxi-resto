@@ -4,6 +4,7 @@
 @section('actions')<a class="btn btn-dark" href="{{ route('adm.qr.print', ['endereco' => $base['url']]) }}">Imprimir todos</a>@endsection
 @section('adm-content')
 @if(! $base['local'] && str_starts_with($base['url'], 'http://'))<div class="alert alert-info" role="status">O endereço <strong>{{ $base['url'] }}</strong> não usa HTTPS: o menu funciona, mas o telemóvel não guarda os ficheiros da página nem mostra o aviso «Sem ligação» (MVL-D).</div>@endif
+@if($base['expected'])<div class="alert alert-warning" role="alert">O sistema está configurado para <strong>{{ $base['expected'] }}</strong> (HTTPS), mas o QR usaria <strong>{{ $base['url'] }}</strong>. Os telemóveis devem abrir o endereço do certificado: indique {{ $base['expected'] }}.</div>@endif
 @if($base['local'])<div class="alert alert-warning" role="alert">Abriu o ADM pelo endereço <strong>{{ $base['url'] }}</strong>, que só funciona no próprio servidor. Ao imprimir, indique o endereço do servidor na rede do restaurante (por exemplo http://192.168.1.10:8000).</div>@endif
 <form method="get" action="{{ route('adm.qr.print') }}" class="filter-bar row g-2 mb-4"><div class="col-md-9"><label class="form-label small" for="endereco">Endereço do servidor na rede do restaurante (vai no QR)</label>
 <input class="form-control" id="endereco" name="endereco" value="{{ $base['url'] }}" maxlength="200" inputmode="url"></div>
