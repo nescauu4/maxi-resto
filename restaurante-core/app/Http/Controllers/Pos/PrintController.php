@@ -32,7 +32,7 @@ final class PrintController extends Controller
     private function page(Request $request, int $id, string $type): mixed
     {
         $establishment = $request->user()->establishment_id;
-        $job = PrintJob::where('establishment_id', $establishment)->where('document_type', $type)->with(['requester', 'device'])->findOrFail($id);
+        $job = PrintJob::where('establishment_id', $establishment)->where('document_type', $type)->with(['requester', 'device', 'printer'])->findOrFail($id);
         $copies = PrintJob::where('establishment_id', $establishment)->where('document_type', $type)->where('document_id', $job->document_id)->orderBy('copy_number')->get();
         $data = ['job' => $job, 'copies' => $copies, 'establishment' => Establishment::findOrFail($establishment)];
         if ($type === 'sale_receipt') {

@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Actions\Mvl\Customer;
+use App\Actions\Printing\DirectTransport;
+use App\Actions\Printing\PrintTransport;
 use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -14,7 +16,10 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->bind(PrintTransport::class, DirectTransport::class);
+    }
 
     public function boot(): void
     {

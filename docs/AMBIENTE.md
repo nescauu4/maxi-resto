@@ -176,3 +176,20 @@ Nova variável opcional no `.env` (ver `.env.example`):
 HTTPS: escolhida a opção B, domínio próprio com certificado público (DEC-019). Os passos propostos, por executar e ensaiar, estão em [FASE-5-MVL-D-PWA-REDE.md](FASE-5-MVL-D-PWA-REDE.md): domínio, DNS, Caddy, firewall e `.env` com `APP_URL=https://…` e `SESSION_SECURE_COOKIE=true`. O token do DNS fica numa variável do Windows, nunca no Git nem no `.env`.
 
 Para ensaiar: entrar no MVL num telemóvel e abrir «Diagnóstico da ligação» (no fundo da lista de mesas). Em `http://IP` o service worker fica desativado (falta HTTPS), mas tudo o resto funciona como antes. No próprio servidor (`http://127.0.0.1:8000`) o navegador já o ativa. Preencher a ficha MVL-06 do relatório.
+
+## Atualização DEV-A (impressão) — 15/12/2026
+
+Vigésima primeira migration (`2026_12_15_145138_create_print_queue`): impressoras, fila de impressão e impressora de cada POS/KDS. Aplicar com `artisan migrate` (nunca `migrate:fresh`). Suíte: **168 testes/2 512 asserções MySQL**.
+
+Serviço de impressão: numa janela própria, depois de `scripts\iniciar-local.ps1`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-impressao.ps1
+```
+
+Para ensaiar:
+1. ADM → Dispositivos: criar um dispositivo do tipo «Impressora», emitir a credencial e ativá-lo.
+2. ADM → Impressoras: «Configurar» com o IP da impressora (por exemplo `192.168.1.50:9100`) ou a partilha do Windows (`\\SERVIDOR\Recibos`), e depois «Imprimir página de teste».
+3. Associar o caixa e/ou o ecrã de cozinha à impressora.
+
+Sem impressora configurada, tudo continua a imprimir pelo navegador. Preencher a ficha de ensaio de [DEV-A-IMPRESSAO.md](DEV-A-IMPRESSAO.md) para cada modelo.

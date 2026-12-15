@@ -44,6 +44,8 @@ Não instalar drivers desconhecidos nem afirmar suporte universal a USB/Bluetoot
 
 Para cada modelo: data, firmware/driver/browser, ligação, operador, conteúdo, resultado, limitações, fotografia/evidência e versão do software. Estados: não ensaiado, compatível com limitações, compatível no cenário ensaiado ou incompatível. «Compatível» não significa todos os formatos/condições possíveis.
 
+Atualização 15/12/2026 (DEV-A): a fila e o serviço de impressão existem no software; a ficha de ensaio por modelo está em [DEV-A-IMPRESSAO.md](DEV-A-IMPRESSAO.md).
+
 Impressão: texto português, caracteres especiais, itens longos, extras, cancelamento, 80/58 mm conforme modelo real, corte, fim de papel, desconexão e resultado indeterminado. Medir nova impressão versus reimpressão e verificar ausência de segunda venda.
 
 TVs: duas agendas distintas, publicação interrompida, vídeo sem Internet, reinício do leitor, horário local, preço atualizado e expiração do conteúdo. Sem suporte adequado, documentar necessidade de leitor externo antes de compra/instalação.

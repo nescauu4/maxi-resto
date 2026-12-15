@@ -31,7 +31,8 @@ class KitchenTicket extends Model
 
     public function latestPrint(): HasOne
     {
-        return $this->hasOne(PrintJob::class, 'document_id')->where('document_type', 'kitchen_ticket')->latestOfMany('copy_number');
+        // The type filter must be inside the «latest» subquery: a receipt of a sale with the same id is another document.
+        return $this->hasOne(PrintJob::class, 'document_id')->where('document_type', 'kitchen_ticket')->ofMany(['copy_number' => 'max'], fn ($query) => $query->where('document_type', 'kitchen_ticket'));
     }
 
     public function account(): BelongsTo

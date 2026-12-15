@@ -45,6 +45,7 @@ Em 12/12/2026, a fase 3 autorizada em DEC-009 tem o [primeiro incremento POS de 
 | [Fase 5 — MVL-A equipa](FASE-5-MVL-A-EQUIPA.md) | O que faz o garçom no telemóvel, como pede a conta e o que acontece sem rede? |
 | [Fase 5 — MVL-B cliente QR](FASE-5-MVL-B-CLIENTE-QR.md) | Como o cliente pede pelo QR da mesa, quem aprova, o que acontece se o preço mudar e como se imprimem os QR? |
 | [Fase 5 — MVL-C chamadas](FASE-5-MVL-C-CHAMADAS.md) | Como o cliente chama o garçom ou pede a conta e quem fica responsável? |
+| [DEV-A — impressão](DEV-A-IMPRESSAO.md) | Como se configuram as impressoras, o que significa «Enviado», «Não saiu» e «Resultado incerto» e como ensaiar cada modelo? |
 | [Fase 5 — MVL-D PWA e rede](FASE-5-MVL-D-PWA-REDE.md) | O que fica guardado no telemóvel, o que acontece sem servidor, como separar o Wi-Fi de clientes e como ensaiar a rede? |
 
 ## Estados utilizados

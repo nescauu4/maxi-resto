@@ -13,14 +13,19 @@
 @if($errors->any())<div class="alert alert-danger" role="alert">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 <p class="eyebrow mb-1">IMPRESSÃO · {{ $job->label() }}</p>
 <h1 class="h4">{{ $pos ? 'Comprovativo da venda #'.$sale->id : 'Pedido de cozinha #'.$ticket->number }}</h1>
-<p class="small text-secondary">Pedida por {{ $job->requester->name }} em {{ $job->device->name }} às {{ $job->requested_at->timezone('Africa/Maputo')->format('H:i') }}@if($job->reason) · Motivo: {{ $job->reason }}@endif. Estado: <strong>{{ \App\Models\PrintJob::STATES[$job->state] }}</strong>.</p>
-@if(in_array($job->state, ['pending', 'uncertain'], true))
+<p class="small text-secondary">Pedida por {{ $job->requester->name }} {{ $job->device ? 'em '.$job->device->name : '(impressão automática)' }} às {{ $job->requested_at->timezone('Africa/Maputo')->format('H:i') }}@if($job->reason) · Motivo: {{ $job->reason }}@endif. Estado: <strong>{{ \App\Models\PrintJob::STATES[$job->state] }}</strong>@if($job->printer) · impressora {{ $job->printer->name }}@endif.</p>
+@if($job->printer_id && $job->last_error)<div class="alert alert-warning small" role="status">{{ $job->last_error }}@if($job->attempts) (tentativas: {{ $job->attempts }})@endif</div>@endif
+@if(in_array($job->state, ['queued', 'sending'], true))<p class="small">A cópia está na fila do serviço de impressão. Recarregue a página para ver o estado.@if($job->state === 'queued') Se a impressora não estiver disponível, pode cancelar o envio.@endif</p>@endif
+@if($job->state === 'sent')<p class="small">A impressora aceitou a cópia. Se o papel não saiu (sem papel, encravado), registe «Não saiu»: a próxima cópia volta a ser o original.</p>@endif
+@if(! $job->printer_id && in_array($job->state, ['pending', 'uncertain'], true))
 <div class="d-flex gap-2 flex-wrap mb-2"><button type="button" class="btn btn-dark" data-print-now @if($job->state === 'pending' && session('print_new') === $job->id) data-auto-print @endif>Imprimir</button></div>
+@endif
+@if(\App\Actions\Pos\Printing::RESULTS[$job->state] ?? false)
 <form method="post" action="{{ route($commandRoute, 'print-result') }}" class="workspace-card mt-3">@include('pos.key', ['version' => $job->version])
 <input type="hidden" name="document_type" value="{{ $job->document_type }}"><input type="hidden" name="job_id" value="{{ $job->id }}">
-<fieldset><legend class="h6">Depois de imprimir, confirme o que saiu na impressora</legend>
-@foreach(['printed' => 'Saiu completo e legível', 'failed' => 'Não saiu (sem papel, erro, cancelado)', 'uncertain' => 'Não sei — verificar mais tarde'] as $state => $text)
-@if($job->state === 'pending' || $state !== 'uncertain')<label class="form-check"><input class="form-check-input" type="radio" name="state" value="{{ $state }}" required> <span class="form-check-label">{{ $text }}</span></label>@endif
+<fieldset><legend class="h6">{{ $job->state === 'queued' ? 'Cancelar esta cópia' : 'Confirme o que saiu na impressora' }}</legend>
+@foreach(\App\Actions\Pos\Printing::RESULTS[$job->state] as $state)
+<label class="form-check"><input class="form-check-input" type="radio" name="state" value="{{ $state }}" required> <span class="form-check-label">{{ $job->state === 'queued' ? 'Cancelar o envio (ainda não foi enviada à impressora)' : ['printed' => 'Saiu completo e legível', 'failed' => 'Não saiu (sem papel, erro, cancelado)', 'uncertain' => 'Não sei — verificar mais tarde'][$state] }}</span></label>
 @endforeach</fieldset>
 <label class="form-label small mt-2" for="result-note">Observação (opcional)</label><input class="form-control" id="result-note" name="result_note" maxlength="300">
 <button class="btn btn-outline-dark mt-3">Registar resultado</button>
@@ -33,7 +38,7 @@
 <h2 class="h6 mt-4">Pré-visualização</h2>
 </main>
 <article class="print-paper" data-print-paper>
-@if($job->copy_kind === 'reprint')<p class="print-mark">*** REIMPRESSÃO N.º {{ $job->copy_number - 1 }} ***<br>Original de {{ ($copies->where('copy_kind', 'original')->firstWhere('state', 'printed') ?? $copies->first())->requested_at->timezone('Africa/Maputo')->format('d/m/Y H:i') }}</p>@endif
+@if($job->copy_kind === 'reprint')<p class="print-mark">*** REIMPRESSÃO N.º {{ $job->copy_number - 1 }} ***<br>Original de {{ ($copies->where('copy_kind', 'original')->first(fn ($copy) => in_array($copy->state, \App\Models\PrintJob::DONE, true)) ?? $copies->first())->requested_at->timezone('Africa/Maputo')->format('d/m/Y H:i') }}</p>@endif
 @if($pos)
 <p class="text-center mb-1"><strong>{{ $establishment->legal_name ?: $establishment->name }}</strong></p>
 @if($establishment->address)<p class="text-center mb-1">{{ $establishment->address }}</p>@endif

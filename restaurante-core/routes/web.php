@@ -4,6 +4,7 @@ use App\Http\Controllers\Adm\AuditController;
 use App\Http\Controllers\Adm\DashboardController;
 use App\Http\Controllers\Adm\IdentityController;
 use App\Http\Controllers\Adm\InstallationController;
+use App\Http\Controllers\Adm\PrinterController;
 use App\Http\Controllers\Adm\QrController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PwaController;
@@ -38,6 +39,12 @@ Route::middleware(['auth', 'active.session'])->group(function () {
             Route::post('/users/{user}/recovery', [IdentityController::class, 'recover'])->name('users.recover');
         });
         Route::put('/users/{user}/permissions', [IdentityController::class, 'permissions'])->middleware('can:identity.permissions.manage')->name('users.permissions');
+        Route::middleware('can:devices.manage')->group(function () {
+            Route::get('/impressoras', [PrinterController::class, 'index'])->name('printers.index');
+            Route::post('/impressoras/{id}/configurar', [PrinterController::class, 'configure'])->whereNumber('id')->name('printers.configure');
+            Route::post('/impressoras/terminais/{id}', [PrinterController::class, 'assign'])->whereNumber('id')->name('printers.assign');
+            Route::post('/impressoras/{id}/teste', [PrinterController::class, 'test'])->whereNumber('id')->middleware('throttle:20,1')->name('printers.test');
+        });
         Route::get('/installation/{kind}', [InstallationController::class, 'index'])->name('installation.index');
         Route::get('/installation/{kind}/create', [InstallationController::class, 'form'])->name('installation.create');
         Route::get('/installation/{kind}/{id}/edit', [InstallationController::class, 'form'])->whereNumber('id')->name('installation.edit');

@@ -20,12 +20,14 @@
 </ul>
 <div class="d-flex justify-content-between align-items-center small mb-2">
 @php($print = $ticket->latestPrint)
-<span>@if($print && in_array($print->state, ['failed', 'uncertain', 'pending']))<span class="text-danger fw-semibold">Impressão: {{ \App\Models\PrintJob::STATES[$print->state] }}</span>@elseif($print)Impresso ({{ $print->label() }})@endif</span>
-@if(! $print || ! in_array($print->state, ['pending', 'uncertain'], true))
-<form method="post" action="{{ route('kds.command', 'print') }}" target="_blank" data-kds-print>@include('pos.key')<input type="hidden" name="document_type" value="kitchen_ticket"><input type="hidden" name="document_id" value="{{ $ticket->id }}">
-@if($print && $print->state === 'printed')<input type="hidden" name="reason" value="Reimpressão pedida na cozinha">@endif
-<button class="btn btn-link btn-sm p-0">{{ $print && $print->state === 'printed' ? 'Reimprimir' : 'Imprimir' }}</button></form>
-@else<a class="btn btn-link btn-sm p-0" href="{{ route('kds.print', $print->id) }}" target="_blank">Confirmar impressão</a>@endif
+@php($printed = $print && in_array($print->state, \App\Models\PrintJob::DONE, true))
+<span>@if($print && in_array($print->state, ['failed', 'uncertain', 'pending'], true))<span class="text-danger fw-semibold">Impressão: {{ \App\Models\PrintJob::STATES[$print->state] }}</span>@elseif($print && in_array($print->state, ['queued', 'sending'], true))<span class="text-secondary">{{ \App\Models\PrintJob::STATES[$print->state] }}</span>@elseif($print){{ $print->state === 'sent' ? 'Enviado à impressora' : 'Impresso' }} ({{ $print->label() }})@endif</span>
+@if(! $print || ! in_array($print->state, \App\Models\PrintJob::OPEN, true))
+<span class="d-flex gap-2">@if($print && $print->state === 'sent')<a class="btn btn-link btn-sm p-0" href="{{ route('kds.print', $print->id) }}" target="_blank">Não saiu?</a>@endif
+<form method="post" action="{{ route('kds.command', 'print') }}" @unless($printer ?? null) target="_blank" data-kds-print @endunless>@include('pos.key')<input type="hidden" name="document_type" value="kitchen_ticket"><input type="hidden" name="document_id" value="{{ $ticket->id }}">
+@if($printed)<input type="hidden" name="reason" value="Reimpressão pedida na cozinha">@endif
+<button class="btn btn-link btn-sm p-0">{{ $printed ? 'Reimprimir' : 'Imprimir' }}</button></form></span>
+@else<a class="btn btn-link btn-sm p-0" href="{{ route('kds.print', $print->id) }}" target="_blank">{{ in_array($print->state, ['queued', 'sending'], true) ? 'Ver impressão' : 'Confirmar impressão' }}</a>@endif
 </div>
 @if($operation)
 <form method="post" action="{{ route('kds.command', $operation) }}">@include('pos.key', ['version' => $ticket->version])<input type="hidden" name="ticket_id" value="{{ $ticket->id }}">

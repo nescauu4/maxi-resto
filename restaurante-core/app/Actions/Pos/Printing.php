@@ -2,6 +2,8 @@
 
 namespace App\Actions\Pos;
 
+use App\Actions\Printing\PrintQueue;
+use App\Models\Device;
 use App\Models\KitchenTicket;
 use App\Models\PrintJob;
 use App\Models\Sale;
@@ -11,15 +13,18 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 /**
- * Print jobs for sale receipts (POS) and kitchen tickets (KDS). Printing happens in the browser until a
- * printer model is tested (PR-15, D-15); the operator records the physical result. A copy after one that
+ * Print jobs for sale receipts (POS) and kitchen tickets (KDS). A POS/KDS with a printer set in the ADM sends the copy to
+ * the print queue (DEV-A); otherwise it prints in the browser and the operator records the physical result (PR-15). A copy after one that
  * printed or may have printed is a reprint with a reason; printing never touches sales or payments.
  */
 final class Printing
 {
     public const DOCUMENTS = ['sale_receipt' => ['POS', 'sales.confirm'], 'kitchen_ticket' => ['KDS', 'kitchen.prepare']];
 
-    public function __construct(private ExecuteCommand $commands) {}
+    /** Results a person can record for each state. */
+    public const RESULTS = ['pending' => ['printed', 'failed', 'uncertain'], 'uncertain' => ['printed', 'failed'], 'queued' => ['failed'], 'sent' => ['printed', 'failed']];
+
+    public function __construct(private ExecuteCommand $commands, private PrintQueue $queue) {}
 
     public function request(User $actor, PosTerminal $terminal, array $data): array
     {
@@ -30,12 +35,19 @@ final class Printing
                 ? Sale::where('establishment_id', $actor->establishment_id)->findOrFail($data['document_id'] ?? 0)
                 : KitchenTicket::where('establishment_id', $actor->establishment_id)->findOrFail($data['document_id'] ?? 0);
             $jobs = PrintJob::where('establishment_id', $actor->establishment_id)->where('document_type', $type)->where('document_id', $document->id)->get();
-            abort_if($jobs->contains(fn (PrintJob $job) => in_array($job->state, ['pending', 'uncertain'], true)), 409,
-                'Há uma impressão por confirmar. Verifique o papel e registe se saiu antes de imprimir outra cópia.');
+            abort_if($jobs->contains(fn (PrintJob $job) => in_array($job->state, PrintJob::OPEN, true)), 409,
+                'Há uma impressão na fila ou por confirmar. Verifique o papel e registe se saiu antes de imprimir outra cópia.');
             // Copies known not to have printed leave the next copy as the original.
-            $reprint = $jobs->contains('state', 'printed');
+            $reprint = $jobs->contains(fn (PrintJob $job) => in_array($job->state, PrintJob::DONE, true));
             if ($reprint) {
                 Validator::make($data, ['reason' => ['required', 'string', 'min:5', 'max:500']], [], ['reason' => 'motivo da reimpressão'])->validate();
+            }
+            $printer = PrintQueue::printerFor(Device::find($terminal->id));
+            if ($printer) {
+                $job = $this->queue->enqueue($actor, $type, $document->id, $printer, 'manual', $terminal->id, $command, $reprint ? $data['reason'] : null);
+
+                return ['type' => 'print_job', 'id' => $job->id, 'document_type' => $type, 'document_id' => $document->id,
+                    'copy_number' => $job->copy_number, 'copy_kind' => $job->copy_kind, 'queued' => true, 'printer' => $printer->name];
             }
             $job = PrintJob::create(['establishment_id' => $actor->establishment_id, 'document_type' => $type, 'document_id' => $document->id,
                 'copy_number' => $jobs->count() + 1, 'copy_kind' => $reprint ? 'reprint' : 'original', 'state' => 'pending', 'version' => 1,
@@ -47,15 +59,19 @@ final class Printing
         });
     }
 
-    /** Pending → printed/failed/uncertain; an uncertain copy is settled after checking the paper. */
+    /**
+     * Pending → printed/failed/uncertain; an uncertain copy is settled after checking the paper. A queued copy can be
+     * cancelled before the print service takes it; a copy sent to the printer can be confirmed or marked «não saiu».
+     */
     public function result(User $actor, PosTerminal $terminal, array $data): array
     {
         $type = $this->type($terminal, $data);
 
         return $this->commands->run($actor, $terminal, self::DOCUMENTS[$type][1], 'print.result', $data, function () use ($actor, $data, $type) {
-            $job = PrintJob::where('establishment_id', $actor->establishment_id)->where('document_type', $type)->findOrFail($data['job_id'] ?? 0);
+            $job = PrintJob::where('establishment_id', $actor->establishment_id)->where('document_type', $type)->lockForUpdate()->findOrFail($data['job_id'] ?? 0);
+            $allowed = self::RESULTS[$job->state] ?? [];
+            abort_if($allowed === [] && $job->state === 'sending', 409, 'A cópia está a ser enviada à impressora neste momento. Aguarde uns segundos.');
             ExecuteCommand::version($job, $data);
-            $allowed = ['pending' => ['printed', 'failed', 'uncertain'], 'uncertain' => ['printed', 'failed']][$job->state] ?? [];
             $valid = Validator::make($data, ['state' => ['required', Rule::in(['printed', 'failed', 'uncertain'])], 'result_note' => ['nullable', 'string', 'max:300']])->validate();
             abort_unless(in_array($valid['state'], $allowed, true), 409, 'O resultado desta impressão já foi registado.');
             $before = ['state' => $job->state];

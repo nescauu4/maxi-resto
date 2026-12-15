@@ -3,6 +3,7 @@
 namespace App\Actions\Pos;
 
 use App\Actions\Erp\Consumption;
+use App\Actions\Printing\PrintQueue;
 use App\Models\KitchenTicket;
 use App\Models\KitchenTicketLine;
 use App\Models\PaymentAttempt;
@@ -326,6 +327,8 @@ final class TableService
             $item->sent_quantity = (string) BigDecimal::of($item->sent_quantity ?? '0')->plus($portion['quantity']);
             $item->save();
         }
+        // DEV-A: automatic kitchen printing (OP-04), queued with the ticket and sent after the commit by the print service.
+        app(PrintQueue::class)->enqueueKitchen($actor, $ticket);
 
         return $ticket;
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Kds;
 
 use App\Actions\Pos\Kitchen;
 use App\Actions\Pos\Printing;
+use App\Actions\Printing\PrintQueue;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\KitchenTicket;
@@ -59,7 +60,7 @@ final class KitchenController extends Controller
             return view('kds.bind', ['revoked' => true]);
         }
 
-        return view('kds.index', ['device' => $device, 'tickets' => $this->queue($request)]);
+        return view('kds.index', ['device' => $device, 'tickets' => $this->queue($request), 'printer' => PrintQueue::printerFor($device)]);
     }
 
     /** Board fragment polled by the screen. */
@@ -67,7 +68,7 @@ final class KitchenController extends Controller
     {
         $this->display($request);
 
-        return view('kds.board', ['tickets' => $this->queue($request)]);
+        return view('kds.board', ['tickets' => $this->queue($request), 'printer' => PrintQueue::printerFor(Device::find($this->display($request)->id))]);
     }
 
     /** Stand-alone page (not refreshed by the board) to start a ticket with the manager's authorisation for a stock shortage. */
@@ -92,6 +93,9 @@ final class KitchenController extends Controller
         }
         if ($request->expectsJson()) {
             return response()->json($result);
+        }
+        if ($result['type'] === 'print_job' && isset($result['queued'])) {
+            return redirect()->route('kds.index')->with('status', 'Pedido enviado para a fila da impressora '.$result['printer'].'.');
         }
         if ($result['type'] === 'print_job') {
             return redirect()->route('kds.print', $result['id'])->with(isset($result['recorded']) ? ['status' => 'Resultado da impressão registado.'] : ['print_new' => $result['id']]);

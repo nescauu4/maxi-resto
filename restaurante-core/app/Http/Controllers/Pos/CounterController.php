@@ -14,6 +14,7 @@ use App\Actions\Pos\Payouts;
 use App\Actions\Pos\Printing;
 use App\Actions\Pos\Refunds;
 use App\Actions\Pos\TableService;
+use App\Actions\Printing\PrintQueue;
 use App\Http\Controllers\Controller;
 use App\Models\CashSession;
 use App\Models\CashTransfer;
@@ -151,9 +152,10 @@ final class CounterController extends Controller
         $split = $people >= 2 && $people <= 50 && $sale->balance() > 0 ? Money::split($sale->balance(), $people) : null;
 
         $prints = PrintJob::where('establishment_id', $request->user()->establishment_id)->where('document_type', 'sale_receipt')
-            ->where('document_id', $sale->id)->orderBy('copy_number')->get();
+            ->where('document_id', $sale->id)->orderBy('copy_number')->with('printer')->get();
+        $printer = PrintQueue::printerFor(Device::find($this->terminal($request)->id));
 
-        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned', 'correctableLines', 'people', 'split', 'prints'));
+        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned', 'correctableLines', 'people', 'split', 'prints', 'printer'));
     }
 
     public function pending(Request $request): mixed
@@ -196,6 +198,9 @@ final class CounterController extends Controller
         }
         if ($request->expectsJson()) {
             return response()->json($result);
+        }
+        if ($result['type'] === 'print_job' && isset($result['queued'])) {
+            return redirect()->route('pos.sales.show', $result['document_id'])->with('status', 'Comprovativo enviado para a fila da impressora '.$result['printer'].'.');
         }
         if ($result['type'] === 'print_job') {
             return redirect()->route('pos.print', $result['id'])->with(isset($result['recorded']) ? ['status' => 'Resultado da impressão registado.'] : ['print_new' => $result['id']]);
