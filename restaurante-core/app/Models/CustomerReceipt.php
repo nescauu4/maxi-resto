@@ -17,7 +17,7 @@ class CustomerReceipt extends Model
 
     protected function casts(): array
     {
-        return ['amount_cents' => 'integer', 'allocated_cents' => 'integer', 'created_at' => 'datetime', 'verified_at' => 'datetime'];
+        return ['amount_cents' => 'integer', 'allocated_cents' => 'integer', 'refunded_cents' => 'integer', 'created_at' => 'datetime', 'verified_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -32,6 +32,6 @@ class CustomerReceipt extends Model
 
     public function available(): int
     {
-        return $this->state === 'confirmed' ? $this->amount_cents - $this->allocated_cents : 0;
+        return $this->state === 'confirmed' ? $this->amount_cents - $this->allocated_cents - (int) $this->refunded_cents : 0;
     }
 }

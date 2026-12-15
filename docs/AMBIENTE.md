@@ -132,3 +132,7 @@ Décima quarta migration aditiva (`2026_12_15_064347_create_erp_recipes_and_prod
 ## Atualização ERP-D (B2B) — 15/12/2026
 
 Décima quinta migration aditiva (`2026_12_15_070802_create_erp_b2b`); aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **138 testes/1 749 asserções MySQL**. Para ensaiar: o gerente regista o cliente em `/erp/clientes` e, se for o caso, o crédito (limite e prazo); em `/erp/b2b` cria a cotação com validade, emite-a e regista o aceite; no POS, com a caixa aberta, `/pos/b2b` → encomenda → «Receber sinal», «Registar entrega» (quantidades parciais), pagar o saldo na página da venda e «Entregar mercadoria». O perfil Caixa passa a ver o ERP só em «Clientes».
+
+## Atualização ERP-E (financeiro operacional) — 15/12/2026
+
+Décima sexta migration aditiva (`2026_12_15_080956_create_erp_finance`); aplicar com `artisan migrate` (nunca `migrate:fresh`) e recompilar os assets (`npm run build`). Suíte: **143 testes/1 864 asserções MySQL**. Para ensaiar: criar um utilizador com o perfil Financeiro; em `/erp/contas-a-pagar` registar uma despesa; o gerente aprova-a na própria página (palavra-passe); pagar em dinheiro no POS → «Saídas de caixa» (caixa aberta) ou por transferência no ERP; reconciliar extratos em `/erp/reconciliacao`; resumo em `/erp/financas`.

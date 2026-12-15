@@ -16,6 +16,9 @@
             @can('production.manage')<a class="nav-link {{ request()->routeIs('erp.production*')?'active':'' }}" href="{{ route('erp.production') }}">Produção</a>@endcan
             @can('erp.customers')<a class="nav-link {{ request()->routeIs('erp.customers*')?'active':'' }}" href="{{ route('erp.customers') }}">Clientes</a>@endcan
             @can('b2b.manage')<a class="nav-link {{ request()->routeIs('erp.b2b','erp.quotations*','erp.orders*')?'active':'' }}" href="{{ route('erp.b2b') }}">Cotações e encomendas</a>@endcan
+            @can('erp.finance')<a class="nav-link {{ request()->routeIs('erp.finance')?'active':'' }}" href="{{ route('erp.finance') }}">Finanças</a>
+            <a class="nav-link {{ request()->routeIs('erp.payables*')?'active':'' }}" href="{{ route('erp.payables') }}">Contas a pagar</a>@endcan
+            @can('payments.reconcile')<a class="nav-link {{ request()->routeIs('erp.reconciliation')?'active':'' }}" href="{{ route('erp.reconciliation') }}">Reconciliação</a>@endcan
             @can('catalog.read')<a class="nav-link" href="{{ route('pos.catalog') }}">Produtos</a>@endcan
         </nav>
         <div class="small text-secondary mt-4 border-top pt-3">Quantidades na unidade base do produto. Custos em MZN pelo preço de compra de cada lote.</div>

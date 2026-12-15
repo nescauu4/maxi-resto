@@ -54,7 +54,7 @@ Percurso no navegador (cliente → crédito → cotação → aceite → sinal d
 
 ## Limites
 
-- Sem devolução automática de sinal não alocado: fica como crédito do cliente. Reembolso de sinal fica para ERP-E (finanças).
+- Sinal não alocado fica como crédito do cliente; desde o ERP-E pode ser devolvido no POS → «Saídas de caixa» com autorização do gerente.
 - Correções/reembolsos de vendas B2B estão bloqueados (o sinal alocado não tem reembolso automático).
 - Sem reservas de stock para encomendas (CT-03): o saldo continua disponível para outras vendas até à saída.
 - Sem tabelas de preço por volume nem descontos por cliente: o preço especial é por linha de cotação, autorizado.

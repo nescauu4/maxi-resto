@@ -171,10 +171,10 @@ final class B2bCounter
     /** Deposit of this order first, then the customer's credit no longer held by an open order. Never more than received. */
     private function allocate(User $actor, int $command, B2bOrder $order, Sale $sale): int
     {
-        $free = CustomerReceipt::where('customer_id', $order->customer_id)->where('state', 'confirmed')->whereColumn('allocated_cents', '<', 'amount_cents')
+        $free = CustomerReceipt::where('customer_id', $order->customer_id)->where('state', 'confirmed')->whereRaw('allocated_cents + refunded_cents < amount_cents')
             ->where(fn ($q) => $q->whereNull('b2b_order_id')->orWhereHas('order', fn ($o) => $o->whereNotIn('state', B2bOrder::OPEN_STATES)))
             ->lockForUpdate()->orderBy('id')->get();
-        $own = CustomerReceipt::where('b2b_order_id', $order->id)->where('state', 'confirmed')->whereColumn('allocated_cents', '<', 'amount_cents')->lockForUpdate()->orderBy('id')->get();
+        $own = CustomerReceipt::where('b2b_order_id', $order->id)->where('state', 'confirmed')->whereRaw('allocated_cents + refunded_cents < amount_cents')->lockForUpdate()->orderBy('id')->get();
         $left = $sale->total_cents;
         $allocated = 0;
         foreach ($own->concat($free) as $receipt) {

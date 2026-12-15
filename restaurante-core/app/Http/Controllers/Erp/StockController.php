@@ -26,6 +26,7 @@ final class StockController extends Controller
         return redirect()->route(match (true) {
             $user->hasPermission('stock.read') => 'erp.stock',
             $user->can('erp.purchases') => 'erp.purchases',
+            $user->can('erp.finance') => 'erp.finance',
             $user->hasPermission('b2b.manage') => 'erp.b2b',
             default => 'erp.customers',
         });

@@ -10,6 +10,7 @@ use App\Actions\Pos\Corrections;
 use App\Actions\Pos\Kitchen;
 use App\Actions\Pos\Orders;
 use App\Actions\Pos\Payments;
+use App\Actions\Pos\Payouts;
 use App\Actions\Pos\Printing;
 use App\Actions\Pos\Refunds;
 use App\Actions\Pos\TableService;
@@ -166,7 +167,7 @@ final class CounterController extends Controller
         return view('pos.pending', compact('payments', 'refunds'));
     }
 
-    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen, Channels $channels, Printing $printing, B2bCounter $b2b): mixed
+    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen, Channels $channels, Printing $printing, B2bCounter $b2b, Payouts $payouts): mixed
     {
         $operations = [
             'open' => [$cash, 'open'], 'move' => [$cash, 'move'], 'count' => [$cash, 'count'],
@@ -184,6 +185,7 @@ final class CounterController extends Controller
             'channel-dispatch' => [$channels, 'dispatch'], 'channel-deliver' => [$channels, 'deliver'], 'channel-fail' => [$channels, 'fail'],
             'channel-cancel' => [$channels, 'cancel'], 'cash-transfer' => [$cash, 'transfer'], 'cash-transfer-resolve' => [$cash, 'resolveTransfer'], 'print' => [$printing, 'request'], 'print-result' => [$printing, 'result'],
             'b2b-deposit' => [$b2b, 'deposit'], 'b2b-deposit-verify' => [$b2b, 'verifyDeposit'], 'b2b-deliver' => [$b2b, 'deliver'], 'b2b-dispatch' => [$b2b, 'dispatch'],
+            'obligation-pay-cash' => [$payouts, 'payObligation'], 'obligation-payment-void-cash' => [$payouts, 'voidObligationPayment'], 'customer-credit-refund' => [$payouts, 'refundCredit'],
         ];
         abort_unless(isset($operations[$operation]), 404);
         try {
@@ -206,6 +208,13 @@ final class CounterController extends Controller
         };
         if ($operation === 'close') {
             return redirect()->route('pos.closures.show', $result['id']);
+        }
+        if (in_array($operation, ['obligation-pay-cash', 'obligation-payment-void-cash', 'customer-credit-refund'], true)) {
+            return redirect()->route('pos.payouts')->with('status', match ($operation) {
+                'obligation-pay-cash' => 'Pagamento de '.Money::display($result['amount_cents']).' registado; o dinheiro saiu desta sessão.',
+                'obligation-payment-void-cash' => 'Pagamento anulado; o dinheiro voltou a esta sessão.',
+                default => 'Devolução de '.Money::display($result['amount_cents']).' registada.',
+            });
         }
         if (str_starts_with($operation, 'b2b-')) {
             return $this->b2bRedirect($operation, $result);

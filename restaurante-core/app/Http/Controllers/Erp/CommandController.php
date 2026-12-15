@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Erp;
 use App\Actions\Erp\B2b;
 use App\Actions\Erp\Counts;
 use App\Actions\Erp\Customers;
+use App\Actions\Erp\Finance;
 use App\Actions\Erp\Production;
 use App\Actions\Erp\Purchasing;
 use App\Actions\Erp\Recipes;
+use App\Actions\Erp\Reconciliation;
 use App\Actions\Erp\Stock;
 use App\Http\Controllers\Controller;
 use App\Support\Audit;
@@ -18,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /** Single entry for ERP writes. Decisions taken in the manager's own session re-confirm the password. */
 final class CommandController extends Controller
 {
-    private const REAUTHENTICATE = ['purchase-approve', 'purchase-return', 'purchase-cancel', 'count-resolve', 'stock-activate', 'customer-credit'];
+    private const REAUTHENTICATE = ['purchase-approve', 'purchase-return', 'purchase-cancel', 'count-resolve', 'stock-activate', 'customer-credit', 'expense-approve', 'expense-reject', 'obligation-cancel'];
 
     private const MESSAGES = [
         'supplier' => 'Fornecedor guardado.', 'purchase-save' => 'Compra guardada em rascunho.', 'purchase-submit' => 'Compra submetida para aprovação.',
@@ -37,9 +39,13 @@ final class CommandController extends Controller
         'quotation-revise' => 'Nova versão da cotação em rascunho.', 'quotation-reject' => 'Cotação rejeitada.',
         'quotation-accept' => 'Cotação aceite: encomenda criada.', 'b2b-produce' => 'Ordem de produção criada para o que falta.',
         'b2b-cancel' => 'Remanescente da encomenda cancelado.',
+        'expense-save' => 'Despesa registada. Aguarda aprovação do gerente; nada foi pago.', 'expense-approve' => 'Despesa aprovada. Aprovar não paga: o pagamento regista-se à parte.',
+        'expense-reject' => 'Despesa rejeitada.', 'obligation-cancel' => 'Obrigação cancelada.', 'invoice-register' => 'Conta a pagar ao fornecedor registada.',
+        'obligation-pay' => 'Pagamento registado.', 'obligation-payment-void' => 'Pagamento anulado. O saldo voltou a ficar por pagar.',
+        'reconciliation-record' => 'Linha do extrato registada.', 'reconciliation-resolve' => 'Caso de reconciliação resolvido.',
     ];
 
-    public function __invoke(Request $request, string $operation, Purchasing $purchasing, Stock $stock, Counts $counts, Recipes $recipes, Production $production, Customers $customers, B2b $b2b): mixed
+    public function __invoke(Request $request, string $operation, Purchasing $purchasing, Stock $stock, Counts $counts, Recipes $recipes, Production $production, Customers $customers, B2b $b2b, Finance $finance, Reconciliation $reconciliation): mixed
     {
         $operations = [
             'supplier' => [$purchasing, 'supplier'], 'purchase-save' => [$purchasing, 'save'], 'purchase-submit' => [$purchasing, 'submit'],
@@ -54,6 +60,10 @@ final class CommandController extends Controller
             'customer' => [$customers, 'save'], 'customer-credit' => [$customers, 'credit'],
             'quotation-save' => [$b2b, 'saveQuotation'], 'quotation-issue' => [$b2b, 'issue'], 'quotation-revise' => [$b2b, 'revise'],
             'quotation-reject' => [$b2b, 'reject'], 'quotation-accept' => [$b2b, 'accept'], 'b2b-produce' => [$b2b, 'produce'], 'b2b-cancel' => [$b2b, 'cancelRemaining'],
+            'expense-save' => [$finance, 'saveExpense'], 'expense-approve' => [$finance, 'approve'], 'expense-reject' => [$finance, 'reject'],
+            'obligation-cancel' => [$finance, 'cancel'], 'invoice-register' => [$finance, 'registerInvoice'], 'obligation-pay' => [$finance, 'pay'],
+            'obligation-payment-void' => [$finance, 'voidPayment'],
+            'reconciliation-record' => [$reconciliation, 'record'], 'reconciliation-resolve' => [$reconciliation, 'resolve'],
         ];
         abort_unless(isset($operations[$operation]), 404);
         if (in_array($operation, self::REAUTHENTICATE, true)) {
@@ -70,7 +80,8 @@ final class CommandController extends Controller
         }
         $message = ! empty($result['divergent'])
             ? 'Divergência registada: a entrega não corresponde à compra aprovada. Nada entrou no stock. Contacte o fornecedor e repita a conferência com a entrega completa, ou reabra/cancele a compra.'
-            : ($operation === 'recipe-activate' && empty($result['retired_id']) ? 'Receita em vigor.' : self::MESSAGES[$operation]);
+            : ($operation === 'reconciliation-record' ? self::reconciliationMessage($result) : null)
+            ?? ($operation === 'recipe-activate' && empty($result['retired_id']) ? 'Receita em vigor.' : self::MESSAGES[$operation]);
 
         $redirect = match ($result['type']) {
             'purchase_order' => redirect()->route('erp.purchases.show', $result['id']),
@@ -82,9 +93,21 @@ final class CommandController extends Controller
             'customer' => redirect()->route('erp.customers.show', $result['id']),
             'quotation' => redirect()->route('erp.quotations.show', $result['id']),
             'b2b_order' => redirect()->route('erp.orders.show', $result['id']),
+            'obligation' => redirect()->route('erp.payables.show', $result['id']),
+            'reconciliation' => redirect()->route('erp.reconciliation'),
             default => redirect()->back(),
         };
 
         return $redirect->with('status', $message);
+    }
+
+    /** @param  array<string, mixed>  $result */
+    private static function reconciliationMessage(array $result): string
+    {
+        return match ($result['status']) {
+            'matched' => 'Corresponde ao recebimento registado'.($result['match_state'] === 'pending' ? ', que ainda está pendente: confirme-o no caixa.' : '.'),
+            'divergent' => 'Valor divergente do registado no caixa. Fica como caso aberto para o gerente resolver.',
+            default => 'Não há recebimento com esta referência. Fica como caso aberto («recebido sem registo»).',
+        };
     }
 }

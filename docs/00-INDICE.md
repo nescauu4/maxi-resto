@@ -40,6 +40,7 @@ Em 12/12/2026, a fase 3 autorizada em DEC-009 tem o [primeiro incremento POS de 
 | [Fase 4 — ERP-B stock](FASE-4-ERP-STOCK.md) | Que compras, lotes, movimentos e contagens já funcionam e o que falta? |
 | [Fase 4 — ERP-C receitas](FASE-4-ERP-C-RECEITAS.md) | Quando sai o stock na cozinha, no balcão e na entrega? Como funcionam receitas e produção? |
 | [Fase 4 — ERP-D B2B](FASE-4-ERP-D-B2B.md) | Como funcionam clientes com crédito, cotações, sinais e entregas parciais de encomendas? |
+| [Fase 4 — ERP-E finanças](FASE-4-ERP-E-FINANCAS.md) | Como se registam, aprovam e pagam despesas? Como se reconciliam pagamentos digitais e se devolvem sinais? |
 
 ## Estados utilizados
 
