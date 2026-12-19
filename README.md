@@ -44,6 +44,7 @@ O instalador usa `.tools/`, sem alterar o PATH permanente. Não substitui bases 
 - [Fase 5 — MVL-C chamadas de atendimento](docs/FASE-5-MVL-C-CHAMADAS.md)
 - [Fase 5 — MVL-D PWA e rede local](docs/FASE-5-MVL-D-PWA-REDE.md)
 - [DEV-A — serviço e fila de impressão](docs/DEV-A-IMPRESSAO.md)
+- [DEV-B — TVs independentes e playlists](docs/DEV-B-TVS.md)
 - [Entrega da fase 2 — ADM básico](docs/FASE-2-IMPLEMENTADA.md)
 - [Entrega da fase 1 e limites](docs/FASE-1-IMPLEMENTADA.md)
 - [Ambiente, arranque e recuperação](docs/AMBIENTE.md)

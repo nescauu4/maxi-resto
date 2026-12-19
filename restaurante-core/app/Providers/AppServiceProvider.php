@@ -37,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
                 return collect($groups[$ability])->contains(fn (string $permission) => $user->hasPermission($permission));
             }
             if ($ability === 'adm.access') {
-                foreach (['identity.users.manage', 'settings.manage', 'devices.manage', 'audit.read'] as $permission) {
+                foreach (['identity.users.manage', 'settings.manage', 'devices.manage', 'audit.read', 'signage.manage'] as $permission) {
                     if ($user->hasPermission($permission)) {
                         return true;
                     }

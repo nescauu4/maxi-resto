@@ -13,6 +13,6 @@
 <td><span class="status-pill {{ $record->active?'status-active':'' }}">{{ $record->active?'Ativo':'Inativo' }}</span></td><td class="text-end"><a class="btn btn-outline-dark btn-sm" href="{{ route('adm.installation.edit',['kind'=>$kind,'id'=>$record->id]) }}">Editar</a></td></tr>
 @empty<tr><td colspan="7" class="text-center text-secondary py-5">Nenhum registo encontrado. Pode criar o primeiro acima.</td></tr>@endforelse
 </tbody></table></div><div class="mt-3">{{ $records->links() }}</div>
-@if($kind==='devices')<p class="small text-secondary mt-3">Ativo significa autorizado. Não indica que o equipamento esteja ligado. A operação do POS, KDS e TVs será integrada nas próximas fases.</p>@endif
+@if($kind==='devices')<p class="small text-secondary mt-3">Ativo significa autorizado. Não indica que o equipamento esteja ligado: o sinal das TVs aparece em TVs e o das impressoras em Impressoras.</p>@endif
 @endsection
 

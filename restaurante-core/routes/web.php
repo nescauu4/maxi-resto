@@ -6,6 +6,7 @@ use App\Http\Controllers\Adm\IdentityController;
 use App\Http\Controllers\Adm\InstallationController;
 use App\Http\Controllers\Adm\PrinterController;
 use App\Http\Controllers\Adm\QrController;
+use App\Http\Controllers\Adm\SignageController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PwaController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'store'])->name('login.store');
 });
 require __DIR__.'/cliente.php';
+require __DIR__.'/tv.php';
 // MVL-D: public PWA files (no page or data in them).
 Route::get('/sw.js', [PwaController::class, 'serviceWorker'])->name('pwa.sw');
 Route::get('/equipa.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
@@ -44,6 +46,25 @@ Route::middleware(['auth', 'active.session'])->group(function () {
             Route::post('/impressoras/{id}/configurar', [PrinterController::class, 'configure'])->whereNumber('id')->name('printers.configure');
             Route::post('/impressoras/terminais/{id}', [PrinterController::class, 'assign'])->whereNumber('id')->name('printers.assign');
             Route::post('/impressoras/{id}/teste', [PrinterController::class, 'test'])->whereNumber('id')->middleware('throttle:20,1')->name('printers.test');
+        });
+        Route::prefix('tvs')->name('tvs.')->middleware('can:signage.manage')->group(function () {
+            Route::get('/', [SignageController::class, 'index'])->name('index');
+            Route::get('/conteudos', [SignageController::class, 'media'])->name('media');
+            Route::post('/conteudos', [SignageController::class, 'upload'])->middleware('throttle:30,1')->name('media.upload');
+            Route::get('/conteudos/{id}', [SignageController::class, 'file'])->whereNumber('id')->name('media.file');
+            Route::put('/conteudos/{id}/estado', [SignageController::class, 'mediaState'])->whereNumber('id')->name('media.state');
+            Route::post('/playlists', [SignageController::class, 'createPlaylist'])->name('playlists.store');
+            Route::get('/playlists/{id}', [SignageController::class, 'playlist'])->whereNumber('id')->name('playlists.show');
+            Route::post('/playlists/{id}/itens', [SignageController::class, 'addItem'])->whereNumber('id')->name('items.store');
+            Route::put('/playlists/{id}/itens/{item}', [SignageController::class, 'updateItem'])->whereNumber(['id', 'item'])->name('items.update');
+            Route::post('/playlists/{id}/itens/{item}/mover/{direction}', [SignageController::class, 'moveItem'])->whereNumber(['id', 'item'])->whereIn('direction', ['up', 'down'])->name('items.move');
+            Route::delete('/playlists/{id}/itens/{item}', [SignageController::class, 'removeItem'])->whereNumber(['id', 'item'])->name('items.destroy');
+            Route::put('/{device}/playlist', [SignageController::class, 'configure'])->whereNumber('device')->name('configure');
+            Route::post('/{device}/horarios', [SignageController::class, 'addSlot'])->whereNumber('device')->name('slots.store');
+            Route::delete('/{device}/horarios/{slot}', [SignageController::class, 'removeSlot'])->whereNumber(['device', 'slot'])->name('slots.destroy');
+            Route::post('/{device}/publicar', [SignageController::class, 'publish'])->whereNumber('device')->name('publish');
+            Route::get('/{device}/previsao', [SignageController::class, 'preview'])->whereNumber('device')->name('preview');
+            Route::get('/{device}/previsao/manifesto', [SignageController::class, 'previewManifest'])->whereNumber('device')->name('preview.manifest');
         });
         Route::get('/installation/{kind}', [InstallationController::class, 'index'])->name('installation.index');
         Route::get('/installation/{kind}/create', [InstallationController::class, 'form'])->name('installation.create');

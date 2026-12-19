@@ -73,7 +73,7 @@ Uma primeira venda interna de ensaio não equivale a autorização de faturaçã
 | MVL-C | Chamadas e atendimento | MVL-B | TS-30; responsável e histórico — implementado em 15/12/2026 ([relatório](FASE-5-MVL-C-CHAMADAS.md)) |
 | MVL-D | PWA/cache e acesso LAN seguro | MVL-C; ensaio de rede | Sem sucesso offline fictício; cache privado protegido — software implementado em 15/12/2026 ([relatório](FASE-5-MVL-D-PWA-REDE.md)); HTTPS por domínio próprio escolhido (DEC-019), por instalar; ensaio com telemóveis e rede reais por fazer |
 | DEV-A | Serviço/fila de impressão | POS-H; hardware ensaiado | TS-53; original/reimpressão claros — software implementado em 15/12/2026 ([relatório](DEV-A-IMPRESSAO.md)); ensaio com impressoras reais por fazer |
-| DEV-B | TVs independentes e playlists | ADM; catálogo; hardware | TS-54/TS-55; menus/preços validados |
+| DEV-B | TVs independentes e playlists | ADM; catálogo; hardware | TS-54/TS-55; menus/preços validados — software implementado em 19/12/2026 ([relatório](DEV-B-TVS.md)); ensaio com TVs reais por fazer |
 
 MVL segue o ERP na sequência geral pedida; contratos de pedidos/aprovação são preparados antes para evitar reescrita. TVs e impressão podem ser incrementos próprios conforme a operação exigir, mantendo os mesmos gates.
 

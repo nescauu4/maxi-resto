@@ -94,6 +94,8 @@ Sobreposição de agendas na mesma TV é recusada na proposta inicial, em vez de
 
 Menu dinâmico guarda versão do catálogo usado. Confirmar que mudança de preço chega à TV e que indisponibilidade não expõe preço errado sem sinalização de gestão. Vídeos/promos nunca contêm dados pessoais de clientes.
 
+Atualização 19/12/2026 (DEV-B): implementado em software em ADM › TVs (DEC-021); funcionamento, limites e ficha de ensaio em [DEV-B-TVS.md](DEV-B-TVS.md).
+
 ## ADM-06 — Estado operacional
 
 Painel discreto: servidor, base de dados, espaço, fila de impressão, último backup verificável, resultado de restauro de ensaio, dispositivos e erros pendentes. «Backup efetuado» exige evidência de ficheiro válido e verificação; não apenas tarefa agendada.

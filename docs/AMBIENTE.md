@@ -193,3 +193,23 @@ Para ensaiar:
 3. Associar o caixa e/ou o ecrã de cozinha à impressora.
 
 Sem impressora configurada, tudo continua a imprimir pelo navegador. Preencher a ficha de ensaio de [DEV-A-IMPRESSAO.md](DEV-A-IMPRESSAO.md) para cada modelo.
+
+## Atualização DEV-B (TVs) — 19/12/2026
+
+Vigésima segunda migration (`2026_12_16_085916_create_tv_signage`): imagens e vídeos, playlists, horários e publicações das TVs. Aplicar com `artisan migrate` (nunca `migrate:fresh`). Suíte: **171 testes MySQL** (no Linux falha a verificação do MySQL 8.4; entre as 22:00 e as 24:00 UTC, isto é, de 00:00 a 02:00 em Maputo, falham também 3 testes ERP antigos que usam a data UTC; não dependem do DEV-B).
+
+Para carregar vídeos, o PHP portátil precisa de aceitar ficheiros maiores. Acrescentar ao fim de `.tools\php\php.ini` e reiniciar a aplicação:
+
+```
+upload_max_filesize=64M
+post_max_size=70M
+```
+
+Novas variáveis opcionais no `.env` (valores por omissão): `TV_IMAGE_MAX_MB=10`, `TV_VIDEO_MAX_MB=60`, `TV_MENU_MAX_AGE_MINUTES=720`.
+
+Para ensaiar:
+1. ADM → Dispositivos: criar um dispositivo do tipo «TV», emitir a credencial e ativá-lo.
+2. ADM → TVs → Imagens e vídeos: carregar conteúdos. Depois criar uma playlist, escolher a playlist principal da TV, pré-visualizar e publicar.
+3. No browser da TV (ou noutro computador da rede), abrir `http://IP-do-servidor:8000/tv` e introduzir a credencial.
+
+Os ficheiros das TVs ficam em `restaurante-core/storage/app/private/tv` e devem entrar no backup. Preencher a ficha de ensaio de [DEV-B-TVS.md](DEV-B-TVS.md) para cada TV.

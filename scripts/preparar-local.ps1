@@ -23,7 +23,7 @@ if (!(Test-Path (Join-Path $toolsPath 'cacert.pem'))) {
 $ini = Get-Content (Join-Path $toolsPath 'php/php.ini-development') -Raw
 $ini = $ini.Replace(';extension_dir = "ext"', ('extension_dir = "' + $portable + '/php/ext"'))
 foreach ($ext in @('curl','fileinfo','mbstring','openssl','pdo_mysql','mysqli','zip','intl','sodium')) { $ini = $ini.Replace(';extension=' + $ext,'extension=' + $ext) }
-$ini += [Environment]::NewLine + ('curl.cainfo="' + $portable + '/cacert.pem"') + [Environment]::NewLine + ('openssl.cafile="' + $portable + '/cacert.pem"') + [Environment]::NewLine + 'date.timezone=UTC' + [Environment]::NewLine + 'zend.exception_ignore_args=On'
+$ini += [Environment]::NewLine + ('curl.cainfo="' + $portable + '/cacert.pem"') + [Environment]::NewLine + ('openssl.cafile="' + $portable + '/cacert.pem"') + [Environment]::NewLine + 'date.timezone=UTC' + [Environment]::NewLine + 'zend.exception_ignore_args=On' + [Environment]::NewLine + 'upload_max_filesize=64M' + [Environment]::NewLine + 'post_max_size=70M'
 [IO.File]::WriteAllText((Join-Path $toolsPath 'php/php.ini'),$ini)
 $env:PATH = (Join-Path $toolsPath 'php') + ';' + $env:PATH
 $composerPath = Join-Path $toolsPath 'composer.phar'
