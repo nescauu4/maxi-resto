@@ -15,11 +15,11 @@
 <span class="pos-table-name">{{ $table->name }}</span>
 <span class="pos-table-total">Por cobrar: {{ \App\Support\Money::display($account->items->sum(fn ($item) => $item->remainingCents())) }}</span>
 <span class="pos-table-meta">#{{ $account->id }} · {{ $account->opened_at->timezone('Africa/Maputo')->format('H:i') }}@if($account->guests) · {{ $account->guests }} {{ $account->guests === 1 ? 'pessoa' : 'pessoas' }}@endif</span>
-<span class="pos-table-badges">@if($account->billPending())<span class="badge text-bg-warning">Conta pedida</span>@else<span class="visually-hidden">Ocupada</span>@endif @if($readyCount)<span class="badge text-bg-success">{{ $readyCount }} pronto{{ $readyCount > 1 ? 's' : '' }} na cozinha</span>@endif</span></a>
+<span class="pos-table-badges">@if($account->billPending())<span class="pos-badge pos-badge-bill">Conta pedida</span>@else<span class="visually-hidden">Ocupada</span>@endif @if($readyCount)<span class="pos-badge pos-badge-ready">{{ $readyCount }} pronto{{ $readyCount > 1 ? 's' : '' }} na cozinha</span>@endif</span></a>
 @else
 @can('orders.create')
 <form method="post" action="{{ route('pos.command', 'table-open') }}" data-table="{{ $table->code }}">@include('pos.key')<input type="hidden" name="tables[]" value="{{ $table->id }}">
-<button class="pos-table pos-table-free"><span class="pos-table-name">{{ $table->name }}</span><span class="pos-table-meta">Livre{{ $table->capacity ? ' · '.$table->capacity.' lugares' : '' }}</span><span class="pos-table-open">Abrir</span></button></form>
+<button class="pos-table pos-table-free"><span class="pos-table-name">{{ $table->name }}</span><span class="pos-table-meta">Livre{{ $table->capacity ? ' · '.$table->capacity.' lugares' : '' }}</span><span class="pos-table-open">@include('pos.icon', ['name' => 'plus'])Abrir</span></button></form>
 @else
 <div class="pos-table pos-table-free" data-table="{{ $table->code }}"><span class="pos-table-name">{{ $table->name }}</span><span class="pos-table-meta">Livre{{ $table->capacity ? ' · '.$table->capacity.' lugares' : '' }}</span></div>
 @endcan

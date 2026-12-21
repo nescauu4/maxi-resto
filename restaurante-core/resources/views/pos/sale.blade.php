@@ -34,11 +34,11 @@
 <aside class="col-lg-5"><section class="pos-pay mb-4">
 @if(!$canReceive)<h2 class="h5">Receber pagamento</h2><p>Abra uma sessão de caixa neste terminal para receber ou confirmar pagamentos.</p><a class="btn btn-dark" href="{{ route('pos.cash') }}">Abrir caixa</a>
 @elseif($sale->balance() > 0)
-<div class="pos-pay-due"><span>Por receber</span><strong data-pay-due="{{ \App\Support\Money::input($sale->balance()) }}">{{ \App\Support\Money::display($sale->balance()) }}</strong></div>
+<div class="pos-pay-due"><span>Por receber · venda #{{ $sale->id }}</span><strong data-pay-due="{{ \App\Support\Money::input($sale->balance()) }}">{{ \App\Support\Money::display($sale->balance()) }}</strong></div>
 @can('payments.record')
 <form method="post" action="{{ route('pos.command','payment') }}" data-payment-form>@include('pos.key',['version'=>$sale->version])<input type="hidden" name="sale_id" value="{{ $sale->id }}">
 <fieldset class="pos-methods"><legend class="visually-hidden">Meio de pagamento</legend>
-@foreach(['cash', 'mpesa', 'emola', 'card'] as $method)<label class="pos-method"><input type="radio" name="method" value="{{ $method }}" data-payment-method @checked($loop->first)><span>{{ __('pos.'.$method) }}</span></label>@endforeach
+@foreach(['cash' => 'banknote', 'mpesa' => 'mobile', 'emola' => 'mobile', 'card' => 'card'] as $method => $icon)<label class="pos-method"><input type="radio" name="method" value="{{ $method }}" data-payment-method @checked($loop->first)><span>@include('pos.icon', ['name' => $icon]){{ __('pos.'.$method) }}</span></label>@endforeach
 </fieldset>
 <label class="form-label small mt-3" for="pay-amount">Montante a aplicar (MZN)</label><input class="form-control form-control-lg pos-amount" inputmode="decimal" name="amount" id="pay-amount" value="{{ \App\Support\Money::input($split[0] ?? $sale->balance()) }}" required data-keypad-target data-pay-amount>
 <div data-cash-fields>

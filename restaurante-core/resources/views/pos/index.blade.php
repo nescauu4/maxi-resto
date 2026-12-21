@@ -6,14 +6,14 @@
 <div class="col-lg-8">
 <section class="pos-launch mb-4">
     <div class="pos-launch-info">
-        <h2 class="h5 mb-1">Atendimento de balcão</h2>
-        @if($mine)<p class="mb-0">Sessão #{{ $session->id }} · {{ $session->state === 'open' ? 'Aberta' : 'Em contagem' }}</p>
+        <h2 class="pos-launch-title">Atendimento de balcão</h2>
+        @if($mine)<p class="mb-0"><span class="pos-state {{ $session->state === 'open' ? 'pos-state-on' : '' }}">{{ $session->state === 'open' ? 'Caixa aberto' : 'Em contagem' }}</span> Sessão #{{ $session->id }}</p>
         @elseif($session)<p class="mb-0">Terminal ocupado por {{ $session->operator->name }}. O responsável deve fechar a sessão antes da troca.</p>
         @else<p class="mb-0">Abra o caixa para começar a atender.</p>@endif
     </div>
     @if($session?->state === 'open' && $mine)
-        @can('orders.create')<form method="post" action="{{ route('pos.command','order') }}">@include('pos.key')<button class="pos-launch-button">Novo pedido</button></form>@endcan
-    @else<a class="pos-launch-button" href="{{ route('pos.cash') }}">Ver caixa</a>@endif
+        @can('orders.create')<form method="post" action="{{ route('pos.command','order') }}">@include('pos.key')<button class="pos-launch-button">@include('pos.icon', ['name' => 'plus'])Novo pedido</button></form>@endcan
+    @else<a class="pos-launch-button" href="{{ route('pos.cash') }}">@include('pos.icon', ['name' => 'cash'])Ver caixa</a>@endif
 </section>
 <h2 class="h5">Pedidos em rascunho</h2>
 <div class="pos-drafts mb-4">@forelse($orders as $order)<a class="pos-draft" href="{{ route('pos.orders.show',$order) }}"><strong>Pedido #{{ $order->id }}</strong><span>{{ $order->lines_count }} {{ $order->lines_count === 1 ? 'linha' : 'linhas' }} · Retomar pedido</span></a>@empty<p class="text-secondary">Sem pedidos por confirmar nesta sessão.</p>@endforelse</div>

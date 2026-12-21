@@ -8,10 +8,33 @@
     $mergeable = $order->lines->filter(fn ($line) => blank($line->note))->keyBy('product_id');
 @endphp
 <div class="pos-sell">
+<nav class="pos-rail" aria-label="Categorias">@include('pos.categories')</nav>
+<section class="pos-catalog" aria-label="Adicionar produtos">
+    <h2 class="visually-hidden">Adicionar produtos</h2>
+    @include('pos.product-bar')
+    <div class="pos-grid">
+        @forelse($products as $product)@if($prices[$product->id])
+        @php($existing = $mergeable->get($product->id))
+        <form class="pos-tile-form" method="post" action="{{ route('pos.command','line') }}" data-pos-product="{{ mb_strtolower($product->name.' '.$product->code) }}" data-category="{{ $product->category_id }}">
+            @include('pos.key',['version'=>$order->version])<input type="hidden" name="order_id" value="{{ $order->id }}"><input type="hidden" name="product_id" value="{{ $product->id }}">
+            @if($existing)<input type="hidden" name="line_id" value="{{ $existing->id }}">@endif
+            @if($product->base_unit === 'un')
+            <input type="hidden" name="quantity" value="{{ $existing ? \App\Support\Money::quantityInput((string) \Brick\Math\BigDecimal::of($existing->quantity)->plus(1)) : '1' }}" data-tile-quantity data-base="{{ $existing ? \App\Support\Money::quantityInput($existing->quantity) : '0' }}">
+            <button class="pos-tile pos-tone-{{ $product->category_id % 8 }}"><span class="pos-tile-mark" aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span><span class="pos-tile-name">{{ $product->name }}</span><span class="pos-tile-price">{{ \App\Support\Money::display(\App\Support\Money::line('1', $prices[$product->id]->unit_price)) }}</span>@if($existing)<span class="pos-tile-count">{{ \App\Support\Money::quantityDisplay($existing->quantity) }}</span>@endif</button>
+            @else
+            <div class="pos-tile pos-tile-weighed pos-tone-{{ $product->category_id % 8 }}"><span class="pos-tile-mark" aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span><span class="pos-tile-name">{{ $product->name }}</span><span class="pos-tile-price">{{ \App\Support\Money::display(\App\Support\Money::line('1', $prices[$product->id]->unit_price)) }} / {{ $product->base_unit }}</span>
+                <span class="pos-tile-weigh"><label class="visually-hidden" for="quantity-{{ $product->id }}">Quantidade em {{ $product->base_unit }}</label><input class="form-control form-control-sm" inputmode="decimal" id="quantity-{{ $product->id }}" name="quantity" placeholder="{{ $product->base_unit }}" required><button class="pos-weigh-add" aria-label="Adicionar {{ $product->name }}">@include('pos.icon', ['name' => 'plus'])</button></span></div>
+            @endif
+        </form>
+        @endif
+        @empty<p class="text-secondary">Ative produtos e defina os preços no catálogo.</p>@endforelse
+    </div>
+</section>
+
 <section class="pos-ticket" aria-label="Pedido em rascunho">
     <header class="pos-ticket-head">
-        <div><span class="pos-ticket-label">Pedido</span><strong>#{{ $order->id }}</strong></div>
-        <a class="pos-ghost" href="{{ route('pos.index') }}">Pedidos</a>
+        <div><h2 class="pos-ticket-title">Pedido #{{ $order->id }}</h2><p class="pos-ticket-sub">{{ $order->lines->count() === 0 ? 'Sem produtos' : $order->lines->count().' '.($order->lines->count() === 1 ? 'linha' : 'linhas') }}</p></div>
+        <a class="pos-ghost" href="{{ route('pos.index') }}">@include('pos.icon', ['name' => 'list'])Pedidos</a>
     </header>
     <div class="pos-ticket-lines">
         @forelse($order->lines as $line)
@@ -33,7 +56,7 @@
             </div>
         </details>
         @empty
-        <p class="pos-ticket-empty">Toque num produto para o adicionar.</p>
+        <div class="pos-ticket-empty">@include('pos.icon', ['name' => 'plus', 'class' => 'pos-ticket-empty-icon'])<p>Toque num produto para o adicionar ao pedido.</p></div>
         @endforelse
     </div>
     <footer class="pos-ticket-foot">
@@ -45,42 +68,20 @@
         <p class="pos-ticket-total"><span>Total</span><strong>{{ \App\Support\Money::display($net) }}</strong></p>
         @if($order->lines->isNotEmpty())
         <div class="pos-ticket-tools">
-            <details class="pos-tool"><summary>Desconto</summary>
+            <details class="pos-tool"><summary>@include('pos.icon', ['name' => 'tag'])Desconto</summary>
                 <form method="post" action="{{ route('pos.command','discount') }}">@include('pos.key',['version'=>$order->version])<input type="hidden" name="order_id" value="{{ $order->id }}">
                     <p class="small mt-2">Base: {{ \App\Support\Money::display((int) $order->lines->sum('total_cents')) }}. Substitui o desconto anterior; zero retira-o.</p>
                     <div class="row g-2"><div class="col-6"><label class="form-label small" for="discount-kind">Tipo</label><select class="form-select" id="discount-kind" name="discount_kind"><option value="amount">Valor (MZN)</option><option value="percent">Percentagem</option></select></div>
                     <div class="col-6"><label class="form-label small" for="discount-value">Valor</label><input class="form-control" inputmode="decimal" id="discount-value" name="discount_value" required></div></div>
                     @include('pos.approval',['prefix'=>'discount','approvalLabel'=>'gerente ou administrador'])<button class="btn btn-outline-dark mt-3 w-100">Autorizar desconto</button></form>
             </details>
-            <form method="post" action="{{ route('pos.command','refresh') }}">@include('pos.key',['version'=>$order->version])<input type="hidden" name="order_id" value="{{ $order->id }}"><button class="pos-ghost">Atualizar preços</button></form>
+            <form method="post" action="{{ route('pos.command','refresh') }}">@include('pos.key',['version'=>$order->version])<input type="hidden" name="order_id" value="{{ $order->id }}"><button class="pos-ghost">@include('pos.icon', ['name' => 'refresh'])Atualizar preços</button></form>
         </div>
         <form method="post" action="{{ route('pos.command','confirm') }}">@include('pos.key',['version'=>$order->version])<input type="hidden" name="order_id" value="{{ $order->id }}">@include('pos.stock-shortage', ['prefix' => 'confirm-shortage'])
             <button class="pos-charge">Cobrar <span>{{ \App\Support\Money::display($net) }}</span></button></form>
         <p class="pos-ticket-hint">Cobrar confirma a venda com estes produtos e valores; o pagamento é no passo seguinte.</p>
         @endif
     </footer>
-</section>
-
-<section class="pos-catalog" aria-label="Adicionar produtos">
-    <h2 class="visually-hidden">Adicionar produtos</h2>
-    @include('pos.product-bar', ['products' => $products])
-    <div class="pos-grid">
-        @forelse($products as $product)@if($prices[$product->id])
-        @php($existing = $mergeable->get($product->id))
-        <form class="pos-tile-form" method="post" action="{{ route('pos.command','line') }}" data-pos-product="{{ mb_strtolower($product->name.' '.$product->code) }}" data-category="{{ $product->category_id }}">
-            @include('pos.key',['version'=>$order->version])<input type="hidden" name="order_id" value="{{ $order->id }}"><input type="hidden" name="product_id" value="{{ $product->id }}">
-            @if($existing)<input type="hidden" name="line_id" value="{{ $existing->id }}">@endif
-            @if($product->base_unit === 'un')
-            <input type="hidden" name="quantity" value="{{ $existing ? \App\Support\Money::quantityInput((string) \Brick\Math\BigDecimal::of($existing->quantity)->plus(1)) : '1' }}" data-tile-quantity data-base="{{ $existing ? \App\Support\Money::quantityInput($existing->quantity) : '0' }}">
-            <button class="pos-tile pos-tone-{{ $product->category_id % 8 }}"><span class="pos-tile-name">{{ $product->name }}</span><span class="pos-tile-price">{{ \App\Support\Money::display(\App\Support\Money::line('1', $prices[$product->id]->unit_price)) }}</span>@if($existing)<span class="pos-tile-count">{{ \App\Support\Money::quantityDisplay($existing->quantity) }}</span>@endif</button>
-            @else
-            <div class="pos-tile pos-tile-weighed pos-tone-{{ $product->category_id % 8 }}"><span class="pos-tile-name">{{ $product->name }}</span><span class="pos-tile-price">{{ \App\Support\Money::display(\App\Support\Money::line('1', $prices[$product->id]->unit_price)) }} / {{ $product->base_unit }}</span>
-                <span class="pos-tile-weigh"><label class="visually-hidden" for="quantity-{{ $product->id }}">Quantidade em {{ $product->base_unit }}</label><input class="form-control form-control-sm" inputmode="decimal" id="quantity-{{ $product->id }}" name="quantity" placeholder="{{ $product->base_unit }}" required><button class="btn btn-dark btn-sm">+</button></span></div>
-            @endif
-        </form>
-        @endif
-        @empty<p class="text-secondary">Ative produtos e defina os preços no catálogo.</p>@endforelse
-    </div>
 </section>
 </div>
 @endsection

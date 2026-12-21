@@ -160,12 +160,13 @@
 @if($open)
 @can('orders.create')
 <section class="workspace-card pos-add"><h2 class="h5">Adicionar consumo</h2><p class="small text-secondary">Escolha a quantidade e, se precisar, a observação; depois toque no produto. O preço fica fixado agora e os itens só chegam à cozinha com «Enviar para a cozinha».</p>
-@include('pos.product-bar', ['products' => $products, 'multiplier' => false])
+@include('pos.categories')
+@include('pos.product-bar', ['multiplier' => false])
 <form method="post" action="{{ route('pos.command', 'table-item') }}">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">{{-- Enter in the fields must not add the first product. --}}<button type="submit" disabled hidden aria-hidden="true"></button>
 <div class="row g-2 mb-3"><div class="col-4"><label class="form-label small" for="item-quantity">Quantidade</label><input class="form-control" inputmode="decimal" id="item-quantity" name="quantity" value="1" required></div>
 <div class="col-8"><label class="form-label small" for="item-note">Observação</label><input class="form-control" id="item-note" name="note" maxlength="300" placeholder="Ex.: sem picante"></div></div>
 <div class="pos-grid pos-grid-inline">@forelse($products as $product)@if($prices[$product->id])
-<button class="pos-tile pos-tone-{{ $product->category_id % 8 }}" name="product_id" value="{{ $product->id }}" data-pos-product="{{ mb_strtolower($product->name.' '.$product->code) }}" data-category="{{ $product->category_id }}"><span class="pos-tile-name">{{ $product->name }}</span><span class="pos-tile-price">{{ \App\Support\Money::display(\App\Support\Money::line('1', $prices[$product->id]->unit_price)) }}{{ $product->base_unit === 'un' ? '' : ' / '.$product->base_unit }}</span></button>
+<button class="pos-tile pos-tone-{{ $product->category_id % 8 }}" name="product_id" value="{{ $product->id }}" data-pos-product="{{ mb_strtolower($product->name.' '.$product->code) }}" data-category="{{ $product->category_id }}"><span class="pos-tile-mark" aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span><span class="pos-tile-name">{{ $product->name }}</span><span class="pos-tile-price">{{ \App\Support\Money::display(\App\Support\Money::line('1', $prices[$product->id]->unit_price)) }}{{ $product->base_unit === 'un' ? '' : ' / '.$product->base_unit }}</span></button>
 @endif
 @empty<p class="text-secondary">Ative produtos e defina os preços no catálogo.</p>@endforelse</div></form>
 </section>
