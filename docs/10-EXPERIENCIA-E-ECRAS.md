@@ -6,6 +6,19 @@ Versão 0.2. Direção visual confirmada; campos, ações, estados e layouts fun
 
 Branco, simples, em português, com preços em MZN. POS: categorias à esquerda, produtos ao centro e carrinho à direita. Priorizar ações frequentes e reduzir elementos decorativos. Marca ainda por definir; não usar «NezTech ERP».
 
+### POS táctil (DEC-023, implementado em 21/12/2026)
+
+O POS segue o estilo de caixa táctil pedido pelo responsável («parecido com o Vendus», sem copiar marca nem ecrãs). Substitui, no POS, a proposta «carrinho à direita»:
+
+- **Barra superior escura** com as secções (Balcão, Mesas, Takeaway e entregas, Caixa, Pendentes, B2B, Saídas, Catálogo) e a secção ativa a branco; «Modo ensaio» abre a explicação do ensaio.
+- **Venda** (`/pos/pedidos/{id}`): ocupa o ecrã inteiro. Talão à esquerda (linhas, −/+, remover, quantidade e observação ao tocar na linha, desconto, total, botão verde «Cobrar»). Produtos à direita em botões grandes com a cor da categoria, filtro por categoria, pesquisa e «×N» (escolher antes de tocar). Tocar num produto já no talão, sem observação, soma à mesma linha; produtos ao peso pedem a quantidade no próprio botão.
+- **Pagamento** (`/pos/vendas/{id}`): «Por receber» em destaque, meios de pagamento em botões, teclado numérico, valores rápidos (Exato, 50, 100, 200, 500, 1000) e troco previsto. O troco registado continua a ser calculado pelo servidor.
+- **Mesas**: mapa com cores e legenda (livre tracejada, ocupada a azul, conta pedida a laranja, prontos na cozinha em selo verde); tocar numa mesa livre abre-a; «Juntar mesas» abre várias no mesmo atendimento.
+- **Atendimento de mesa**: quantidade e observação primeiro, depois toque no produto.
+- No telemóvel/tablet estreito, produtos em cima e talão em baixo com o total fixo no fundo.
+
+Funciona sem JavaScript (cada toque adiciona 1; os filtros e o teclado precisam dele). Os ficheiros visuais são servidos localmente. Por validar no ecrã táctil real (tamanho, toque, luz da sala).
+
 Proposta: componentes partilhados de formulário, botão, tabela, diálogo, aviso, total e estado. Erros explicam o problema e a ação possível. Estados não dependem só de cor. Operações sensíveis apresentam objeto, consequência e valor antes de confirmação.
 
 ## Inventário inicial de ecrãs

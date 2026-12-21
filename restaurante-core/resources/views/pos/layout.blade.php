@@ -1,13 +1,52 @@
-@extends('layouts.app')
-@section('title', 'POS · Sistema de Restaurante')
-@section('content')
-<div class="d-flex justify-content-between gap-3 align-items-start flex-wrap mb-4">
-<div><p class="eyebrow mb-1">PONTO DE VENDA</p><h1 class="h3 mb-0">@yield('heading','Balcão')</h1></div>
-<nav class="d-flex gap-2 flex-wrap" aria-label="Navegação POS">
-@can('cash.read')<a class="btn btn-outline-secondary" href="{{ route('pos.index') }}">Balcão</a><a class="btn btn-outline-secondary" href="{{ route('pos.tables') }}">Mesas</a><a class="btn btn-outline-secondary" href="{{ route('pos.channels') }}">Takeaway e entregas</a><a class="btn btn-outline-secondary" href="{{ route('pos.cash') }}">Caixa</a><a class="btn btn-outline-secondary" href="{{ route('pos.pending') }}">Pendentes</a><a class="btn btn-outline-secondary" href="{{ route('pos.b2b') }}">Encomendas B2B</a><a class="btn btn-outline-secondary" href="{{ route('pos.payouts') }}">Saídas de caixa</a>@endcan
-<a class="btn btn-outline-secondary" href="{{ route('pos.catalog') }}">Catálogo</a>
-</nav></div>
-<div class="alert alert-light border small">Ensaio operacional · Vendas e correções internas, sem emissão fiscal. O stock só se move depois de o gerente o ativar no ERP. Pagamento na entrega ainda não está disponível.</div>
-@yield('pos-content')
-@endsection
-
+<!doctype html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('heading', 'Balcão') · POS</title>
+    @vite(['resources/css/app.css','resources/js/app.js'])
+</head>
+@php
+    // Touch POS shell (DEC-023): one dark bar with the sections, the active one marked; the page below fills the screen.
+    $tab = trim($__env->yieldContent('pos-tab')) ?: match (true) {
+        request()->routeIs('pos.tables*') => 'tables',
+        request()->routeIs('pos.channels*') => 'channels',
+        request()->routeIs('pos.cash*', 'pos.closures*') => 'cash',
+        request()->routeIs('pos.pending*') => 'pending',
+        request()->routeIs('pos.b2b*') => 'b2b',
+        request()->routeIs('pos.payouts*') => 'payouts',
+        request()->routeIs('pos.catalog*', 'pos.products*') => 'catalog',
+        default => 'counter',
+    };
+    $sections = [['counter', 'pos.index', 'Balcão', 'cash.read'], ['tables', 'pos.tables', 'Mesas', 'cash.read'], ['channels', 'pos.channels', 'Takeaway e entregas', 'cash.read'],
+        ['cash', 'pos.cash', 'Caixa', 'cash.read'], ['pending', 'pos.pending', 'Pendentes', 'cash.read'], ['b2b', 'pos.b2b', 'B2B', 'cash.read'],
+        ['payouts', 'pos.payouts', 'Saídas', 'cash.read'], ['catalog', 'pos.catalog', 'Catálogo', null]];
+@endphp
+<body class="pos-body @yield('pos-body-class')">
+<header class="pos-bar">
+    <a class="pos-bar-brand" href="{{ route('pos.index') }}">POS</a>
+    <nav class="pos-tabs" aria-label="Secções do POS">
+        @foreach($sections as [$key, $route, $label, $permission])
+            @if($permission === null || auth()->user()->can($permission))
+                <a class="pos-tab {{ $tab === $key ? 'active' : '' }}" href="{{ route($route) }}" @if($tab === $key) aria-current="page" @endif>{{ $label }}</a>
+            @endif
+        @endforeach
+    </nav>
+    <div class="pos-bar-end">
+        <details class="pos-trial"><summary>Modo ensaio</summary><p>Vendas e correções internas, sem emissão fiscal. O stock só se move depois de o gerente o ativar no ERP. Pagamento na entrega ainda não está disponível.</p></details>
+        <span class="pos-user">{{ auth()->user()->name }}</span>
+        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="pos-bar-button">Sair</button></form>
+    </div>
+</header>
+<main class="pos-main" id="conteudo">
+    @if(session('status'))<div class="pos-toast" role="status">{{ session('status') }}</div>@endif
+    @if($errors->any())<div class="alert alert-danger pos-errors" role="alert"><strong>Verifique os dados.</strong><ul class="mb-0 mt-2">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+    @hasSection('pos-fill')
+        <h1 class="visually-hidden">@yield('heading', 'Balcão')</h1>
+        @yield('pos-content')
+    @else
+        <div class="pos-page"><h1 class="pos-page-title">@yield('heading', 'Balcão')</h1>@yield('pos-content')</div>
+    @endif
+</main>
+</body>
+</html>

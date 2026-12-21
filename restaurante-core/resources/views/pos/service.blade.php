@@ -7,7 +7,7 @@
 @php($unsentItems = $account->items->filter(fn ($item) => $item->unsent()->isPositive()))
 @php($kitchenOpen = $open && $account->awaitsKitchen())
 <div class="row g-4">
-<div class="col-lg-7">
+<div class="col-lg-6">
 <section class="workspace-card mb-4">
 <div class="d-flex justify-content-between flex-wrap gap-2"><div>
 <h2 class="h5 mb-1">{{ $isTable ? ($open ? 'Atendimento aberto' : 'Atendimento encerrado') : 'Pedido '.$account->reference().$account->id.' · '.\App\Models\ServiceAccount::STAGES[$account->stage()] }}</h2>
@@ -156,19 +156,18 @@
 </section>
 </div>
 
-<aside class="col-lg-5">
+<aside class="col-lg-6 pos-sticky">
 @if($open)
 @can('orders.create')
-<section class="workspace-card"><h2 class="h5">Adicionar consumo</h2><p class="small text-secondary">O preço fica fixado no momento do pedido. Os itens só chegam à cozinha quando carregar em «Enviar para a cozinha».</p>
-<label class="form-label visually-hidden" for="product-filter">Procurar produto</label><input class="form-control mb-3" type="search" id="product-filter" data-pos-filter placeholder="Procurar por produto ou código…">
-<div class="row g-3">@forelse($products as $product)@if($prices[$product->id])
-<div class="col-sm-6" data-pos-product="{{ mb_strtolower($product->name.' '.$product->code) }}"><form class="border rounded p-2 h-100" method="post" action="{{ route('pos.command', 'table-item') }}">
-@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}"><input type="hidden" name="product_id" value="{{ $product->id }}">
-<h3 class="h6 mb-1">{{ $product->name }}</h3><p class="small mb-2">{{ \App\Support\Money::quantityDisplay($prices[$product->id]->unit_price) }} MZN / {{ $product->base_unit }}</p>
-<label class="form-label small" for="item-quantity-{{ $product->id }}">Quantidade</label><div class="d-flex gap-2"><input class="form-control form-control-sm" inputmode="decimal" id="item-quantity-{{ $product->id }}" name="quantity" value="1" required><button class="btn btn-dark btn-sm">Adicionar</button></div>
-<label class="form-label small mt-2" for="item-note-{{ $product->id }}">Observação</label><input class="form-control form-control-sm" id="item-note-{{ $product->id }}" name="note" maxlength="300">
-</form></div>@endif
-@empty<p class="text-secondary">Ative produtos e defina os preços no catálogo.</p>@endforelse</div>
+<section class="workspace-card pos-add"><h2 class="h5">Adicionar consumo</h2><p class="small text-secondary">Escolha a quantidade e, se precisar, a observação; depois toque no produto. O preço fica fixado agora e os itens só chegam à cozinha com «Enviar para a cozinha».</p>
+@include('pos.product-bar', ['products' => $products, 'multiplier' => false])
+<form method="post" action="{{ route('pos.command', 'table-item') }}">@include('pos.key', ['version' => $account->version])<input type="hidden" name="account_id" value="{{ $account->id }}">{{-- Enter in the fields must not add the first product. --}}<button type="submit" disabled hidden aria-hidden="true"></button>
+<div class="row g-2 mb-3"><div class="col-4"><label class="form-label small" for="item-quantity">Quantidade</label><input class="form-control" inputmode="decimal" id="item-quantity" name="quantity" value="1" required></div>
+<div class="col-8"><label class="form-label small" for="item-note">Observação</label><input class="form-control" id="item-note" name="note" maxlength="300" placeholder="Ex.: sem picante"></div></div>
+<div class="pos-grid pos-grid-inline">@forelse($products as $product)@if($prices[$product->id])
+<button class="pos-tile pos-tone-{{ $product->category_id % 8 }}" name="product_id" value="{{ $product->id }}" data-pos-product="{{ mb_strtolower($product->name.' '.$product->code) }}" data-category="{{ $product->category_id }}"><span class="pos-tile-name">{{ $product->name }}</span><span class="pos-tile-price">{{ \App\Support\Money::display(\App\Support\Money::line('1', $prices[$product->id]->unit_price)) }}{{ $product->base_unit === 'un' ? '' : ' / '.$product->base_unit }}</span></button>
+@endif
+@empty<p class="text-secondary">Ative produtos e defina os preços no catálogo.</p>@endforelse</div></form>
 </section>
 @endcan
 @else

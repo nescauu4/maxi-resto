@@ -31,24 +31,40 @@
 @endif @include('pos.payment-correction')</section>@empty<p class="text-secondary">Sem pagamentos registados.</p>@endforelse
 @include('pos.refunds')
 </section>
-<aside class="col-lg-5">@include('pos.receipt-card')<section class="workspace-card"><h2 class="h5">Receber pagamento</h2>
-@if(!$canReceive)<p>Abra uma sessão de caixa neste terminal para receber ou confirmar pagamentos.</p><a href="{{ route('pos.cash') }}">Abrir caixa</a>
+<aside class="col-lg-5"><section class="pos-pay mb-4">
+@if(!$canReceive)<h2 class="h5">Receber pagamento</h2><p>Abra uma sessão de caixa neste terminal para receber ou confirmar pagamentos.</p><a class="btn btn-dark" href="{{ route('pos.cash') }}">Abrir caixa</a>
 @elseif($sale->balance() > 0)
+<div class="pos-pay-due"><span>Por receber</span><strong data-pay-due="{{ \App\Support\Money::input($sale->balance()) }}">{{ \App\Support\Money::display($sale->balance()) }}</strong></div>
 @can('payments.record')
-<form class="mb-3" method="get" action="{{ route('pos.sales.show', $sale) }}"><label class="form-label small" for="split-people">Dividir o saldo por pessoas</label>
-<div class="d-flex gap-2"><input class="form-control form-control-sm" id="split-people" name="pessoas" inputmode="numeric" pattern="[0-9]*" value="{{ $people ?: '' }}" placeholder="Ex.: 3"><button class="btn btn-outline-secondary btn-sm">Calcular</button></div></form>
-@if($split)<div class="border rounded p-2 mb-3 small" data-split><p class="mb-1">Saldo {{ \App\Support\Money::display($sale->balance()) }} ÷ {{ count($split) }}:</p>
-<ol class="mb-1 ps-3">@foreach($split as $parcel)<li>{{ \App\Support\Money::display($parcel) }}</li>@endforeach</ol>
-<p class="text-secondary mb-0">Os cêntimos restantes ficam nas primeiras parcelas. O montante abaixo está preenchido com a parcela seguinte; depois de cada pagamento, a divisão é recalculada sobre o saldo.</p></div>@endif
 <form method="post" action="{{ route('pos.command','payment') }}" data-payment-form>@include('pos.key',['version'=>$sale->version])<input type="hidden" name="sale_id" value="{{ $sale->id }}">
-<label class="form-label" for="method">Meio de pagamento</label><select class="form-select mb-3" id="method" name="method" data-payment-method><option value="cash">Dinheiro</option><option value="mpesa">M-Pesa</option><option value="emola">e-Mola</option><option value="card">Cartão</option></select>
-<label class="form-label" for="pay-amount">Montante a aplicar em MZN</label><input class="form-control mb-3" inputmode="decimal" name="amount" id="pay-amount" value="{{ \App\Support\Money::input($split[0] ?? $sale->balance()) }}" required>
-<div data-cash-fields><label class="form-label" for="tendered">Dinheiro entregue em MZN</label><input class="form-control" inputmode="decimal" id="tendered" name="tendered"><p class="small text-secondary mt-2">O troco será calculado a partir do dinheiro entregue e do montante aplicado.</p></div>
-<div data-digital-fields><label class="form-label" for="account">Conta recebedora</label><select class="form-select mb-3" id="account" name="account_id"><option value="">Selecione a conta</option>@foreach($accounts as $account)<option value="{{ $account->id }}" data-method="{{ $account->method }}">{{ __('pos.'.$account->method) }} · {{ $account->name }}</option>@endforeach</select>
-<label class="form-label" for="external-reference">Referência externa</label><input class="form-control" id="external-reference" name="external_reference" maxlength="100">
+<fieldset class="pos-methods"><legend class="visually-hidden">Meio de pagamento</legend>
+@foreach(['cash', 'mpesa', 'emola', 'card'] as $method)<label class="pos-method"><input type="radio" name="method" value="{{ $method }}" data-payment-method @checked($loop->first)><span>{{ __('pos.'.$method) }}</span></label>@endforeach
+</fieldset>
+<label class="form-label small mt-3" for="pay-amount">Montante a aplicar (MZN)</label><input class="form-control form-control-lg pos-amount" inputmode="decimal" name="amount" id="pay-amount" value="{{ \App\Support\Money::input($split[0] ?? $sale->balance()) }}" required data-keypad-target data-pay-amount>
+<div data-cash-fields>
+<label class="form-label small mt-3" for="tendered">Dinheiro entregue (MZN)</label><input class="form-control form-control-lg pos-amount" inputmode="decimal" id="tendered" name="tendered" data-keypad-target data-keypad-default data-pay-tendered>
+<div class="pos-quick" role="group" aria-label="Valores rápidos"><button type="button" data-cash-exact>Exato</button>@foreach([50, 100, 200, 500, 1000] as $note)<button type="button" data-cash-quick="{{ $note }}">{{ $note }}</button>@endforeach</div>
+<p class="pos-change" data-pay-change-row hidden>Troco <output data-pay-change>0,00 MZN</output></p>
+<div class="pos-keypad" data-keypad aria-label="Teclado numérico">@foreach(['7','8','9','4','5','6','1','2','3','.','0'] as $key)<button type="button" data-key="{{ $key }}">{{ $key === '.' ? ',' : $key }}</button>@endforeach<button type="button" data-key="back" aria-label="Apagar">⌫</button></div>
+<p class="small text-secondary mt-2 mb-0">O troco é calculado pelo servidor a partir do dinheiro entregue e do montante aplicado.</p>
+</div>
+<div data-digital-fields><label class="form-label small mt-3" for="account">Conta recebedora</label><select class="form-select mb-3" id="account" name="account_id"><option value="">Selecione a conta</option>@foreach($accounts as $account)<option value="{{ $account->id }}" data-method="{{ $account->method }}">{{ __('pos.'.$account->method) }} · {{ $account->name }}</option>@endforeach</select>
+<label class="form-label small" for="external-reference">Referência externa</label><input class="form-control" id="external-reference" name="external_reference" maxlength="100">
 <p class="small text-secondary mt-2">O digital fica pendente até o operador confirmar o recebimento. Não introduza número completo de cartão, CVV ou credenciais.</p></div>
-<button class="btn btn-dark btn-lg w-100 mt-2">Registar pagamento</button></form>@endcan
-@else<p class="mb-0">{{ $sale->credit() > 0 ? 'Existe crédito a devolver. Use o recebimento de origem para registar o reembolso.' : 'Não existe saldo por receber. Novo consumo deve originar outro pedido.' }}</p><a class="btn btn-dark mt-3" href="{{ route('pos.index') }}">Voltar ao balcão</a>@endif
-</section>@include('pos.corrections')</aside></div>
+<button class="pos-charge mt-3">Registar pagamento</button></form>
+<details class="mt-3"><summary class="small">Dividir o saldo por pessoas</summary>
+<form class="mt-2" method="get" action="{{ route('pos.sales.show', $sale) }}"><label class="form-label small" for="split-people">Número de pessoas</label>
+<div class="d-flex gap-2"><input class="form-control form-control-sm" id="split-people" name="pessoas" inputmode="numeric" pattern="[0-9]*" value="{{ $people ?: '' }}" placeholder="Ex.: 3"><button class="btn btn-outline-secondary btn-sm">Calcular</button></div></form></details>
+@if($split)<div class="border rounded p-2 mt-3 small" data-split><p class="mb-1">Saldo {{ \App\Support\Money::display($sale->balance()) }} ÷ {{ count($split) }}:</p>
+<ol class="mb-1 ps-3">@foreach($split as $parcel)<li>{{ \App\Support\Money::display($parcel) }}</li>@endforeach</ol>
+<p class="text-secondary mb-0">Os cêntimos restantes ficam nas primeiras parcelas. O montante acima está preenchido com a parcela seguinte; depois de cada pagamento, a divisão é recalculada sobre o saldo.</p></div>@endif
+@endcan
+@else
+<div class="pos-paid"><strong>{{ $sale->credit() > 0 ? 'Crédito a devolver' : 'Venda liquidada' }}</strong>
+<p class="mb-0">{{ $sale->credit() > 0 ? 'Existe crédito a devolver. Use o recebimento de origem para registar o reembolso.' : 'Não existe saldo por receber. Novo consumo deve originar outro pedido.' }}</p></div>
+@can('orders.create')@if(! $sale->service_account_id && ! $sale->b2b_order_id)<form method="post" action="{{ route('pos.command','order') }}">@include('pos.key')<button class="pos-charge mt-3">Novo pedido</button></form>@endif @endcan
+<a class="btn btn-outline-dark w-100 mt-2" href="{{ route('pos.index') }}">Voltar ao balcão</a>
+@endif
+</section>@include('pos.receipt-card')@include('pos.corrections')</aside></div>
 @endsection
 
