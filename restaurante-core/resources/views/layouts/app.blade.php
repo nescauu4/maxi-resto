@@ -8,16 +8,18 @@
     @stack('head')
 </head>
 <body>
-<header class="border-bottom bg-white">
-    <nav class="container d-flex align-items-center justify-content-between py-3 gap-3" aria-label="Navegação principal">
-        <a href="{{ url('/') }}" class="brand">Sistema de Restaurante</a>
-        @auth
-        <div class="d-flex align-items-center gap-3 flex-wrap">
-            <span class="text-secondary small">{{ auth()->user()->name }}</span>
-            <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="btn btn-outline-secondary btn-sm">Sair</button></form>
-        </div>
-        @endauth
-    </nav>
+@hasSection('bare')
+@yield('content')
+@else
+<header class="app-header">
+    <a class="app-id" href="{{ url('/') }}"><span class="app-icon">@include('ui.icon', ['name' => 'home'])</span><div><strong>Sistema de Restaurante</strong>@auth<small class="muted">{{ auth()->user()->establishment?->name }}</small>@endauth</div></a>
+    @auth
+    <div class="header-user">
+        <span class="badge d-none d-sm-inline-flex">modo ensaio</span>
+        <span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><strong class="d-none d-sm-inline">{{ auth()->user()->name }}</strong>
+        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="btn btn-secondary btn-sm">Sair</button></form>
+    </div>
+    @endauth
 </header>
 <main class="container py-5" id="conteudo">
     @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
@@ -25,6 +27,7 @@
     @yield('content')
 </main>
 <footer class="container border-top py-3 text-secondary small">Sistema de Restaurante · MZN · Africa/Maputo</footer>
+@endif
 </body>
 </html>
 

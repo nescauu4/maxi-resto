@@ -1,46 +1,54 @@
 import 'bootstrap';
 
-// Touch POS (DEC-023): category chips and search filter the same product tiles together.
+// POS (DEC-024 design): category tabs and search filter the same product buttons together.
 const productFilter = document.querySelector('[data-pos-filter]');
-const categoryChips = document.querySelectorAll('[data-category-filter]');
+const categoryTabs = document.querySelectorAll('[data-category-filter]');
+const categoryTitle = document.querySelector('[data-category-title]');
+const productCount = document.querySelector('[data-product-count]');
+const filterEmpty = document.querySelector('[data-filter-empty]');
 let activeCategory = '';
 const filterProducts = () => {
     const query = (productFilter?.value || '').toLocaleLowerCase().trim();
+    let shown = 0;
     document.querySelectorAll('[data-pos-product]').forEach((card) => {
         const inCategory = activeCategory === '' || card.dataset.category === activeCategory;
         card.hidden = !(inCategory && card.dataset.posProduct.includes(query));
+        if (!card.hidden) shown += 1;
     });
+    if (productCount) productCount.textContent = `${shown} ${shown === 1 ? 'produto' : 'produtos'}`;
+    if (filterEmpty) filterEmpty.hidden = shown > 0;
 };
 productFilter?.addEventListener('input', filterProducts);
-categoryChips.forEach((chip) => chip.addEventListener('click', () => {
-    activeCategory = chip.dataset.categoryFilter;
-    categoryChips.forEach((other) => {
-        other.classList.toggle('active', other === chip);
-        other.setAttribute('aria-pressed', String(other === chip));
+categoryTabs.forEach((tab) => tab.addEventListener('click', () => {
+    activeCategory = tab.dataset.categoryFilter;
+    categoryTabs.forEach((other) => {
+        other.classList.toggle('active', other === tab);
+        other.setAttribute('aria-selected', String(other === tab));
     });
+    if (categoryTitle) categoryTitle.textContent = tab.dataset.categoryLabel;
     filterProducts();
 }));
 
 // "×N" before tapping a product adds N units at once; without JavaScript each tap adds one.
 const multiplier = document.querySelector('[data-multiplier]');
 if (multiplier) {
-    let times = 1;
-    const output = multiplier.querySelector('[data-multiplier-value]');
+    const input = multiplier.querySelector('[data-multiplier-value]');
+    const times = () => Math.min(99, Math.max(1, parseInt(input.value, 10) || 1));
     multiplier.hidden = false;
-    multiplier.querySelectorAll('[data-multiplier-step]').forEach((button) => button.addEventListener('click', () => {
-        times = Math.min(99, Math.max(1, times + Number(button.dataset.multiplierStep)));
-        output.textContent = '×' + times;
-        multiplier.classList.toggle('active', times > 1);
-    }));
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('change', () => { input.value = String(times()); });
     document.addEventListener('submit', (event) => {
         const quantity = event.target.querySelector?.('[data-tile-quantity]');
-        if (quantity) quantity.value = String(Number(quantity.dataset.base) + times);
+        if (!quantity) return;
+        quantity.value = String(Number(quantity.dataset.base) + times());
     });
 }
 
-// Decimal fields accept the comma people type; the server only takes a dot.
+// Decimal fields accept the comma people type; the server only takes a dot. Fields linked with form="…" count too.
 document.addEventListener('submit', (event) => {
-    event.target.querySelectorAll?.('input[inputmode="decimal"]').forEach((input) => { input.value = input.value.trim().replace(',', '.'); });
+    Array.from(event.target.elements || []).forEach((input) => {
+        if (input.matches?.('input[inputmode="decimal"]')) input.value = input.value.trim().replace(',', '.');
+    });
 });
 
 const toCents = (value) => {
@@ -48,6 +56,7 @@ const toCents = (value) => {
     return match ? Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0')) : null;
 };
 const showMoney = (cents) => `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')} MZN`;
+const inputMoney = (cents) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
 
 document.querySelectorAll('[data-payment-form]').forEach((form) => {
     const methods = form.querySelectorAll('[data-payment-method]');
@@ -56,7 +65,21 @@ document.querySelectorAll('[data-payment-form]').forEach((form) => {
     const tendered = form.querySelector('[data-pay-tendered]');
     const changeRow = form.querySelector('[data-pay-change-row]');
     const change = form.querySelector('[data-pay-change]');
-    let target = form.querySelector('[data-keypad-default]') || amount;
+    const quick = form.querySelectorAll('[data-cash-round]');
+    // Quick cash buttons follow the amount: exact, then rounded up to 100, 500 and 1000 (repeats hidden).
+    const suggest = () => {
+        const due = toCents(amount.value);
+        const seen = new Set();
+        quick.forEach((button) => {
+            const step = Number(button.dataset.cashRound) * 100;
+            if (due === null || due === 0) { button.hidden = step !== 0; return; }
+            const value = step === 0 ? due : Math.ceil(due / step) * step;
+            button.dataset.value = inputMoney(value);
+            if (step !== 0) button.textContent = showMoney(value);
+            button.hidden = step !== 0 && seen.has(value);
+            seen.add(value);
+        });
+    };
     // Change shown here is only a preview; the server computes and records the real one.
     const preview = () => {
         if (!changeRow) return;
@@ -65,12 +88,14 @@ document.querySelectorAll('[data-payment-form]').forEach((form) => {
         const show = chosen() === 'cash' && due !== null && given !== null && given >= due;
         changeRow.hidden = !show;
         if (show) change.textContent = showMoney(given - due);
+        quick.forEach((button) => button.classList.toggle('btn-soft', button.dataset.value === tendered.value.replace(',', '.')));
+        quick.forEach((button) => button.classList.toggle('btn-secondary', button.dataset.value !== tendered.value.replace(',', '.')));
     };
     const update = () => {
         const cash = chosen() === 'cash';
-        const cashFields = form.querySelector('[data-cash-fields]');
-        if (cashFields) cashFields.hidden = !cash;
-        form.querySelector('[data-digital-fields]').hidden = cash;
+        form.querySelectorAll('[data-cash-fields]').forEach((fields) => { fields.hidden = !cash; });
+        form.querySelectorAll('[data-digital-fields]').forEach((fields) => { fields.hidden = cash; });
+        methods.forEach((method) => method.closest('.method')?.classList.toggle('active', method.checked));
         if (form.elements.tendered) form.elements.tendered.required = cash;
         form.elements.account_id.required = !cash;
         form.elements.external_reference.required = !cash;
@@ -79,19 +104,10 @@ document.querySelectorAll('[data-payment-form]').forEach((form) => {
         preview();
     };
     methods.forEach((method) => method.addEventListener('change', update));
-    form.querySelectorAll('[data-keypad-target]').forEach((input) => {
-        input.addEventListener('focus', () => { target = input; });
-        input.addEventListener('input', preview);
-    });
-    form.querySelectorAll('[data-key]').forEach((key) => key.addEventListener('click', () => {
-        const value = key.dataset.key;
-        if (value === 'back') target.value = target.value.slice(0, -1);
-        else if (value === '.' && /[.,]/.test(target.value)) return;
-        else if (!/[.,]\d{2}$/.test(target.value)) target.value += value;
-        preview();
-    }));
-    form.querySelector('[data-cash-exact]')?.addEventListener('click', () => { tendered.value = amount.value; preview(); });
-    form.querySelectorAll('[data-cash-quick]').forEach((button) => button.addEventListener('click', () => { tendered.value = button.dataset.cashQuick; target = tendered; preview(); }));
+    amount.addEventListener('input', () => { suggest(); preview(); });
+    tendered?.addEventListener('input', preview);
+    quick.forEach((button) => button.addEventListener('click', () => { tendered.value = button.dataset.value; preview(); }));
+    suggest();
     update();
 });
 

@@ -6,18 +6,20 @@ Versão 0.2. Direção visual confirmada; campos, ações, estados e layouts fun
 
 Branco, simples, em português, com preços em MZN. POS: categorias à esquerda, produtos ao centro e carrinho à direita. Priorizar ações frequentes e reduzir elementos decorativos. Marca ainda por definir; não usar «NezTech ERP».
 
-### POS táctil (DEC-023, implementado em 21/12/2026)
+### Desenho do Codex aplicado (DEC-024, lote 1, 21/12/2026)
 
-O POS segue o estilo de caixa táctil pedido pelo responsável («parecido com o Vendus», sem copiar marca nem ecrãs), revisto no mesmo dia («melhore o visual ao máximo»). Identidade: fundo cinza-esverdeado claro, superfícies brancas, verde-mar `#0b6e63` para a ação principal («Cobrar», «Novo pedido», secção ativa), açafrão só para contadores, cor de categoria numa faixa e numa inicial do botão; tipo de letra Schibsted Grotesk (SIL OFL, `resources/fonts`, servido pela compilação, sem Internet); ícones de linha desenhados no próprio código (`pos/icon.blade.php`).
+O visual do sistema segue as maquetes do Codex em `design/` (lote 1: folha de componentes + C1, C3, P2, P3, P4, P5, P6, P8). O DEC-023 (desenho anterior do POS) foi substituído. Identidade: terracota `#ad432a` para a ação principal, superfícies creme (`#fffefa` sobre `#f4f2ed`), verde-floresta `#25362d` na barra do POS, no talão e nos totais; tipo de letra Schibsted Grotesk (SIL OFL, servido pela compilação, sem Internet); ícones de linha em `resources/views/ui/icon.blade.php`.
 
-- **Barra superior branca** com ícone e nome de cada secção (Balcão, Mesas, Takeaway e entregas, Caixa, Pendentes, B2B, Saídas, Catálogo), a ativa em verde-mar; «Ensaio» abre a explicação do modo ensaio; no telemóvel ficam só os ícones.
-- **Venda** (`/pos/pedidos/{id}`): ocupa o ecrã inteiro em três colunas: categorias à esquerda (com o número de produtos), produtos ao centro em botões grandes com pesquisa e «×N» (escolher antes de tocar), talão à direita (linhas, −/+, remover, quantidade e observação ao tocar na linha, desconto, total, botão «Cobrar» com o valor). Em ecrãs médios as categorias passam para uma fila por cima dos produtos. Tocar num produto já no talão, sem observação, soma à mesma linha; produtos ao peso pedem a quantidade no próprio botão.
-- **Pagamento** (`/pos/vendas/{id}`): «Por receber» em destaque, meios de pagamento em botões, teclado numérico, valores rápidos (Exato, 50, 100, 200, 500, 1000) e troco previsto. O troco registado continua a ser calculado pelo servidor.
-- **Mesas**: mapa com cores e legenda (livre tracejada, ocupada a azul, conta pedida a laranja, prontos na cozinha em selo verde); tocar numa mesa livre abre-a; «Juntar mesas» abre várias no mesmo atendimento.
-- **Atendimento de mesa**: quantidade e observação primeiro, depois toque no produto.
-- No telemóvel/tablet estreito, produtos em cima e talão em baixo com o total fixo no fundo.
+- **Como foi aplicado:** `design/base.css` foi convertido em `resources/css/theme.css` (as regras de elementos ficam limitadas a páginas com a classe `ds`, para o ADM/ERP/MVL não mudarem de forma); acertos próprios no fim de `resources/css/app.css`. Uma página do POS passa a usar o desenho com `@section('ds', true)`.
+- **Entrar** e **Início**: ecrã dividido (painel verde + formulário) e cartões de módulos; o cabeçalho comum (`layouts/app`) usa a barra clara do desenho.
+- **Balcão** (`/pos`): faixa «Venda de balcão» com «Novo pedido», rascunhos, últimas vendas, terminal e últimos fechos.
+- **Venda** (`/pos/pedidos/{id}`): pesquisa, «×N», separadores de categoria com ícone (refeições, bebidas, sobremesas, ao peso — por palavra no nome da categoria, `App\Support\CategoryStyle`), botões de produto com contador quando já estão no talão, talão à direita com −/quantidade/+, remover, observação, desconto, atualizar preços e «Cobrar» com o total.
+- **Pagamento** (`/pos/vendas/{id}`): resumo e saldo à esquerda; à direita meios em botões, montante e dinheiro entregue, valores rápidos (exato e arredondados a 100, 500 e 1000, recalculados quando o montante muda) e troco previsto. O troco registado continua a ser calculado pelo servidor. Sem teclado numérico (o desenho não o tem).
+- **Mesas**: legenda com contagens, mesas por salão (livre / ocupada / conta pedida / prontos), tocar numa mesa livre abre-a; lateral com atendimentos abertos e «Juntar várias mesas».
+- **Atendimento de mesa** e **Caixa**: cartões do desenho; contagem cega em destaque.
+- As restantes páginas do POS (pendentes, canais, catálogo, saídas, B2B, fechos) ficam com a barra nova e as cores do tema, à espera dos lotes 2 e 3.
 
-Funciona sem JavaScript (cada toque adiciona 1; os filtros e o teclado precisam dele). Os ficheiros visuais são servidos localmente. Por validar no ecrã táctil real (tamanho, toque, luz da sala).
+Funciona sem JavaScript (cada toque adiciona 1; filtros, «×N» e valores rápidos precisam dele). Por validar no ecrã táctil real (tamanho, toque, luz da sala).
 
 Proposta: componentes partilhados de formulário, botão, tabela, diálogo, aviso, total e estado. Erros explicam o problema e a ação possível. Estados não dependem só de cor. Operações sensíveis apresentam objeto, consequência e valor antes de confirmação.
 
