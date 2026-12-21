@@ -4,7 +4,6 @@ namespace App\Actions\Signage;
 
 use App\Models\Category;
 use App\Models\Device;
-use App\Models\Establishment;
 use App\Models\TvMedia;
 use App\Models\TvPlaylist;
 use App\Models\TvPlaylistItem;
@@ -13,6 +12,7 @@ use App\Models\TvScheduleSlot;
 use App\Models\TvScreen;
 use App\Models\User;
 use App\Support\Audit;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -56,28 +56,35 @@ final class ManageSignage
             }
         }
         $checksum = hash_file('sha256', $file->getRealPath());
+        $this->authorize($actor);
+        $duplicate = fn (TvMedia $existing) => ValidationException::withMessages(['file' => 'Este ficheiro já está na biblioteca como «'.$existing->title.'».']);
+        $existing = TvMedia::where('establishment_id', $actor->establishment_id)->where('checksum', $checksum)->first();
+        if ($existing) {
+            throw $duplicate($existing);
+        }
+        // Named by its checksum outside the public folder: never executed, never guessed, served only through the TV routes.
+        // Copied before any transaction, so a large video never holds a database lock.
+        Storage::disk('local')->putFileAs('tv', $file, $checksum.'.'.$kind['extension']);
+        try {
+            return DB::transaction(function () use ($actor, $valid, $file, $mime, $kind, $dimensions, $checksum) {
+                $media = TvMedia::create(['establishment_id' => $actor->establishment_id, 'title' => trim($valid['title']), 'type' => $kind['type'],
+                    'mime' => $mime, 'extension' => $kind['extension'], 'checksum' => $checksum, 'size' => $file->getSize(),
+                    'width' => $dimensions[0] ?? null, 'height' => $dimensions[1] ?? null, 'created_by' => $actor->id]);
+                Audit::entity($actor, 'tv.media.uploaded', 'tv_media', $media->id, [], $media->only(['title', 'type', 'checksum']), 'Conteúdo carregado para as TVs.');
 
-        return $this->locked($actor, function () use ($actor, $valid, $file, $mime, $kind, $dimensions, $checksum) {
-            $existing = TvMedia::where('establishment_id', $actor->establishment_id)->where('checksum', $checksum)->first();
-            if ($existing) {
-                throw ValidationException::withMessages(['file' => 'Este ficheiro já está na biblioteca como «'.$existing->title.'».']);
-            }
-            $media = new TvMedia(['establishment_id' => $actor->establishment_id, 'title' => trim($valid['title']), 'type' => $kind['type'],
-                'mime' => $mime, 'extension' => $kind['extension'], 'checksum' => $checksum, 'size' => $file->getSize(),
-                'width' => $dimensions[0] ?? null, 'height' => $dimensions[1] ?? null, 'created_by' => $actor->id]);
-            // Named by checksum outside the public folder: never executed, never guessed, served only through the TV routes.
-            Storage::disk('local')->putFileAs('tv', $file, $checksum.'.'.$kind['extension']);
-            $media->save();
-            Audit::entity($actor, 'tv.media.uploaded', 'tv_media', $media->id, [], $media->only(['title', 'type', 'checksum']), 'Conteúdo carregado para as TVs.');
-
-            return $media;
-        });
+                return $media;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw $duplicate(TvMedia::where('establishment_id', $actor->establishment_id)->where('checksum', $checksum)->firstOrFail());
+        }
     }
 
     public function setMediaActive(User $actor, int $mediaId, bool $active): TvMedia
     {
-        return $this->locked($actor, function () use ($actor, $mediaId, $active) {
-            $media = TvMedia::where('establishment_id', $actor->establishment_id)->findOrFail($mediaId);
+        $this->authorize($actor);
+
+        return DB::transaction(function () use ($actor, $mediaId, $active) {
+            $media = TvMedia::where('establishment_id', $actor->establishment_id)->lockForUpdate()->findOrFail($mediaId);
             $before = $media->only(['title', 'active']);
             $media->update(['active' => $active]);
             Audit::entity($actor, $active ? 'tv.media.activated' : 'tv.media.deactivated', 'tv_media', $media->id, $before, $media->only(['title', 'active']),
@@ -89,14 +96,19 @@ final class ManageSignage
 
     public function createPlaylist(User $actor, array $data): TvPlaylist
     {
-        return $this->locked($actor, function () use ($actor, $data) {
-            $valid = Validator::make(['name' => trim((string) ($data['name'] ?? ''))], ['name' => ['required', 'string', 'max:80',
-                Rule::unique('tv_playlists', 'name')->where('establishment_id', $actor->establishment_id)]], [], ['name' => 'nome'])->validate();
-            $playlist = TvPlaylist::create($valid + ['establishment_id' => $actor->establishment_id, 'updated_by' => $actor->id]);
-            Audit::entity($actor, 'tv.playlist.created', 'tv_playlists', $playlist->id, [], $playlist->only(['name']), 'Playlist criada.');
+        $this->authorize($actor);
+        $valid = Validator::make(['name' => trim((string) ($data['name'] ?? ''))], ['name' => ['required', 'string', 'max:80',
+            Rule::unique('tv_playlists', 'name')->where('establishment_id', $actor->establishment_id)]], [], ['name' => 'nome'])->validate();
+        try {
+            return DB::transaction(function () use ($actor, $valid) {
+                $playlist = TvPlaylist::create($valid + ['establishment_id' => $actor->establishment_id, 'updated_by' => $actor->id]);
+                Audit::entity($actor, 'tv.playlist.created', 'tv_playlists', $playlist->id, [], $playlist->only(['name']), 'Playlist criada.');
 
-            return $playlist;
-        });
+                return $playlist;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => 'Já existe uma playlist com este nome.']);
+        }
     }
 
     public function addItem(User $actor, int $playlistId, array $data): TvPlaylistItem
@@ -232,14 +244,18 @@ final class ManageSignage
      */
     public function publish(User $actor, int $deviceId, array $data): TvPublication
     {
-        return $this->locked($actor, function () use ($actor, $deviceId, $data) {
-            $tv = $this->tv($actor, $deviceId);
+        $this->authorize($actor);
+        $expected = $data['checksum'] ?? null;
+        // Reading every file to check it can take seconds with videos: done before taking any lock.
+        $verified = Signage::draft($this->tv($actor, $deviceId), verifyFiles: true);
+        $this->checkDraft($verified, $expected);
+
+        return DB::transaction(function () use ($actor, $deviceId, $expected) {
+            $tv = Device::where('establishment_id', $actor->establishment_id)->where('kind', 'TV')->lockForUpdate()->findOrFail($deviceId);
             abort_unless($tv->active, 422, 'Ative a TV em Dispositivos antes de publicar.');
-            $draft = Signage::draft($tv, verifyFiles: true);
-            abort_if(($data['checksum'] ?? null) !== $draft['checksum'], 409, 'O conteúdo desta TV mudou desde que abriu a página. Recarregue e confirme antes de publicar.');
-            if ($draft['problems'] !== []) {
-                throw ValidationException::withMessages(['publish' => $draft['problems']]);
-            }
+            // Same checksum as the verified draft: the same files, so they need not be read again under the lock.
+            $draft = Signage::draft($tv);
+            $this->checkDraft($draft, $expected);
             $current = Signage::current($tv);
             abort_if($current && $current->checksum === $draft['checksum'], 422, 'A TV já tem esta publicação. Não há alterações por publicar.');
             $current?->update(['state' => 'replaced', 'replaced_at' => now()]);
@@ -251,6 +267,17 @@ final class ManageSignage
 
             return $publication;
         });
+    }
+
+    /**
+     * @param  array{checksum: string, problems: list<string>}  $draft
+     */
+    private function checkDraft(array $draft, mixed $expected): void
+    {
+        abort_if($expected !== $draft['checksum'], 409, 'O conteúdo desta TV mudou desde que abriu a página. Recarregue e confirme antes de publicar.');
+        if ($draft['problems'] !== []) {
+            throw ValidationException::withMessages(['publish' => $draft['problems']]);
+        }
     }
 
     public static function minute(string $clock): int
@@ -294,8 +321,10 @@ final class ManageSignage
      */
     private function playlist(User $actor, int $playlistId, array $data, callable $change): TvPlaylistItem
     {
-        return $this->locked($actor, function () use ($actor, $playlistId, $data, $change) {
-            $playlist = TvPlaylist::where('establishment_id', $actor->establishment_id)->findOrFail($playlistId);
+        $this->authorize($actor);
+
+        return DB::transaction(function () use ($actor, $playlistId, $data, $change) {
+            $playlist = TvPlaylist::where('establishment_id', $actor->establishment_id)->lockForUpdate()->findOrFail($playlistId);
             abort_if((int) ($data['version'] ?? -1) !== $playlist->version, 409, 'Esta playlist foi alterada por outra pessoa. Recarregue a página.');
             [$item, $action, $after] = $change($playlist);
             $playlist->update(['version' => $playlist->version + 1, 'updated_by' => $actor->id]);
@@ -310,9 +339,12 @@ final class ManageSignage
      */
     private function screen(User $actor, int $deviceId, array $data, callable $change): TvScreen
     {
-        return $this->locked($actor, function () use ($actor, $deviceId, $data, $change) {
-            $tv = $this->tv($actor, $deviceId);
-            $screen = TvScreen::where('device_id', $tv->id)->first() ?? new TvScreen(['establishment_id' => $actor->establishment_id, 'device_id' => $tv->id, 'version' => 0]);
+        $this->authorize($actor);
+
+        return DB::transaction(function () use ($actor, $deviceId, $data, $change) {
+            $tv = Device::where('establishment_id', $actor->establishment_id)->where('kind', 'TV')->lockForUpdate()->findOrFail($deviceId);
+            TvScreen::firstOrCreate(['device_id' => $tv->id], ['establishment_id' => $actor->establishment_id, 'version' => 0]);
+            $screen = TvScreen::where('device_id', $tv->id)->lockForUpdate()->firstOrFail();
             abort_if((int) ($data['version'] ?? -1) !== (int) $screen->version, 409, 'A programação desta TV foi alterada por outra pessoa. Recarregue a página.');
             [$action, $after] = $change($screen);
             $screen->version = $screen->version + 1;
@@ -325,19 +357,11 @@ final class ManageSignage
     }
 
     /**
-     * @template T
-     *
-     * @param  callable(): T  $work
-     * @return T
+     * Signage locks only its own rows (the TV, the playlist, the file), never the establishment row that every sale and
+     * kitchen dispatch takes: changing TV content must not hold up the POS (doc 07, D-15).
      */
-    private function locked(User $actor, callable $work): mixed
+    private function authorize(User $actor): void
     {
         abort_unless($actor->fresh()->hasPermission('signage.manage'), 403);
-
-        return DB::transaction(function () use ($actor, $work) {
-            Establishment::whereKey($actor->establishment_id)->lockForUpdate()->firstOrFail();
-
-            return $work();
-        });
     }
 }

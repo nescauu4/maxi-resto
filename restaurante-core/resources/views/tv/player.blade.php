@@ -250,7 +250,8 @@ body.preview #stage{top:44px}
         if (item.type === 'image') {
             var img = document.createElement('img');
             img.alt = '';
-            img.onerror = function () { lastError = 'Uma imagem não abriu neste browser.'; play(); };
+            /* Wait a second before the next item: a whole playlist of broken files must not spin the TV. */
+            img.onerror = function () { lastError = 'Uma imagem não abriu neste browser.'; clearTimeout(timer); timer = setTimeout(play, 1000); };
             img.src = assetUrl(asset);
             stage.appendChild(img);
             timer = setTimeout(play, item.duration * 1000);
@@ -262,7 +263,7 @@ body.preview #stage{top:44px}
         video.setAttribute('playsinline', '');
         video.setAttribute('muted', '');
         video.onended = play;
-        video.onerror = function () { lastError = 'Um vídeo não abriu neste browser (formato ou codec).'; timer = setTimeout(play, 1000); };
+        video.onerror = function () { lastError = 'Um vídeo não abriu neste browser (formato ou codec).'; clearTimeout(timer); timer = setTimeout(play, 1000); };
         video.src = assetUrl(asset);
         stage.appendChild(video);
         var attempt = video.play && video.play();

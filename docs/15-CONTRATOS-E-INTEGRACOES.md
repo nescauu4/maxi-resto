@@ -102,7 +102,7 @@ Dados de pagamento vêm de fonte verificável; endpoint de confirmação não é
 | POST /guest-sessions | QR/contexto validável | Sessão restrita; não acesso staff |
 | POST /guest-calls | sessão, tipo | Chamada existente ou nova única |
 | GET /guest-orders/{id} | sessão/contexto | Apenas pedido pertencente à sessão |
-| GET /screens/{id}/manifest | credencial de TV | Manifesto/versão daquela TV, sem dados privados |
+| GET /screens/{id}/manifest | credencial de TV | Manifesto/versão daquela TV, sem dados privados. Implementado no DEV-B como `GET /tv/manifesto` (credencial da TV em cookie cifrado; a TV é a do cookie, sem id no endereço) e `GET /tv/media/{checksum}`; ver DEV-B-TVS.md |
 | POST /print-jobs/{id}/ack | credencial, resultado, versão | Entrega da fila, não confirmação financeira |
 
 ## Exemplo de pagamento pendente

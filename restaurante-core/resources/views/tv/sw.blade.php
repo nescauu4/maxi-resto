@@ -12,7 +12,10 @@ self.addEventListener('fetch', function (event) {
     if (url.pathname === '/tv/leitor' && event.request.mode === 'navigate') { event.respondWith(shell(event.request)); }
 });
 
-/* Player page: always from the server when it answers; the last good copy lets the TV restart without it. */
+/*
+ * Player page: always from the server when it answers; the last good copy lets the TV restart without it, also when only
+ * the HTTPS proxy answers (502/503 while the application is stopped).
+ */
 function shell(request) {
     return fetch(request).then(function (response) {
         if (response.type === 'opaqueredirect' || response.redirected) {
@@ -21,11 +24,14 @@ function shell(request) {
         if (response.ok) {
             var copy = response.clone();
             caches.open(SHELL).then(function (cache) { cache.put('/tv/leitor', copy); });
+            return response;
         }
-        return response;
-    }, function () {
-        return caches.open(SHELL).then(function (cache) { return cache.match('/tv/leitor'); }).then(function (hit) { return hit || Response.error(); });
-    });
+        return response.status >= 500 ? saved(response) : response;
+    }, function () { return saved(Response.error()); });
+}
+
+function saved(otherwise) {
+    return caches.open(SHELL).then(function (cache) { return cache.match('/tv/leitor'); }).then(function (hit) { return hit || otherwise; });
 }
 
 /* Files of the publication in play; answers byte ranges too, as video elements ask for them. */

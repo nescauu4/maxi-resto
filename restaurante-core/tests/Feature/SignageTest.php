@@ -14,6 +14,7 @@ use App\Models\TvPublication;
 use App\Models\TvScreen;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
@@ -105,6 +106,16 @@ class SignageTest extends FoundationTestCase
         $this->assertSame('replaced', TvPublication::where('device_id', $this->tv1->id)->where('number', 1)->value('state'));
         $this->assertSame(1, $this->manifest('TV02')->json('publication.number'));
 
+        // Publication 3 drops the image. While TV01 still says it plays 1, it can fetch that file again (TS-54 without HTTPS).
+        $this->flushSession();
+        $item = $entrance->items()->where('type', 'image')->firstOrFail();
+        $this->signedIn($this->admin)->delete(route('adm.tvs.items.destroy', [$entrance->id, $item->id]), ['version' => 4])->assertRedirect();
+        $this->publish($this->tv1)->assertSessionHas('status');
+        $this->assertSame(3, $this->manifest('TV01')->json('publication.number'));
+        $this->withCookie(Signage::COOKIE, $this->tokens['TV01'])->get(route('tv.media', $image->checksum))->assertOk();
+        $this->manifest('TV01', '?a=3')->assertOk();
+        $this->withCookie(Signage::COOKIE, $this->tokens['TV01'])->get(route('tv.media', $image->checksum))->assertNotFound();
+
         // A price change reaches the menu without a new publication.
         ProductPrice::create(['establishment_id' => $this->establishment->id, 'product_id' => Product::first()->id, 'version' => 2, 'unit_price' => '480', 'valid_from' => now()->subSecond()]);
         cache()->flush();
@@ -182,6 +193,31 @@ class SignageTest extends FoundationTestCase
         $this->publish($this->tv1)->assertSessionHasErrors('publish');
         $this->withCookie(Signage::COOKIE, $this->tokens['TV01'])->get(route('tv.media', $image->checksum))->assertOk();
         $this->assertDatabaseHas('audit_events', ['action' => 'tv.published', 'target_id' => $this->tv1->id]);
+    }
+
+    public function test_tv_work_never_takes_the_lock_that_every_sale_takes(): void
+    {
+        // Doc 07 / D-15: TV content must not hold up a sale or a kitchen dispatch. Every POS command locks the
+        // establishment row; the TV work locks only its own rows, and reads its files outside any transaction.
+        $locks = [];
+        DB::listen(function ($query) use (&$locks) {
+            if (preg_match('/from `establishments`.*for update/i', $query->sql)) {
+                $locks[] = $query->sql;
+            }
+        });
+        $image = $this->upload('Promoção', UploadedFile::fake()->createWithContent('p.png', $this->png(640, 360)));
+        $playlist = $this->playlist('Entrada');
+        $this->post(route('adm.tvs.items.store', $playlist->id), ['version' => 1, 'type' => 'image', 'media_id' => $image->id])->assertRedirect();
+        $this->post(route('adm.tvs.items.store', $playlist->id), ['version' => 2, 'type' => 'menu'])->assertRedirect();
+        $item = $playlist->items()->firstOrFail();
+        $this->post(route('adm.tvs.items.move', [$playlist->id, $item->id, 'down']), ['version' => 3])->assertRedirect();
+        $this->configure($this->tv1, $playlist);
+        $this->post(route('adm.tvs.slots.store', $this->tv1->id), ['version' => 1, 'playlist_id' => $playlist->id, 'start' => '11:00', 'end' => '15:00'])->assertSessionHas('status');
+        $this->publish($this->tv1)->assertSessionHas('status');
+        $this->put(route('adm.tvs.media.state', $image->id), ['active' => 0])->assertRedirect();
+        $this->manifest('TV01', '?a=1')->assertOk();
+        $this->assertSame(1, TvPublication::count());
+        $this->assertSame([], $locks);
     }
 
     private function upload(string $title, UploadedFile $file): TvMedia

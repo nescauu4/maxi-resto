@@ -196,7 +196,7 @@ Sem impressora configurada, tudo continua a imprimir pelo navegador. Preencher a
 
 ## Atualização DEV-B (TVs) — 19/12/2026
 
-Vigésima segunda migration (`2026_12_16_085916_create_tv_signage`): imagens e vídeos, playlists, horários e publicações das TVs. Aplicar com `artisan migrate` (nunca `migrate:fresh`). Suíte: **171 testes MySQL** (no Linux falha a verificação do MySQL 8.4; entre as 22:00 e as 24:00 UTC, isto é, de 00:00 a 02:00 em Maputo, falham também 3 testes ERP antigos que usam a data UTC; não dependem do DEV-B).
+Vigésima segunda migration (`2026_12_16_085916_create_tv_signage`): imagens e vídeos, playlists, horários e publicações das TVs. Aplicar com `artisan migrate` (nunca `migrate:fresh`). Suíte, depois da revisão de 21/12/2026: **172 testes/2 646 asserções MySQL** (no Linux falha a verificação do MySQL 8.4; entre as 22:00 e as 24:00 UTC, isto é, de 00:00 a 02:00 em Maputo, falham também 3 testes ERP antigos que usam a data UTC; não dependem do DEV-B).
 
 Para carregar vídeos, o PHP portátil precisa de aceitar ficheiros maiores. Acrescentar ao fim de `.tools\php\php.ini` e reiniciar a aplicação:
 

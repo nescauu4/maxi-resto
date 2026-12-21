@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\Establishment;
 use App\Models\TvMedia;
+use App\Models\TvPublication;
 use App\Models\TvScreen;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
@@ -88,14 +89,19 @@ class PlayerController extends Controller
         ])->header('Cache-Control', 'no-store');
     }
 
-    /** A file of the TV's current publication; named by checksum, so the player may keep it for good. */
+    /**
+     * A file of the TV's current publication, or of the one it last said it plays: a TV that has not managed to download
+     * a new publication keeps playing the previous one whole, and without HTTPS it fetches those files again from here.
+     */
     public function media(Request $request, string $checksum): BinaryFileResponse|JsonResponse
     {
         $tv = Signage::player($request);
         if (! $tv) {
             return response()->json(['error' => 'revoked'], 401);
         }
-        $assets = collect(Signage::current($tv)?->data()['assets'] ?? [])->pluck('checksum');
+        $playing = TvScreen::where('device_id', $tv->id)->value('acknowledged_number');
+        $assets = TvPublication::where('device_id', $tv->id)->where(fn ($query) => $query->where('state', 'published')->orWhere('number', $playing ?? 0))
+            ->get()->flatMap(fn (TvPublication $publication) => $publication->data()['assets'])->pluck('checksum');
         abort_unless($assets->contains($checksum), 404);
         $media = TvMedia::where('establishment_id', $tv->establishment_id)->where('checksum', $checksum)->first();
         abort_unless(Signage::fileIntact($media), 404);

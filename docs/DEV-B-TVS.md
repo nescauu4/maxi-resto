@@ -63,7 +63,7 @@ Todas as alterações ficam na auditoria (`tv.media.*`, `tv.playlist.*`, `tv.scr
 
 ## Verificação
 
-Testes **`SignageTest`** (3 testes, 116 asserções):
+Testes **`SignageTest`** (4 testes, 134 asserções):
 
 - **TS-54 e AC-13:**
   - TV01 e TV02 com playlists diferentes recebem cada uma só os seus ficheiros;
@@ -89,6 +89,8 @@ Testes **`SignageTest`** (3 testes, 116 asserções):
   - os ficheiros usados só num horário entram na publicação;
   - conteúdo desativado bloqueia a próxima publicação, mas a TV que o tem continua a recebê-lo;
   - auditoria.
+- **Vendas não esperam pelas TVs** (revisão): carregar, editar playlists, programar, publicar e o sinal da TV nunca bloqueiam a linha do restaurante que cada venda e envio à cozinha bloqueiam.
+- **TV que ainda passa a publicação anterior** (revisão): continua a receber os ficheiros dessa publicação, mesmo os que a nova já não usa, até confirmar a nova.
 
 Navegador (servidor de desenvolvimento, Chromium, duas TVs em contextos separados):
 
@@ -101,6 +103,19 @@ Navegador (servidor de desenvolvimento, Chromium, duas TVs em contextos separado
 - Sem erros de JavaScript nem do servidor.
 
 O ensaio encontrou e corrigiu, antes da entrega, dois erros. Os ficheiros usados só nos horários não entravam na publicação. O leitor também não se guardava para arrancar sem servidor quando era aberto pela primeira vez.
+
+## Revisão (21/12/2026)
+
+A revisão encontrou e corrigiu quatro problemas:
+
+1. **Publicar podia atrasar as vendas.**
+   - **Antes:** as operações das TVs bloqueavam a mesma linha da base de dados que cada venda e cada envio à cozinha (doc 07: «alteração de conteúdo não deve interromper uma venda ou envio à cozinha»). Ao publicar, o servidor lia todos os vídeos para conferir o código de verificação com esse bloqueio ativo, por isso o POS podia ficar parado alguns segundos. Carregar um vídeo grande copiava-o também com o bloqueio ativo.
+   - **Agora:** cada operação bloqueia só a TV, a playlist ou o ficheiro em causa. A leitura dos ficheiros e a cópia do vídeo fazem-se antes de qualquer transação. Ao publicar, o servidor confere tudo fora do bloqueio e, já bloqueado, só confirma que a programação não mudou entretanto. Novo teste de regressão.
+2. **Sem HTTPS, a TV podia perder ficheiros da publicação anterior (TS-54).**
+   - **Antes:** o servidor só entregava os ficheiros da publicação em vigor. Uma TV que não conseguia descarregar a nova continuava na anterior, mas sem HTTPS volta a pedir os ficheiros ao servidor e recebia «não encontrado» para os que a nova já não usa.
+   - **Agora:** também entrega os da publicação que a TV diz estar a passar. Novo teste.
+3. **Arranque com o proxy ligado e a aplicação parada.** Com HTTPS, se só o Caddy responder (erro 502/503), o leitor guardado abre na mesma, como sem rede. Verificado no navegador.
+4. **Ficheiros que o browser da TV não abre.** Uma imagem ou um vídeo nesse caso passa ao item seguinte ao fim de 1 s, sem ciclos rápidos nem temporizadores duplicados.
 
 ## Antes de usar no PC
 
@@ -136,6 +151,7 @@ e reinicie a aplicação. Instalações novas feitas com `scripts\preparar-local
 - **Arranque sem servidor só com HTTPS** (limite do browser, não do sistema).
 - **Sem som, sem transições, sem orientação vertical,** sem ficheiros por URL externa e sem streaming. Os vídeos são descarregados inteiros, por isso devem ser curtos e comprimidos.
 - **Sem agenda por dia da semana nem por datas:** os horários repetem-se todos os dias.
+- **Publicação imediata:** não se marca uma hora para a publicação entrar em vigor (ADM-03); para mudar a certa hora usam-se os horários diários.
 - **O prazo de 12 horas dos preços** é uma proposta a validar no piloto (ADM-05).
 - **A integridade na TV confere o tamanho dos ficheiros,** não o código de verificação, para não sobrecarregar o browser da TV. O servidor confere o código ao publicar.
 - **A TV não confirma que a imagem está a aparecer no ecrã físico,** só que o leitor a passa.
