@@ -55,6 +55,8 @@ Responsáveis a nomear antes do piloto: operador de backup, custodiante de chave
 
 Restauro real exige parar escritas no servidor antigo e impedir dupla operação. Antes de reabrir, reconciliar pagamentos externos efetuados após o ponto restaurado; evitar nova cobrança de transação que o banco recebeu mas o backup perdeu.
 
+Atualização 21/12/2026 (OPS-A, DEC-022): o plano e o procedimento de ensaio acima existem no software. Há cópia completa diária verificada, incrementais por registos binários a cada 15 min, rotação 7+4, ensaio isolado até um ponto escolhido com reconciliações e medição de RTO/RPO, e evidência no ADM › Diagnóstico. Ainda não foram ensaiados no servidor do restaurante e os responsáveis estão por nomear. Faltam a cópia fora do local e a cifra. O restauro real é um procedimento de manutenção documentado em [OPS-A-COPIAS-E-RESTAURO.md](OPS-A-COPIAS-E-RESTAURO.md).
+
 ## Resposta a incidentes
 
 | Incidente | Comportamento do sistema | Ação operacional |

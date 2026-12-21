@@ -74,6 +74,7 @@ Uma primeira venda interna de ensaio não equivale a autorização de faturaçã
 | MVL-D | PWA/cache e acesso LAN seguro | MVL-C; ensaio de rede | Sem sucesso offline fictício; cache privado protegido — software implementado em 15/12/2026 ([relatório](FASE-5-MVL-D-PWA-REDE.md)); HTTPS por domínio próprio escolhido (DEC-019), por instalar; ensaio com telemóveis e rede reais por fazer |
 | DEV-A | Serviço/fila de impressão | POS-H; hardware ensaiado | TS-53; original/reimpressão claros — software implementado em 15/12/2026 ([relatório](DEV-A-IMPRESSAO.md)); ensaio com impressoras reais por fazer |
 | DEV-B | TVs independentes e playlists | ADM; catálogo; hardware | TS-54/TS-55; menus/preços validados — software implementado em 19/12/2026 ([relatório](DEV-B-TVS.md)); ensaio com TVs reais por fazer |
+| OPS-A | Cópias de segurança e restauro de ensaio | Doc 16; servidor | TS-56; ADM-06 com evidência verificada — software implementado em 21/12/2026 ([relatório](OPS-A-COPIAS-E-RESTAURO.md)); primeira cópia e ensaio no servidor do restaurante, disco externo e responsáveis por fazer |
 
 MVL segue o ERP na sequência geral pedida; contratos de pedidos/aprovação são preparados antes para evitar reescrita. TVs e impressão podem ser incrementos próprios conforme a operação exigir, mantendo os mesmos gates.
 
@@ -86,7 +87,7 @@ MVL segue o ERP na sequência geral pedida; contratos de pedidos/aprovação sã
 | Funcional | Cenários essenciais passaram no escopo habilitado |
 | Fiscal | Documentos e integração real validados antes de emissão |
 | Equipamentos | Quatro POS, KDS, impressora e TVs ensaiados conforme escopo |
-| Continuidade | Backup/restauro, energia/rede e responsáveis testados |
+| Continuidade | Backup/restauro, energia/rede e responsáveis testados (software de cópias e ensaio em OPS-A; falta o ensaio no servidor real) |
 | Formação | Caixa, gerente, cozinha e stock executam cenários sem assistência técnica constante |
 | Reversão | Procedimento para parar/recuperar sem duplicar pagamentos ou perder histórico |
 

@@ -96,7 +96,7 @@ Não misturar dataset de contagem com dataset de concorrência: cada cenário de
 | TS-53 | Impressora recebe trabalho mas confirmação falha | Job indeterminado; verificação/reimpressão marcada, sem nova venda | RN-22 |
 | TS-54 | Publicar TV01; interromper download de asset; TV02 com outra agenda | TV01 mantém manifesto anterior completo; TV02 inalterada | AC-13, RN-23 |
 | TS-55 | Revogar credencial de TV e tentar endpoint de administração | Acesso revogado; token de TV nunca concede ADM | PR-15 |
-| TS-56 | Restauro isolado até ponto escolhido | Totais/últimas referências reconciliados; tempo/perda medidos; impressão e APIs externas desativadas | NF-06 |
+| TS-56 | Restauro isolado até ponto escolhido | Totais/últimas referências reconciliados; tempo/perda medidos; impressão e APIs externas desativadas | NF-06 — automatizado em `BackupRestoreTest` (OPS-A); ensaio no servidor real por fazer |
 | TS-57 | Simular deadlock/timeout durante consumo de parcela | Retry idempotente ou falha integral; zero consumo parcial/duplicado | CT-01 |
 | TS-58 | Gerar exportação com filtro/âmbito do financeiro e tentar outro estabelecimento | Apenas dados autorizados; filtros/instante incluídos; exportação auditada | RN-19, RN-24 |
 

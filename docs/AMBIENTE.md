@@ -213,3 +213,22 @@ Para ensaiar:
 3. No browser da TV (ou noutro computador da rede), abrir `http://IP-do-servidor:8000/tv` e introduzir a credencial.
 
 Os ficheiros das TVs ficam em `restaurante-core/storage/app/private/tv` e devem entrar no backup. Preencher a ficha de ensaio de [DEV-B-TVS.md](DEV-B-TVS.md) para cada TV.
+
+## Atualização OPS-A (cópias e restauro) — 21/12/2026
+
+Vigésima terceira migration (`2026_12_21_083246_create_backup_runs`): registo das cópias e dos ensaios de restauro, para o ADM › Diagnóstico. Aplicar com `artisan migrate` (nunca `migrate:fresh`). Suíte: **177 testes/2 714 asserções MySQL** (com as mesmas exceções da secção DEV-B).
+
+Preparar as cópias, uma vez, com o MySQL a correr:
+
+```
+scripts\preparar-copias.ps1 -Testes
+```
+
+`-Testes` deixa também o utilizador de testes correr o teste das cópias reais. No servidor do restaurante basta `scripts\preparar-copias.ps1`. Depois:
+1. (Recomendado) no `.env`, `BACKUP_PATH=` com a pasta num disco externo.
+2. `..\.tools\php\php.exe artisan copia:criar` dentro de `restaurante-core`: primeira cópia completa.
+3. `scripts\agendar-copias.ps1` no PowerShell como administrador: cópias automáticas a cada 15 minutos.
+4. `..\.tools\php\php.exe artisan copia:ensaiar --utilizador=admin1`: primeiro ensaio de restauro (pede a palavra-passe).
+5. Guardar a `APP_KEY` do `.env` num local seguro separado das cópias.
+
+Funcionamento, ensaio, restauro real e limites em [OPS-A-COPIAS-E-RESTAURO.md](OPS-A-COPIAS-E-RESTAURO.md).

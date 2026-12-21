@@ -100,4 +100,6 @@ Atualização 19/12/2026 (DEV-B): implementado em software em ADM › TVs (DEC-0
 
 Painel discreto: servidor, base de dados, espaço, fila de impressão, último backup verificável, resultado de restauro de ensaio, dispositivos e erros pendentes. «Backup efetuado» exige evidência de ficheiro válido e verificação; não apenas tarefa agendada.
 
+Atualização 21/12/2026 (OPS-A): o ADM › Diagnóstico mostra a última cópia completa e incremental verificadas, as tentativas falhadas, o último ensaio de restauro (resultado, tempo, perda, responsável), a pasta e o espaço livre, e alertas: sem cópia há mais de 26 h, incremental há mais de 30 min, mesmo disco do servidor, ensaio em falta, falhado ou com mais de 30 dias. Não arranca cópias nem restauros; o ensaio é um comando no servidor com reautenticação ([OPS-A-COPIAS-E-RESTAURO.md](OPS-A-COPIAS-E-RESTAURO.md)).
+
 Na fase sem cloud, não apresentar botão de sincronização funcional nem contador fictício. Reservar apenas documentação da evolução. Ações de restauro, exportação sensível e revogação de dispositivos requerem competência, reautenticação e confirmação do alvo real.

@@ -56,6 +56,8 @@ TVs: duas agendas distintas, publicação interrompida, vídeo sem Internet, rei
 
 Preencher antes do piloto: gerente responsável por autorizações; responsável de stock; financeiro/reconciliação; administrador técnico; backup/chaves; suporte de rede/energia; aprovador de entrada em operação. Não preencher com pessoas inventadas.
 
+Atualização 21/12/2026 (OPS-A): as cópias e o ensaio de restauro existem no software. Antes do piloto: nomear o operador de backup, o custodiante de chaves (guarda a APP_KEY) e o aprovador de restauro; escolher o disco externo; fazer e registar o primeiro ensaio no servidor (ficha em [OPS-A-COPIAS-E-RESTAURO.md](OPS-A-COPIAS-E-RESTAURO.md)).
+
 Recolher volume de produtos, pedidos/dia, picos simultâneos, tamanho de ficheiros/retensão, horários/turnos e duração aceitável de interrupção. Comparar com metas de ensaio do documento 16. Recurso insuficiente resulta em ajuste de arquitetura/equipamento ou escopo, não em promessa verbal.
 
 ## Registo de risco e resposta
