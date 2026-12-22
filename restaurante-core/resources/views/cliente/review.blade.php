@@ -2,25 +2,24 @@
 @section('title', 'Rever o pedido')
 @section('session'){{ $session->table->name }} · código <strong>{{ $session->code }}</strong>@endsection
 @section('content')
-<h1 class="h4">Rever o pedido</h1>
-@if($changed)<div class="alert alert-warning" role="alert">O preço de um ou mais produtos mudou enquanto revia o pedido. Confira os valores novos antes de enviar.</div>@endif
+<div class="heading"><div><h1>Rever o pedido</h1></div><div class="headActions"><a class="btn basic" href="{{ route('cliente.index') }}">@include('ui.icon', ['name' => 'ArrowLeft'])Voltar ao menu</a></div></div>
+@if($changed)<div class="notice wait" role="alert">@include('ui.icon', ['name' => 'CircleAlert'])<div>O preço de um ou mais produtos mudou enquanto revia o pedido. Confira os valores novos antes de enviar.</div></div>@endif
 <form method="post" action="{{ route('cliente.store') }}">@csrf<input type="hidden" name="command_key" value="{{ $commandKey }}">
-<section class="workspace-card mb-3"><h2 class="visually-hidden">Produtos</h2>
-<ul class="list-unstyled mb-0">
+<section class="panel"><div class="panelTop"><h2>Produtos</h2></div>
+<div class="detailList">
 @foreach($lines as $line)
 @php($s = $line['snapshot'])
-<li class="border-bottom py-2"><div class="d-flex justify-content-between gap-2"><span><strong>{{ \App\Support\Money::quantityDisplay($s['quantity']) }} {{ $s['unit'] }}</strong> {{ $s['name'] }}</span><span class="text-nowrap">{{ \App\Support\Money::display($s['total_cents']) }}</span></div>
-<span class="small text-secondary d-block">{{ \App\Support\Money::unitDisplay($s['unit_price']) }} MZN por {{ $s['unit'] }}@if($line['changed']) · <strong class="text-danger">preço alterado</strong>@endif</span>
-@if($line['note'])<span class="small d-block">{{ $line['note'] }}</span>@endif
+<article class="entry"><div class="keyline"><strong>{{ \App\Support\Money::quantityDisplay($s['quantity']) }} {{ $s['unit'] }} {{ $s['name'] }}</strong><strong>{{ \App\Support\Money::display($s['total_cents']) }}</strong></div>
+<p>{{ \App\Support\Money::unitDisplay($s['unit_price']) }} MZN por {{ $s['unit'] }}@if($line['changed']) · <strong class="text-danger">preço alterado</strong>@endif</p>
+@if($line['note'])<p>{{ $line['note'] }}</p>@endif
 <input type="hidden" name="items[{{ $line['product']->id }}][quantity]" value="{{ \App\Support\Money::quantityInput($s['quantity']) }}">
 <input type="hidden" name="items[{{ $line['product']->id }}][note]" value="{{ $line['note'] }}">
-<input type="hidden" name="items[{{ $line['product']->id }}][price_version]" value="{{ $s['price_version'] }}"></li>
+<input type="hidden" name="items[{{ $line['product']->id }}][price_version]" value="{{ $s['price_version'] }}"></article>
 @endforeach
-</ul>
-<p class="mt-3 mb-0 d-flex justify-content-between"><span>Total</span><strong>{{ \App\Support\Money::display(collect($lines)->sum(fn ($line) => $line['snapshot']['total_cents'])) }}</strong></p>
+</div>
+<div class="due"><div class="keyline"><span>Total</span><strong>{{ \App\Support\Money::display(collect($lines)->sum(fn ($line) => $line['snapshot']['total_cents'])) }}</strong></div></div>
 </section>
-<p class="small text-secondary">O pedido fica à espera da aprovação do garçom. Só depois vai para a cozinha. O pagamento é feito no caixa.</p>
-<button class="btn btn-dark btn-lg w-100 mb-2">Enviar pedido</button>
+<p class="none">O pedido fica à espera da aprovação do garçom. Só depois vai para a cozinha.</p>
+<div class="phoneBar"><button class="btn payNow">@include('ui.icon', ['name' => 'Send'])Enviar pedido</button></div>
 </form>
-<a class="btn btn-outline-dark w-100" href="{{ route('cliente.index') }}">Voltar ao menu</a>
 @endsection

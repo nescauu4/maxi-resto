@@ -1,12 +1,12 @@
 @extends('layouts.app')
 @section('title', 'Cozinha · Sistema de Restaurante')
 @section('content')
-<p class="eyebrow mb-1">COZINHA</p><h1 class="h3">Vincular o ecrã de cozinha</h1>
-<section class="workspace-card mt-4" style="max-width:620px">
-@if($revoked ?? false)<p class="alert alert-warning">A vinculação anterior já não é válida. Introduza uma credencial ativa emitida no ADM.</p>@endif
-<p class="text-secondary">Introduza a credencial emitida no ADM para o dispositivo KDS. As ações ficam registadas em nome do funcionário com sessão iniciada e deste ecrã.</p>
-<form method="post" action="{{ route('kds.bind') }}">@csrf
-<label class="form-label" for="display-secret">Credencial do dispositivo</label><input class="form-control" type="password" id="display-secret" name="display_secret" autocomplete="off" minlength="64" maxlength="64" required>
-<button class="btn btn-dark mt-3">Vincular ecrã</button></form>
+<div class="heading"><div><h1>Vincular o ecrã de cozinha</h1></div></div>
+<section class="panel"><div class="panelTop"><h2>@include('ui.icon', ['name' => 'Monitor'])Identifique o ecrã</h2></div><div class="pad">
+@if($revoked ?? false)<div class="notice wait">@include('ui.icon', ['name' => 'CircleAlert'])<div>A vinculação anterior já não é válida. Introduza uma credencial ativa emitida na administração.</div></div>@endif
+<form class="editForm" method="post" action="{{ route('kds.bind') }}">@csrf
+<p>Introduza a credencial emitida na administração para o dispositivo KDS. As ações ficam registadas em nome do funcionário com sessão iniciada e deste ecrã.</p>
+<label for="display-secret">Credencial do dispositivo<input class="form-control" type="password" id="display-secret" name="display_secret" autocomplete="off" minlength="64" maxlength="64" required></label>
+<div class="inline"><button class="btn mainBtn">Vincular ecrã</button><a class="btn basic" href="{{ route('home') }}">Voltar ao início</a></div></form></div>
 </section>
 @endsection

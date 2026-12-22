@@ -2,7 +2,7 @@
 @section('heading','Configurações')
 @section('description','Dados de apresentação do estabelecimento.')
 @section('adm-content')
-<form method="post" action="{{ route('adm.settings.update') }}" class="workspace-card">
+<form method="post" action="{{ route('adm.settings.update') }}" class="panel pad">
     @csrf @method('PUT')<input type="hidden" name="version" value="{{ old('version',$establishment->version) }}">
     <div class="row g-3">
         <div class="col-md-6"><label for="name" class="form-label">Nome de apresentação</label><input class="form-control" id="name" name="name" value="{{ old('name',$establishment->name) }}" maxlength="160" required></div>
@@ -14,7 +14,7 @@
     </div>
     <p class="text-secondary small mt-3">Os parâmetros fiscais e os meios de pagamento serão configurados nas entregas correspondentes.</p>
     @include('adm.partials.confirm',['formId'=>'settings'])
-    <button class="btn btn-dark mt-3">Guardar configurações</button>
+    <button class="btn mainBtn mt-3">Guardar configurações</button>
 </form>
 @endsection
 

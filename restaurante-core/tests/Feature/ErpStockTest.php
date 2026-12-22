@@ -155,6 +155,7 @@ class ErpStockTest extends FoundationTestCase
         $this->signedIn($cashier)->get(route('erp.index'))->assertRedirect(route('erp.customers'));
         $this->signedIn($cashier)->get(route('erp.stock'))->assertForbidden();
         $this->signedIn($cashier)->get(route('erp.purchases'))->assertForbidden();
+        $this->signedIn($this->stock)->get(route('erp.suppliers'))->assertOk()->assertSee('href="'.route('erp.suppliers', ['edit' => $this->supplier->id]).'"', false);
     }
 
     public function test_receipt_without_required_lot_or_expiry_is_refused_atomically(): void

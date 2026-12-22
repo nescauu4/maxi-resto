@@ -15,28 +15,28 @@
             default => (string) $value,
         };
     };
-    $badges = ['Provisório' => 'text-bg-warning', 'Indisponível' => 'text-bg-secondary', 'Vencido (bloqueado)' => 'text-bg-danger', 'Vence hoje' => 'text-bg-warning'];
+    $badges = ['Provisório' => 'wait', 'Indisponível' => 'grey', 'Vencido (bloqueado)' => 'bad', 'Vence hoje' => 'wait'];
 @endphp
 <nav class="nav nav-pills gap-1 mb-3" aria-label="Relatórios">
 @foreach(\App\Actions\Erp\Reports::REPORTS as $key => $label)
 <a class="nav-link {{ $report === $key ? 'active' : '' }}" @if($report === $key) aria-current="page" @endif href="{{ route('erp.reports', ['relatorio' => $key, 'de' => $from->toDateString(), 'ate' => $to->toDateString()]) }}">{{ $label }}</a>
 @endforeach
 </nav>
-<form class="filter-bar d-flex flex-wrap gap-2 align-items-end mb-3" method="get" action="{{ route('erp.reports') }}">
+<form class="panel filters d-flex flex-wrap gap-2 align-items-end mb-3" method="get" action="{{ route('erp.reports') }}">
 <input type="hidden" name="relatorio" value="{{ $report }}">
 <div><label class="form-label small mb-1" for="p-from">De</label><input class="form-control form-control-sm" type="date" id="p-from" name="de" value="{{ $from->toDateString() }}"></div>
 <div><label class="form-label small mb-1" for="p-to">Até (inclusive)</label><input class="form-control form-control-sm" type="date" id="p-to" name="ate" value="{{ $to->toDateString() }}"></div>
-<button class="btn btn-outline-dark btn-sm">Ver período</button><span class="small text-secondary">Dias inteiros na hora de Maputo; até {{ \App\Http\Controllers\Erp\ReportController::MAX_DAYS }} dias.</span>
+<button class="btn basic tiny">Ver período</button><span class="small text-secondary">Dias inteiros na hora de Maputo; até {{ \App\Http\Controllers\Erp\ReportController::MAX_DAYS }} dias.</span>
 @error('de')<div class="text-danger small w-100">{{ $message }}</div>@enderror
 @error('ate')<div class="text-danger small w-100">{{ $message }}</div>@enderror</form>
 @foreach($tables as $table)
-<section class="workspace-card mb-4" aria-labelledby="t-{{ $loop->index }}">
+<section class="panel pad mb-4" aria-labelledby="t-{{ $loop->index }}">
 <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-2">
 <h2 class="h5 mb-0" id="t-{{ $loop->index }}">{{ $table['title'] }}</h2>
 @can('reports.export')
 <form method="post" action="{{ route('erp.reports.export') }}">@csrf
 <input type="hidden" name="tabela" value="{{ $table['key'] }}"><input type="hidden" name="de" value="{{ $from->toDateString() }}"><input type="hidden" name="ate" value="{{ $to->toDateString() }}">
-<button class="btn btn-outline-dark btn-sm">Exportar CSV</button></form>
+<button class="btn basic tiny">Exportar CSV</button></form>
 @endcan
 </div>
 <div class="row g-2 mb-3">
@@ -49,14 +49,14 @@
 @if($table['rows'] === [])
 <p class="text-secondary mb-0">Sem registos neste período.</p>
 @else
-<div class="table-responsive list-panel"><table class="table table-sm align-middle mb-0"><thead><tr>
+<div class="panel tableBox"><table class="table gridTable"><thead><tr>
 @foreach($table['columns'] as $column)<th @class(['text-end' => in_array($column['type'], ['money', 'quantity', 'percent'], true)]) @if($loop->first && $column['type'] === 'text') style="min-width: 12rem" @endif>{{ $column['label'] }}</th>@endforeach
 </tr></thead><tbody>
 @foreach($table['rows'] as $row)<tr>
 @foreach($row as $i => $value)
 @php($type = $table['columns'][$i]['type'])
 <td @class(['text-end text-nowrap' => in_array($type, ['money', 'quantity', 'percent'], true), 'text-danger' => $type === 'money' && is_int($value) && $value < 0])>
-@if(is_string($value) && isset($badges[$value]))<span class="badge {{ $badges[$value] }}">{{ $value }}</span>@else{{ $cell($value, $type) }}@endif</td>
+@if(is_string($value) && isset($badges[$value]))<span class="flag {{ $badges[$value] }}">{{ $value }}</span>@else{{ $cell($value, $type) }}@endif</td>
 @endforeach
 </tr>@endforeach
 </tbody></table></div>

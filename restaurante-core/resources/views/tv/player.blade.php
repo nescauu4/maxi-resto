@@ -6,21 +6,21 @@
 <meta name="robots" content="noindex">
 <title>{{ $tv->name }}{{ $preview ? ' · pré-visualização' : '' }}</title>
 <style>
-html,body{margin:0;height:100%;background:#000;color:#f5f1e8;font-family:"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;cursor:none}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:Roboto,"Segoe UI",Arial,sans-serif;overflow:hidden;cursor:none}
 #stage{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
 #stage img,#stage video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000}
-.menu{box-sizing:border-box;width:100%;height:100%;padding:5vh 6vw;display:flex;flex-direction:column;background:#14110d}
-.menu h1{margin:0 0 3vh;font-size:7vh;font-weight:700;letter-spacing:.02em;color:#f2c14e}
+.menu{box-sizing:border-box;width:100%;height:100%;padding:5vh 6vw;display:flex;flex-direction:column;background:#06687c}
+.menu h1{margin:0 0 3vh;font-size:7vh;font-weight:700;letter-spacing:0;color:#fff;border-bottom:.3vh solid #ffffff40;padding-bottom:2vh}
 .menu .rows{flex:1;display:flex;flex-direction:column;justify-content:flex-start}
-.menu .category{font-size:3.4vh;text-transform:uppercase;letter-spacing:.12em;color:#b9ad97;margin:2.2vh 0 .8vh}
+.menu .category{font-size:3.4vh;text-transform:uppercase;letter-spacing:.12em;color:#bfe3ea;margin:2.2vh 0 .8vh}
 .menu .row{display:flex;align-items:baseline;font-size:4.6vh;line-height:1.35}
 .menu .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.menu .dots{flex:1;border-bottom:.35vh dotted #6b6050;margin:0 1.2vw;min-width:2vw;transform:translateY(-1vh)}
+.menu .dots{flex:1;border-bottom:.35vh dotted #5da3b0;margin:0 1.2vw;min-width:2vw;transform:translateY(-1vh)}
 .menu .price{white-space:nowrap;font-weight:700}
-.menu .page{font-size:2.6vh;color:#8d826f;text-align:right}
-.standby{font-size:3vh;color:#5d574d;text-align:center}
-.preview-bar{position:fixed;left:0;right:0;top:0;z-index:5;background:#f2c14e;color:#14110d;font:600 15px/1.4 Arial,sans-serif;padding:8px 14px;cursor:auto}
-.preview-bar a{color:#14110d}
+.menu .page{font-size:2.6vh;color:#bfe3ea;text-align:right}
+.standby{font-size:3vh;color:#8ea6b5;text-align:center}
+.preview-bar{position:fixed;left:0;right:0;top:0;z-index:5;background:#fff3dc;color:#8c540d;font:600 15px/1.4 Arial,sans-serif;padding:8px 14px;cursor:auto}
+.preview-bar a{color:#8c540d}
 body.preview #stage{top:44px}
 .preview-bar ul{margin:4px 0 0;padding-left:18px;font-weight:400}
 </style>

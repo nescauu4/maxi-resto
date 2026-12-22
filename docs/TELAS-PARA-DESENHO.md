@@ -2,7 +2,7 @@
 
 Pedido do responsável em 21/12/2026: o desenho das telas passa a ser feito no Codex. O Claude aplica depois o desenho a todo o sistema (Blade, CSS e JavaScript), sem mexer nas regras.
 
-**Estado (21/12/2026):** lote 1 entregue pelo Codex e aplicado ao sistema pelo Claude (C1, C3, P2, P3, P4, P5, P6, P8). Seguem os lotes 2 e 3.
+**Estado (22/12/2026):** encerrado. O responsável aprovou `design/restaurante-gestao-pos.html` e esse desenho foi aplicado às 73 telas (DEC-025; ver docs/10, «Desenho aprovado aplicado»). Os lotes 2 e 3 já não são precisos. Este documento fica como inventário das telas; não voltar a usar as maquetes do lote 1 como referência.
 
 Este documento diz ao Codex **quantas telas fazer, o que cada uma mostra e como entregar**.
 

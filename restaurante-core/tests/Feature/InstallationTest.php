@@ -33,6 +33,7 @@ class InstallationTest extends FoundationTestCase
         $this->post('/adm/installation/halls', $data)->assertRedirect('/adm/installation/halls');
         $hall = Hall::where('code', 'S01')->firstOrFail();
         $this->assertDatabaseHas('audit_events', ['action' => 'halls.created', 'target_id' => $hall->id]);
+        $this->get('/adm/installation/halls')->assertOk()->assertSee('href="'.route('adm.installation.edit', ['kind' => 'halls', 'id' => $hall->id]).'"', false);
         $this->postJson('/adm/installation/halls', $data)->assertUnprocessable()->assertJsonValidationErrors('code');
         $this->put("/adm/installation/halls/$hall->id", array_merge($data, ['name' => 'Sala principal', 'version' => 1]))->assertRedirect();
         $this->putJson("/adm/installation/halls/$hall->id", $data + ['version' => 1])->assertUnprocessable()->assertJsonValidationErrors('version');

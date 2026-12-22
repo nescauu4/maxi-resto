@@ -225,4 +225,36 @@ class ErpReportsTest extends FoundationTestCase
             $this->signedIn($this->manager)->get(route('erp.reports', ['relatorio' => $report]))->assertOk()->assertSee(Reports::REPORTS[$report]);
         }
     }
+
+    public function test_home_figures_match_the_sales_report_by_maputo_day_and_need_the_reports_permission(): void
+    {
+        $this->sale(['P02' => '1']);
+        $older = $this->sale(['P04' => '2']);
+        $today = CarbonImmutable::now('Africa/Maputo')->startOfDay();
+        // One minute before midnight in Maputo belongs to the day before, although it is 21:59 in UTC.
+        Sale::whereKey($older->id)->update(['confirmed_at' => $today->subMinute()->utc()]);
+
+        $figures = $this->signedIn($this->finance)->get('/')->assertOk()->assertSee('Vendas líquidas')->viewData('figures');
+        $this->assertSame([20000, 30000], array_slice($figures['chart']['current'], -2));
+        $this->assertSame(['P02 · Hambúrguer'], array_column($figures['sold'], 0));
+        $this->assertSame([], $figures['margins']);
+        $this->assertSame(50000, array_sum(array_column($figures['months'], 1)));
+        $this->assertSame(30000, collect($this->build('vendas')['vendas.produtos']['summary'])->keyBy('label')['Receita líquida']['value']);
+
+        $this->signedIn($this->cashier)->get('/')->assertOk()->assertDontSee('Vendas líquidas')->assertDontSee('300,00 MZN')->assertViewHas('figures', null);
+    }
+
+    public function test_the_catalogue_list_filters_by_text_category_state_and_unit(): void
+    {
+        $names = fn (array $filters) => $this->signedIn($this->stock)->get(route('pos.catalog', $filters))->assertOk()->viewData('products')->pluck('code')->sort()->values()->all();
+        $this->products['P04']->update(['active' => false]);
+
+        $this->assertSame(['B02'], $names(['q' => 'gua']));
+        $this->assertSame(['P02', 'P04'], $names(['q' => 'P0']));
+        $this->assertSame(['I01'], $names(['unit' => 'kg']));
+        $this->assertSame(['B01', 'B02', 'P02'], $names(['state' => 'on']));
+        $this->assertSame(['I01', 'P04'], $names(['state' => 'off']));
+        $this->assertSame([], $names(['category' => 999999]));
+        $this->getJson(route('pos.catalog', ['state' => 'outro']))->assertUnprocessable();
+    }
 }

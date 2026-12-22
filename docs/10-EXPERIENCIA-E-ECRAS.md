@@ -1,25 +1,36 @@
 # Experiência de utilização e ecrãs
 
-Versão 0.2. Direção visual confirmada; campos, ações, estados e layouts funcionais propostos. Não contém mockups visuais aprovados nem aplicação renderizada.
+Versão 0.2. Direção visual aprovada em DEC-025; campos, ações, estados e layouts funcionais propostos.
 
 ## Direção visual
 
-Branco, simples, em português, com preços em MZN. POS: categorias à esquerda, produtos ao centro e carrinho à direita. Priorizar ações frequentes e reduzir elementos decorativos. Marca ainda por definir; não usar «NezTech ERP».
+Claro, simples, em português, com preços em MZN, segundo o protótipo aprovado (DEC-025). Priorizar ações frequentes e reduzir elementos decorativos. Marca ainda por definir; não usar «NezTech ERP».
 
-### Desenho do Codex aplicado (DEC-024, lote 1, 21/12/2026)
+### Desenho aprovado aplicado (DEC-025, 22/12/2026)
 
-O visual do sistema segue as maquetes do Codex em `design/` (lote 1: folha de componentes + C1, C3, P2, P3, P4, P5, P6, P8). O DEC-023 (desenho anterior do POS) foi substituído. Identidade: terracota `#ad432a` para a ação principal, superfícies creme (`#fffefa` sobre `#f4f2ed`), verde-floresta `#25362d` na barra do POS, no talão e nos totais; tipo de letra Schibsted Grotesk (SIL OFL, servido pela compilação, sem Internet); ícones de linha em `resources/views/ui/icon.blade.php`.
+A referência visual de todo o sistema é `design/restaurante-gestao-pos.html`. Substitui os aspetos anteriores (DEC-023 e DEC-024). Só mudaram vistas, CSS e JavaScript, mais as consultas de leitura indicadas em baixo; rotas de escrita, regras, permissões e base de dados ficaram iguais.
 
-- **Como foi aplicado:** `design/base.css` foi convertido em `resources/css/theme.css` (as regras de elementos ficam limitadas a páginas com a classe `ds`, para o ADM/ERP/MVL não mudarem de forma); acertos próprios no fim de `resources/css/app.css`. Uma página do POS passa a usar o desenho com `@section('ds', true)`.
-- **Entrar** e **Início**: ecrã dividido (painel verde + formulário) e cartões de módulos; o cabeçalho comum (`layouts/app`) usa a barra clara do desenho.
-- **Balcão** (`/pos`): faixa «Venda de balcão» com «Novo pedido», rascunhos, últimas vendas, terminal e últimos fechos.
-- **Venda** (`/pos/pedidos/{id}`): pesquisa, «×N», separadores de categoria com ícone (refeições, bebidas, sobremesas, ao peso — por palavra no nome da categoria, `App\Support\CategoryStyle`), botões de produto com contador quando já estão no talão, talão à direita com −/quantidade/+, remover, observação, desconto, atualizar preços e «Cobrar» com o total.
-- **Pagamento** (`/pos/vendas/{id}`): resumo e saldo à esquerda; à direita meios em botões, montante e dinheiro entregue, valores rápidos (exato e arredondados a 100, 500 e 1000, recalculados quando o montante muda) e troco previsto. O troco registado continua a ser calculado pelo servidor. Sem teclado numérico (o desenho não o tem).
-- **Mesas**: legenda com contagens, mesas por salão (livre / ocupada / conta pedida / prontos), tocar numa mesa livre abre-a; lateral com atendimentos abertos e «Juntar várias mesas».
-- **Atendimento de mesa** e **Caixa**: cartões do desenho; contagem cega em destaque.
-- As restantes páginas do POS (pendentes, canais, catálogo, saídas, B2B, fechos) ficam com a barra nova e as cores do tema, à espera dos lotes 2 e 3.
+**Ficheiros**
 
-Funciona sem JavaScript (cada toque adiciona 1; filtros, «×N» e valores rápidos precisam dele). Por validar no ecrã táctil real (tamanho, toque, luz da sala).
+- `resources/css/theme.css`: estilos convertidos do protótipo. Não editar à mão; os acertos do sistema ficam em `resources/css/app.css`.
+- `resources/fonts/`: Roboto 400 e 700 (SIL OFL), servida pela compilação, sem Internet. Ícones Lucide (licença ISC) desenhados no servidor por `App\Support\Icon`.
+- `layouts/backoffice`: moldura da gestão, usada pelo Início, catálogo, ERP e ADM; o menu vem de `App\Support\BackofficeMenu` e só mostra o que a conta pode abrir.
+- `pos/layout`, `kds/index`, `mvl/layout`, `cliente/layout`: molduras da operação.
+- `<x-drawer>` (painel lateral, `resources/views/components/drawer.blade.php`), `<x-state>` (etiqueta de estado do ERP), `ui/art` (ilustrações), `ui/messages`, `ui/help`.
+
+**Por módulo**
+
+- **Gestão**: coluna de módulos (Gestão, POS, Admin), menu lateral escuro, barra superior com «+», ajuda e conta. O Início tem o gráfico das vendas líquidas dos últimos 7 dias, mais vendidos, mais rentáveis, últimos 6 meses e cozinha de hoje. Sem a permissão de relatórios, esses números não aparecem.
+- **Listas e fichas**: painel com título, referência a azul, seta no fim da linha. Os formulários «Novo…» abrem num painel lateral; se o servidor recusar os dados, o mesmo painel reabre com o erro e o que foi escrito.
+- **POS**: barra azul-petróleo com o menu num painel à esquerda; venda com produtos à esquerda e talão à direita, «Opções» e «REGISTAR» no fundo; pagamento com meios em botões e troco previsto (o registado continua a ser o do servidor); mapa de mesas com a mesa escolhida ao lado; atendimento de mesa igual à venda, com «Cobrar» e «Enviar para a cozinha».
+- **Cozinha**: separadores «Ativos» e «Por entregar», três colunas por estado. A entrega continua a ser confirmada no POS ou no MVL, por isso não há botão «Entregue».
+- **MVL, cliente QR, TV, entrada, erros e impressão**: mesmas cores, letra e componentes. O papel impresso continua a preto e branco.
+
+**Do protótipo ficou de fora**, por não existir no sistema: IVA e faturação, Autoridade Tributária, loja online, aplicações, vales, pedidos agendados, separador «Entregues», marcas, variações e disposições de ecrã.
+
+**Acrescentos de leitura**: `SalesOverview` (números do Início, com o mesmo cálculo do relatório de vendas), filtros por texto, categoria, estado e unidade no catálogo, e as últimas cinco vendas na Caixa.
+
+Sem JavaScript continua a ser possível registar uma venda de balcão; os painéis laterais (incluindo «Cobrar» nas mesas), filtros, «×N» e valores rápidos precisam dele. Por validar no ecrã táctil, na TV da cozinha e nos telemóveis reais.
 
 Proposta: componentes partilhados de formulário, botão, tabela, diálogo, aviso, total e estado. Erros explicam o problema e a ação possível. Estados não dependem só de cor. Operações sensíveis apresentam objeto, consequência e valor antes de confirmação.
 

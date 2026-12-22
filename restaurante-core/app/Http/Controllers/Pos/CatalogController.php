@@ -14,14 +14,22 @@ final class CatalogController extends Controller
 {
     public function index(Request $request): mixed
     {
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:120'], 'category' => ['nullable', 'integer'], 'state' => ['nullable', 'in:on,off'], 'unit' => ['nullable', 'in:un,kg,L']]);
         $categories = Category::where('establishment_id', $request->user()->establishment_id)->orderBy('name')->get();
-        $products = Product::where('establishment_id', $request->user()->establishment_id)->with('category')->orderBy('name')->paginate(20);
+        $products = Product::where('establishment_id', $request->user()->establishment_id)->with('category')
+            ->when($filters['q'] ?? null, fn ($query, $text) => $query->where(fn ($q) => $q->where('name', 'like', '%'.$text.'%')->orWhere('code', 'like', '%'.$text.'%')))
+            ->when($filters['category'] ?? null, fn ($query, $category) => $query->where('category_id', $category))
+            ->when($filters['unit'] ?? null, fn ($query, $unit) => $query->where('base_unit', $unit))
+            ->when($filters['state'] ?? null, fn ($query, $state) => $state === 'on'
+                ? $query->where('active', true)->where('pos_enabled', true)
+                : $query->where(fn ($q) => $q->where('active', false)->orWhere('pos_enabled', false)))
+            ->orderBy('name')->paginate(20)->withQueryString();
         $prices = $products->getCollection()->mapWithKeys(fn ($p) => [$p->id => Catalog::currentPrice($p)]);
         $accounts = ReceivingAccount::where('establishment_id', $request->user()->establishment_id)->get();
 
         $stockLocations = StockLocation::where('establishment_id', $request->user()->establishment_id)->where('active', true)->orderBy('name')->get();
 
-        return view('pos.catalog', compact('categories', 'products', 'prices', 'accounts', 'stockLocations'));
+        return view('pos.catalog', compact('categories', 'products', 'prices', 'accounts', 'stockLocations', 'filters'));
     }
 
     public function edit(Request $request, int $id): mixed

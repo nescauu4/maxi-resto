@@ -10,8 +10,8 @@ const offlinePage = () => {
         ? 'Nada do que fizer agora fica registado. O que enviou antes de a ligação cair pode ou não ter chegado: confirme no ecrã quando a ligação voltar.'
         : 'Não é possível ver o menu nem enviar pedidos agora. Se precisar, chame o garçom pessoalmente.';
     return '<!doctype html><html lang="pt-MZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-        + '<title>Sem ligação</title><style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#20252a;margin:0;padding:2rem 1.25rem;max-width:32rem}'
-        + 'h1{font-size:1.35rem}p{line-height:1.5}button{font:inherit;padding:.7rem 1.1rem;border-radius:.45rem;border:0;background:#20252a;color:#fff}</style></head>'
+        + '<title>Sem ligação</title><style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#333;background:#ebf1f6;margin:0;padding:2rem 1.25rem;max-width:32rem}'
+        + 'h1{font-size:1.35rem}p{line-height:1.5}button{font:inherit;padding:.7rem 1.1rem;border-radius:.3rem;border:0;background:#1199f3;color:#fff}</style></head>'
         + '<body><h1>Sem ligação ao servidor do restaurante</h1><p>' + text + '</p>'
         + '<p><button type="button" onclick="location.reload()">Tentar de novo</button></p></body></html>';
 };

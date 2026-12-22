@@ -7,7 +7,7 @@
 @if($base['expected'])<div class="alert alert-warning" role="alert">O sistema está configurado para <strong>{{ $base['expected'] }}</strong> (HTTPS), mas o QR usaria <strong>{{ $base['url'] }}</strong>. Os telemóveis devem abrir o endereço do certificado: indique {{ $base['expected'] }}.</div>@endif
 @if($base['local'])<div class="alert alert-warning" role="alert">O endereço <strong>{{ $base['url'] }}</strong> só funciona no próprio servidor: os telemóveis dos clientes não o conseguem abrir. Volte e indique o endereço do servidor na rede do restaurante.</div>@endif
 <p class="small text-secondary">Endereço nos códigos: <strong>{{ $base['url'] }}</strong>. Teste um código com um telemóvel ligado à rede do restaurante antes de imprimir todos.</p>
-<button type="button" class="btn btn-dark" data-print-now>Imprimir</button> <a class="btn btn-outline-dark" href="{{ route('adm.qr.index') }}">Voltar</a>
+<button type="button" class="btn mainBtn" data-print-now>Imprimir</button> <a class="btn basic" href="{{ route('adm.qr.index') }}">Voltar</a>
 </div>
 <div class="qr-print">
 @forelse($codes as $code)

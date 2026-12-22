@@ -1,1 +1,1 @@
-<div class="alert alert-warning" role="alert">{{ $message }}</div>
+<div class="notice wait" role="alert">@include('ui.icon', ['name' => 'CircleAlert'])<div>{{ $message }}</div></div>

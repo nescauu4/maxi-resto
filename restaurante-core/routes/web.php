@@ -8,6 +8,7 @@ use App\Http\Controllers\Adm\PrinterController;
 use App\Http\Controllers\Adm\QrController;
 use App\Http\Controllers\Adm\SignageController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PwaController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,7 +23,7 @@ Route::get('/sw.js', [PwaController::class, 'serviceWorker'])->name('pwa.sw');
 Route::get('/equipa.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
 Route::get('/device/{kind}/identity', [InstallationController::class, 'deviceIdentity'])->middleware('throttle:30,1')->where('kind', 'POS|KDS|TV|PRINT');
 Route::middleware(['auth', 'active.session'])->group(function () {
-    Route::get('/', fn () => view('home'))->name('home');
+    Route::get('/', HomeController::class)->name('home');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     require __DIR__.'/pos.php';
     require __DIR__.'/erp.php';

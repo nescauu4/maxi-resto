@@ -37,7 +37,7 @@ class PwaController extends Controller
             'scope' => route('mvl.index', absolute: false),
             'display' => 'standalone',
             'background_color' => '#ffffff',
-            'theme_color' => '#20252a',
+            'theme_color' => '#06687c',
             'icons' => [
                 $icon('equipa-192.png', '192x192', 'any'),
                 $icon('equipa-512.png', '512x512', 'any'),

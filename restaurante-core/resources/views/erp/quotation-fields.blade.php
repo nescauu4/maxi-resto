@@ -6,7 +6,7 @@
 <div class="col-md-4"><label class="form-label" for="q-valid">Válida até</label><input class="form-control" type="date" id="q-valid" name="valid_until" value="{{ old('valid_until',$quotation?->valid_until?->format('Y-m-d')) }}"></div>
 <div class="col-md-4"><label class="form-label" for="q-expected">Previsão de entrega</label><input class="form-control" type="date" id="q-expected" name="expected_at" value="{{ old('expected_at',$quotation?->expected_at?->format('Y-m-d')) }}"></div>
 <div class="col-12"><label class="form-label" for="q-terms">Condições (sinal acordado, entregas, observações)</label><input class="form-control" id="q-terms" name="terms" maxlength="500" value="{{ old('terms',$quotation?->terms) }}"></div></div>
-<div class="table-responsive mt-3"><table class="table align-middle"><thead><tr><th>Produto</th><th style="width:160px">Quantidade</th><th style="width:200px">Preço unitário MZN</th></tr></thead><tbody>
+<div class="tableBox mt-3"><table class="table gridTable"><thead><tr><th>Produto</th><th style="width:160px">Quantidade</th><th style="width:200px">Preço unitário MZN</th></tr></thead><tbody>
 @foreach($rows as $i => $row)<tr>
 <td><select class="form-select" name="lines[{{ $i }}][product_id]" aria-label="Produto da linha {{ $i + 1 }}"><option value="">—</option>@foreach($products as $p)<option value="{{ $p->id }}" @selected(($row['product_id'] ?? '')==$p->id)>{{ $p->name }} ({{ $p->base_unit }})</option>@endforeach</select></td>
 <td><input class="form-control" name="lines[{{ $i }}][quantity]" inputmode="decimal" value="{{ $row['quantity'] ?? '' }}" aria-label="Quantidade da linha {{ $i + 1 }}"></td>

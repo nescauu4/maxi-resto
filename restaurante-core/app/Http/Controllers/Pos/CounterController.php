@@ -105,8 +105,9 @@ final class CounterController extends Controller
             ->with(['source.device', 'source.operator', 'target.device', 'target.operator'])->latest('id')->get() : collect();
 
         $deposits = $session ? CustomerReceipt::where('cash_session_id', $session->id)->where('state', 'pending')->get() : collect();
+        $sales = Sale::where('establishment_id', $request->user()->establishment_id)->latest('id')->limit(5)->get();
 
-        return view('pos.cash', compact('terminal', 'session', 'pending', 'refunds', 'deposits', 'otherSessions', 'transfers'));
+        return view('pos.cash', compact('terminal', 'session', 'pending', 'refunds', 'deposits', 'otherSessions', 'transfers', 'sales'));
     }
 
     public function closure(Request $request, int $id): mixed

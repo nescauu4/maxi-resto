@@ -11,7 +11,7 @@
 <div class="col-md-3"><div class="metric-card"><span>Digitais pendentes</span><strong>{{ $m($summary['pending_cents']) }}</strong><small>Registados no período e ainda não confirmados; não são recebidos</small></div></div>
 </div>
 <div class="row g-3">
-<div class="col-lg-6"><section class="workspace-card h-100"><h2 class="h5">Clientes</h2><dl class="row mb-0">
+<div class="col-lg-6"><section class="panel pad h-100"><h2 class="h5">Clientes</h2><dl class="row mb-0">
 <dt class="col-8 fw-normal">Sinais recebidos no período</dt><dd class="col-4 text-end">{{ $m($summary['deposits_received_cents']) }}</dd>
 <dt class="col-8 fw-normal">Sinais aplicados a vendas no período</dt><dd class="col-4 text-end">{{ $m($summary['deposits_applied_cents']) }}</dd>
 <dt class="col-8 fw-normal">Sinais devolvidos no período</dt><dd class="col-4 text-end">{{ $m($summary['deposits_refunded_cents']) }}</dd>
@@ -19,13 +19,13 @@
 <dt class="col-8">Vendas a crédito por receber (agora)</dt><dd class="col-4 text-end fw-semibold">{{ $m($summary['credit_receivable_cents']) }}</dd>
 <dt class="col-8 fw-normal">… das quais vencidas</dt><dd class="col-4 text-end {{ $summary['credit_overdue_cents'] > 0 ? 'text-danger fw-semibold' : '' }}">{{ $m($summary['credit_overdue_cents']) }}</dd>
 </dl><p class="small text-secondary mt-3 mb-0">Os sinais são crédito do cliente, não vendas: só contam como recebimento de venda quando aplicados numa entrega.</p></section></div>
-<div class="col-lg-6"><section class="workspace-card h-100"><h2 class="h5">Contas a pagar</h2><dl class="row mb-0">
+<div class="col-lg-6"><section class="panel pad h-100"><h2 class="h5">Contas a pagar</h2><dl class="row mb-0">
 <dt class="col-8">Em aberto (agora)</dt><dd class="col-4 text-end fw-semibold">{{ $m($summary['payable_cents']) }}</dd>
 <dt class="col-8 fw-normal">… das quais vencidas</dt><dd class="col-4 text-end {{ $summary['payable_overdue_cents'] > 0 ? 'text-danger fw-semibold' : '' }}">{{ $m($summary['payable_overdue_cents']) }}</dd>
 <dt class="col-8 fw-normal">Despesas por aprovar (agora)</dt><dd class="col-4 text-end">{{ $m($summary['requested_cents']) }}</dd>
 <dt class="col-8 fw-normal">Pago no período em dinheiro (caixa)</dt><dd class="col-4 text-end">{{ $m($summary['paid_out_cash_cents']) }}</dd>
 <dt class="col-8 fw-normal">Pago no período por outros meios</dt><dd class="col-4 text-end">{{ $m($summary['paid_out_other_cents']) }}</dd>
-</dl><a class="btn btn-outline-dark btn-sm mt-3" href="{{ route('erp.payables') }}">Ver contas a pagar</a></section></div>
+</dl><a class="btn basic tiny mt-3" href="{{ route('erp.payables') }}">Ver contas a pagar</a></section></div>
 </div>
 <details class="mt-4 small text-secondary"><summary>Como se calcula</summary><ul class="mt-2">
 <li>Período: do início do dia «De» ao fim do dia «Até», hora de Maputo. «Agora» é a posição no momento da consulta.</li>

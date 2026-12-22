@@ -1,19 +1,18 @@
 @if($calls->isNotEmpty())
-<section class="workspace-card mb-3 border-danger" aria-labelledby="calls-title"><h2 class="h6" id="calls-title">Chamadas dos clientes · {{ $calls->count() }}</h2>
+<section class="panel" aria-labelledby="calls-title"><div class="panelTop"><h2 id="calls-title">Chamadas dos clientes · {{ $calls->count() }}</h2></div><div class="pad">
 @foreach($calls as $call)
-<article class="border-top pt-2 mt-2" data-call="{{ $call->id }}">
-<div class="d-flex justify-content-between align-items-start gap-2"><span><strong>{{ $call->table->name }}</strong> · {{ $call->kindLabel() }} · {{ $call->created_at->timezone('Africa/Maputo')->format('H:i') }}</span>
-<span class="badge text-bg-dark text-nowrap">Código {{ $call->session->code }}</span></div>
+<article class="entry" data-call="{{ $call->id }}">
+<div class="keyline"><strong>{{ $call->table->name }} · {{ $call->kindLabel() }} · {{ $call->created_at->timezone('Africa/Maputo')->format('H:i') }}</strong><em class="flag blue">Código {{ $call->session->code }}</em></div>
 @if($call->state === 'open')
-<p class="small text-danger mb-2">Ninguém aceitou ainda.</p>
+<p class="text-danger">Ninguém aceitou ainda.</p>
 <form method="post" action="{{ route('mvl.command', 'call-accept') }}" data-mvl-form>@include('pos.key', ['version' => $call->version])<input type="hidden" name="call_id" value="{{ $call->id }}">
-<button class="btn btn-danger btn-lg w-100">Vou eu{{ $call->kind === 'bill' ? ' · avisar o caixa' : '' }}</button></form>
+<button class="btn mainBtn w-100">Vou eu{{ $call->kind === 'bill' ? ' · avisar o caixa' : '' }}</button></form>
 @else
-<p class="small mb-2">Aceite por <strong>{{ $call->acceptor?->name }}</strong> às {{ $call->accepted_at->timezone('Africa/Maputo')->format('H:i') }}.</p>
+<p>Aceite por <strong>{{ $call->acceptor?->name }}</strong> às {{ $call->accepted_at->timezone('Africa/Maputo')->format('H:i') }}.</p>
 <form method="post" action="{{ route('mvl.command', 'call-done') }}" data-mvl-form>@include('pos.key', ['version' => $call->version])<input type="hidden" name="call_id" value="{{ $call->id }}">
-<button class="btn btn-outline-dark w-100">Concluída</button></form>
+<button class="btn basic w-100">@include('ui.icon', ['name' => 'Check'])Concluída</button></form>
 @endif
 </article>
 @endforeach
-</section>
+</div></section>
 @endif

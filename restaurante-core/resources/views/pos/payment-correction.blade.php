@@ -4,12 +4,12 @@
 @if($canReceive)
 @if($payment->state === 'pending')
 @can('payments.record')
-<details class="mt-3"><summary>Rejeitar tentativa sem recebimento</summary>
+<details class="fold"><summary>Rejeitar tentativa sem recebimento</summary>
 <form method="post" action="{{ route('pos.command','reject-payment') }}">@include('pos.key',['version'=>$sale->version])
 <input type="hidden" name="payment_id" value="{{ $payment->id }}">
 <label class="form-check mt-3"><input class="form-check-input" type="checkbox" name="not_received" value="1" required><span class="form-check-label">Foi verificado que este montante não foi recebido. A referência será conservada.</span></label>
 @include('pos.approval',['prefix'=>'reject-'.$payment->id])
-<button class="btn btn-outline-danger mt-3">Autorizar rejeição</button></form></details>
+<button class="btn dangerBtn mt-3">Autorizar rejeição</button></form></details>
 @endcan
 @endif
 @php
@@ -20,7 +20,7 @@ if($payment->state === 'confirmed') $refundAvailable = min($refundAvailable,max(
 @endphp
 @if(in_array($payment->state,['confirmed','divergent']) && $refundAvailable > 0)
 @can('refunds.execute')
-<details class="mt-3"><summary>Devolver {{ __('pos.'.$payment->method) }}</summary>
+<details class="fold"><summary>Devolver {{ __('pos.'.$payment->method) }}</summary>
 <form method="post" action="{{ route('pos.command','refund') }}">@include('pos.key',['version'=>$sale->version])
 <input type="hidden" name="payment_id" value="{{ $payment->id }}">
 <p class="small mt-3">Disponível para devolver: {{ \App\Support\Money::display($refundAvailable) }}. O meio e a conta de origem são preservados.</p>
@@ -30,7 +30,7 @@ if($payment->state === 'confirmed') $refundAvailable = min($refundAvailable,max(
 <label class="form-check mt-3"><input class="form-check-input" type="checkbox" name="cash_handed" value="1" required><span class="form-check-label">Confirmo a entrega deste dinheiro ao cliente nesta operação.</span></label>
 @else<p class="small text-secondary mt-2">Esta autorização reserva o montante. Registe a saída efetiva e a referência no passo seguinte.</p>@endif
 @include('pos.approval',['prefix'=>'refund-'.$payment->id])
-<button class="btn btn-outline-danger mt-3">{{ $payment->method === 'cash' ? 'Autorizar e registar saída de dinheiro' : 'Autorizar reembolso digital' }}</button>
+<button class="btn dangerBtn mt-3">{{ $payment->method === 'cash' ? 'Autorizar e registar saída de dinheiro' : 'Autorizar reembolso digital' }}</button>
 </form></details>
 @endcan
 @endif

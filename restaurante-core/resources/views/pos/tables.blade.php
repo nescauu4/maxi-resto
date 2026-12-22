@@ -1,87 +1,96 @@
 @extends('pos.layout')
 @section('heading', 'Mesas')
-@section('ds', true)
 @php
     $allTables = $halls->flatMap(fn ($hall) => $hall->tables);
     $free = $allTables->reject(fn ($table) => isset($occupied[$table->id]));
     $billCount = $accounts->filter(fn ($account) => $account->billPending())->count();
     $readyTotal = collect($ready)->sum();
 @endphp
-@section('subheading', now('Africa/Maputo')->format('d/m/Y H:i'))
-@can('orders.create')
-@section('page-actions')<a class="btn btn-secondary" href="#juntar">@include('ui.icon', ['name' => 'tables'])Juntar mesas</a>@endsection
-@endcan
+@section('page-actions')
+@if($halls->count() > 1)<div class="segments" role="group" aria-label="Salões">@foreach($halls as $hall)<button type="button" class="btn choice {{ $loop->first ? 'on' : '' }}" data-hall-button="{{ $hall->id }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $hall->name }}</button>@endforeach</div>@endif
+@can('orders.create')<button type="button" class="btn basic" data-open="juntar">@include('ui.icon', ['name' => 'Table2'])Juntar mesas</button>@endcan
+@endsection
 @section('pos-content')
 @if($qrWaiting || $callsWaiting)
-<div class="alert alert-warn mb-4" role="status">@include('ui.icon', ['name' => 'warn'])<div class="grow">@if($qrWaiting)<strong>{{ $qrWaiting }} pedido{{ $qrWaiting > 1 ? 's' : '' }} do cliente (QR) por aprovar.</strong>@endif @if($callsWaiting)<strong>{{ $callsWaiting }} chamada{{ $callsWaiting > 1 ? 's' : '' }} de clientes sem resposta.</strong>@endif</div><a class="btn btn-secondary btn-sm" href="{{ route('mvl.index') }}">Atender no MVL</a></div>
+<div class="notice wait" role="status">@include('ui.icon', ['name' => 'BellRing'])<div>@if($qrWaiting)<strong>{{ $qrWaiting }} pedido{{ $qrWaiting > 1 ? 's' : '' }} do cliente (QR) por aprovar.</strong>@endif @if($callsWaiting)<strong>{{ $callsWaiting }} chamada{{ $callsWaiting > 1 ? 's' : '' }} de clientes sem resposta.</strong>@endif</div><a class="btn basic" href="{{ route('mvl.index') }}">Atender no MVL</a></div>
 @endif
-<div class="table-layout">
-<section>
-    <div class="legend">
-        <span class="badge badge-green">{{ $free->count() }} {{ $free->count() === 1 ? 'livre' : 'livres' }}</span>
-        <span class="badge badge-amber">{{ $accounts->count() - $billCount }} {{ $accounts->count() - $billCount === 1 ? 'ocupada' : 'ocupadas' }}</span>
-        <span class="badge badge-purple">{{ $billCount }} {{ $billCount === 1 ? 'conta pedida' : 'contas pedidas' }}</span>
-        <span class="badge badge-blue">{{ $readyTotal }} {{ $readyTotal === 1 ? 'pronto' : 'prontos' }} na cozinha</span>
-    </div>
-    @forelse($halls as $hall)
-    <div class="room-label"><h2>{{ $hall->name }}</h2><small class="muted">{{ $hall->tables->count() }} {{ $hall->tables->count() === 1 ? 'mesa' : 'mesas' }}</small></div>
-    @if($hall->tables->isEmpty())<p class="muted">Sem mesas ativas neste salão.</p>@endif
-    <div class="table-grid">
+@if($allTables->isEmpty())
+<section class="panel plainState">@include('ui.art', ['name' => 'box'])<h2>Não existem mesas</h2><p>{{ $halls->isEmpty() ? 'Não existem salões ativos.' : 'Os salões ainda não têm mesas ativas.' }} O administrador configura salões e mesas na administração.</p></section>
+@else
+<div class="roomLayout">
+<section data-table-map>
+    <div class="mapLegend"><span class="flag good">Livre · {{ $free->count() }}</span><span class="flag blue">Ocupada · {{ $accounts->count() - $billCount }}</span><span class="flag wait">Conta pedida · {{ $billCount }}</span>@if($readyTotal)<span class="served">{{ $readyTotal }} pronto{{ $readyTotal > 1 ? 's' : '' }} na cozinha</span>@endif</div>
+    @foreach($halls as $hall)
+    <div class="hall" data-hall="{{ $hall->id }}">
+        @if($hall->tables->isEmpty())<p class="none">Sem mesas ativas em {{ $hall->name }}.</p>@endif
+        <div class="tables">
         @foreach($hall->tables as $table)
         @php($account = isset($occupied[$table->id]) ? ($accounts[$occupied[$table->id]] ?? null) : null)
-        @if($account)
-        @php($readyCount = $ready[$account->id] ?? 0)
-        <a class="table-tile {{ $account->billPending() ? 'bill' : 'occupied' }}" href="{{ route('pos.tables.show', $account->id) }}" data-table="{{ $table->code }}">
-            <span class="table-label"><strong>{{ $table->name }}</strong>@include('ui.icon', ['name' => 'tables'])</span>
-            <span class="status-text">{{ $account->billPending() ? 'Conta pedida' : 'Ocupada' }}</span>
-            <span class="small">{{ $account->opened_at->timezone('Africa/Maputo')->format('H:i') }}@if($account->guests) · {{ $account->guests }} {{ $account->guests === 1 ? 'pessoa' : 'pessoas' }}@endif · #{{ $account->id }}</span>
-            <strong>Por cobrar: {{ \App\Support\Money::display($account->items->sum(fn ($item) => $item->remainingCents())) }}</strong>
-            @if($readyCount)<span class="ready">{{ $readyCount }} pronto{{ $readyCount > 1 ? 's' : '' }} na cozinha</span>@endif
-        </a>
-        @else
-        @can('orders.create')
-        <form class="table-form" method="post" action="{{ route('pos.command', 'table-open') }}" data-table="{{ $table->code }}">@include('pos.key')<input type="hidden" name="tables[]" value="{{ $table->id }}">
-            <button class="table-tile" aria-label="Abrir {{ $table->name }}"><span class="table-label"><strong>{{ $table->name }}</strong>@include('ui.icon', ['name' => 'plus'])</span><span class="status-text">Livre</span><span class="muted small">{{ $table->capacity ? $table->capacity.' lugares · ' : '' }}tocar para abrir</span></button>
-        </form>
-        @else
-        <div class="table-tile" data-table="{{ $table->code }}"><span class="table-label"><strong>{{ $table->name }}</strong></span><span class="status-text">Livre</span><span class="muted small">{{ $table->capacity ? $table->capacity.' lugares' : 'Disponível' }}</span></div>
-        @endcan
-        @endif
+        @php($readyCount = $account ? ($ready[$account->id] ?? 0) : 0)
+        <button type="button" class="diningTable {{ $account ? ($account->billPending() ? 'ask' : 'taken') : 'free' }}" data-table="{{ $table->code }}" aria-pressed="false">
+            <div><b>{{ $table->name }}</b>@include('ui.icon', ['name' => $account?->billPending() ? 'ReceiptText' : 'Users', 'size' => 17])</div>
+            <span>@if($account){{ $account->billPending() ? 'Conta pedida' : ($account->guests ? $account->guests.' '.($account->guests === 1 ? 'pessoa' : 'pessoas') : 'Ocupada') }} · {{ $account->opened_at->timezone('Africa/Maputo')->format('H:i') }}@else Livre @endif</span>
+            @if($account)<strong>{{ \App\Support\Money::display($account->items->sum(fn ($item) => $item->remainingCents())) }}</strong>@endif
+            @if($readyCount)<small>{{ $readyCount }} pronto{{ $readyCount > 1 ? 's' : '' }} na cozinha</small>@endif
+        </button>
         @endforeach
+        </div>
     </div>
-    @empty
-    <div class="empty mt-4">@include('ui.icon', ['name' => 'tables'])<strong>Sem salões</strong><p>Não existem salões ativos. O administrador configura salões e mesas no ADM.</p></div>
-    @endforelse
+    @endforeach
 </section>
-<aside class="side-detail stack">
-    <section class="card">
-        <header class="card-head"><h2>Atendimentos abertos</h2><span class="badge">{{ $accounts->count() }}</span></header>
-        <div class="card-body stack-sm">
-            @forelse($accounts as $account)
-            <a class="draft-card" href="{{ route('pos.tables.show', $account->id) }}"><div class="grow"><h3>{{ $account->label() }}</h3><span class="muted small">#{{ $account->id }} · {{ $account->opened_at->timezone('Africa/Maputo')->format('H:i') }}</span></div>@if($account->billPending())<span class="badge badge-purple">Conta pedida</span>@endif</a>
-            @empty
-            <p class="small muted">Nenhum atendimento aberto.</p>
-            @endforelse
-        </div>
-    </section>
-    @can('orders.create')
-    <section class="card" id="juntar">
-        <header class="card-head"><h2>Juntar várias mesas</h2></header>
-        <div class="card-body">
-            <p class="small muted mb-3">Toque numa mesa livre para a abrir. Para várias mesas no mesmo atendimento, escolha-as aqui.</p>
-            @if($free->isEmpty())<p class="muted">Não há mesas livres.</p>
+<aside class="column">
+    <section class="panel roomDetail">
+        @foreach($halls as $hall)
+        @foreach($hall->tables as $table)
+        @php($account = isset($occupied[$table->id]) ? ($accounts[$occupied[$table->id]] ?? null) : null)
+        @php($readyCount = $account ? ($ready[$account->id] ?? 0) : 0)
+        <div data-table-panel="{{ $table->code }}">
+            <div class="panelTop"><h2>{{ $table->name }}</h2>@if($account)<span class="flag {{ $account->billPending() ? 'wait' : 'blue' }}">{{ $account->billPending() ? 'Conta pedida' : 'Ocupada' }}</span>@else<span class="flag good">Livre</span>@endif</div>
+            <div class="pad">
+            @if($account)
+                <p>@if($account->guests){{ $account->guests }} {{ $account->guests === 1 ? 'pessoa' : 'pessoas' }} · @endif{{ $hall->name }} · #{{ $account->id }}</p>
+                @if($account->tables->count() > 1)<p>Conta de {{ $account->label() }}</p>@endif
+                <h3>Por cobrar: {{ \App\Support\Money::display($account->items->sum(fn ($item) => $item->remainingCents())) }}</h3>
+                @if($readyCount)<p class="served">@include('ui.icon', ['name' => 'CircleCheck']){{ $readyCount }} pronto{{ $readyCount > 1 ? 's' : '' }} na cozinha</p>@endif
+                <a class="btn mainBtn" href="{{ route('pos.tables.show', $account->id) }}">@include('ui.icon', ['name' => 'Plus'])Adicionar produtos</a>
+                <a class="btn basic" href="{{ route('pos.tables.show', $account->id) }}#atendimento">@include('ui.icon', ['name' => 'ReceiptText'])Ver atendimento</a>
             @else
-            <form class="stack" method="post" action="{{ route('pos.command', 'table-open') }}">@include('pos.key')
-                <fieldset class="stack-sm"><legend class="sr-only">Mesas livres</legend>
-                    @foreach($free as $table)<label class="check"><input class="form-check-input" type="checkbox" name="tables[]" value="{{ $table->id }}"> {{ $table->name }} — livre</label>@endforeach
-                </fieldset>
-                <div class="field"><label for="guests">Número de pessoas (opcional)</label><input class="form-control" id="guests" name="guests" inputmode="numeric" pattern="[0-9]*"><span class="help small">Informativo: não condiciona a cobrança.</span></div>
-                <button class="btn btn-primary">Abrir atendimento</button>
-            </form>
+                <p>Mesa disponível para um novo atendimento.@if($table->capacity) {{ $table->capacity }} lugares.@endif</p>
+                @can('orders.create')
+                <form class="editForm" method="post" action="{{ route('pos.command', 'table-open') }}">@include('pos.key')<input type="hidden" name="tables[]" value="{{ $table->id }}">
+                    <label for="guests-{{ $table->id }}">Número de pessoas (opcional)<input class="form-control" id="guests-{{ $table->id }}" name="guests" inputmode="numeric" pattern="[0-9]*"></label>
+                    <button class="btn mainBtn">@include('ui.icon', ['name' => 'Plus'])Abrir atendimento</button>
+                </form>
+                @endcan
             @endif
+            </div>
         </div>
+        @endforeach
+        @endforeach
     </section>
-    @endcan
+    @if($accounts->isNotEmpty())
+    <section class="panel">
+        <div class="panelTop"><h2>Atendimentos abertos</h2><span class="counter">{{ $accounts->count() }}</span></div>
+        <div class="configRows">@foreach($accounts as $account)<a href="{{ route('pos.tables.show', $account->id) }}">@include('ui.icon', ['name' => 'ReceiptText'])<span>{{ $account->label() }} · #{{ $account->id }}</span>@if($account->billPending())<span class="flag wait">Conta pedida</span>@endif</a>@endforeach</div>
+    </section>
+    @endif
 </aside>
 </div>
+@endif
 @endsection
+@can('orders.create')
+@push('drawers')
+<x-drawer id="juntar" title="Juntar várias mesas" :open="$errors->has('tables')">
+    @if($free->isEmpty())<p>Não há mesas livres.</p>
+    @else
+    <form class="editForm" method="post" action="{{ route('pos.command', 'table-open') }}">@include('pos.key')
+        <p>Escolha as mesas livres que ficam no mesmo atendimento.</p>
+        @foreach($free as $table)<label class="toggleField"><input class="form-check-input" type="checkbox" name="tables[]" value="{{ $table->id }}">{{ $table->name }}</label>@endforeach
+        <label for="guests">Número de pessoas (opcional)<input class="form-control" id="guests" name="guests" inputmode="numeric" pattern="[0-9]*"></label>
+        <p>O número de pessoas é informativo: não condiciona a cobrança.</p>
+        <button class="btn mainBtn">Abrir atendimento</button>
+    </form>
+    @endif
+</x-drawer>
+@endpush
+@endcan

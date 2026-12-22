@@ -21,7 +21,7 @@ Em 12/12/2026, a fase 3 autorizada em DEC-009 tem o [primeiro incremento POS de 
 | [07 — ADM](07-ADM.md) | Como se administram pessoas, configurações e dispositivos? |
 | [08 — MVL](08-MVL.md) | Como operam funcionários e clientes pelo telemóvel? |
 | [09 — Dados, segurança e operação](09-DADOS-E-OPERACAO.md) | Que informação partilhamos e que garantias precisamos? |
-| [10 — Experiência e ecrãs](10-EXPERIENCIA-E-ECRAS.md) | Como organizar as interfaces e tratar erros? |
+| [10 — Experiência e ecrãs](10-EXPERIENCIA-E-ECRAS.md) | Que desenho segue o sistema, em que ficheiros está, como organizar as interfaces e tratar erros? |
 | [11 — Decisões e pendências](11-DECISOES-E-PENDENCIAS.md) | O que falta decidir e que documentos isso afeta? |
 | [12 — Aceitação e entregas](12-ACEITACAO-E-ENTREGAS.md) | Como demonstrar que cada parte está correta? |
 | [13 — Estados e transações](13-ESTADOS-E-TRANSACOES.md) | Que transições são válidas e que efeitos ocorrem juntos? |
@@ -47,7 +47,7 @@ Em 12/12/2026, a fase 3 autorizada em DEC-009 tem o [primeiro incremento POS de 
 | [Fase 5 — MVL-C chamadas](FASE-5-MVL-C-CHAMADAS.md) | Como o cliente chama o garçom ou pede a conta e quem fica responsável? |
 | [DEV-A — impressão](DEV-A-IMPRESSAO.md) | Como se configuram as impressoras, o que significa «Enviado», «Não saiu» e «Resultado incerto» e como ensaiar cada modelo? |
 | [OPS-A — cópias e restauro](OPS-A-COPIAS-E-RESTAURO.md) | Como se preparam as cópias automáticas, o que copiam, como se ensaia um restauro e o que falta para o gate Continuidade? |
-| [Telas para desenhar](TELAS-PARA-DESENHO.md) | Quantas telas tem o sistema, o que cada uma mostra e como o Codex entrega o desenho para o Claude aplicar? |
+| [Inventário das telas](TELAS-PARA-DESENHO.md) | Quantas telas tem o sistema e o que cada uma mostra? (Desenho aplicado em DEC-025; ver 10.) |
 | [DEV-B — TVs](DEV-B-TVS.md) | Como se programam e publicam as duas TVs, como se ativa o leitor, o que acontece sem servidor e como ensaiar cada TV? |
 | [Fase 5 — MVL-D PWA e rede](FASE-5-MVL-D-PWA-REDE.md) | O que fica guardado no telemóvel, o que acontece sem servidor, como separar o Wi-Fi de clientes e como ensaiar a rede? |
 

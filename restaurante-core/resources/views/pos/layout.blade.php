@@ -7,52 +7,47 @@
     @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
 @php
-    // POS shell (DEC-024 design): dark bar with the sections, the current one marked. Pages that follow the new design
-    // declare @section('ds', true) and get the design's typography; the others keep their Bootstrap layout inside .page.
-    $tab = trim($__env->yieldContent('pos-tab')) ?: match (true) {
-        request()->routeIs('pos.tables*') => 'tables',
-        request()->routeIs('pos.channels*') => 'channels',
-        request()->routeIs('pos.cash*', 'pos.closures*') => 'cash',
-        request()->routeIs('pos.pending*') => 'pending',
-        request()->routeIs('pos.b2b*') => 'b2b',
-        request()->routeIs('pos.payouts*') => 'payouts',
-        request()->routeIs('pos.catalog*', 'pos.products*') => 'catalog',
-        default => 'counter',
-    };
-    $sections = [['counter', 'pos.index', 'Balcão', 'cash.read'], ['tables', 'pos.tables', 'Mesas', 'cash.read'], ['channels', 'pos.channels', 'Takeaway e entregas', 'cash.read'],
-        ['cash', 'pos.cash', 'Caixa', 'cash.read'], ['pending', 'pos.pending', 'Pendentes', 'cash.read'], ['b2b', 'pos.b2b', 'Encomendas B2B', 'cash.read'],
-        ['payouts', 'pos.payouts', 'Saídas de caixa', 'cash.read'], ['catalog', 'pos.catalog', 'Catálogo', null]];
+    // POS shell (DEC-025 design): thin bar with the menu button; the sections live in the left panel, as in the design.
+    // Sale screens declare @section('pos-fill', true) and use the whole window; the others sit inside .roomPage.
+    $sections = [['pos.index', 'Balcão', 'Monitor', ['pos.index', 'pos.orders.*', 'pos.sales.*']], ['pos.tables', 'Mesas', 'Grid2X2', ['pos.tables', 'pos.tables.*']],
+        ['pos.channels', 'Takeaway e entregas', 'ShoppingBag', ['pos.channels']], ['pos.cash', 'Caixa', 'Wallet', ['pos.cash', 'pos.closures.*']],
+        ['pos.pending', 'Pendentes', 'Clock3', ['pos.pending']], ['pos.b2b', 'Encomendas B2B', 'ClipboardList', ['pos.b2b', 'pos.b2b.*']], ['pos.payouts', 'Saídas de caixa', 'HandCoins', ['pos.payouts']]];
+    $till = \App\Models\Device::where('establishment_id', auth()->user()->establishment_id)->find(session('pos_terminal.id'))?->name;
+    $house = auth()->user()->establishment->name;
 @endphp
-<body class="pos">
-<header class="posbar">
-    <a class="home-link" href="{{ url('/') }}" aria-label="Início">@include('ui.icon', ['name' => 'home'])</a>
-    <nav class="posnav" aria-label="Secções do POS">
-        @foreach($sections as [$key, $route, $label, $permission])
-            @if($permission === null || auth()->user()->can($permission))
-                <a href="{{ route($route) }}" @if($tab === $key) aria-current="page" @endif>@include('ui.icon', ['name' => $key]){{ $label }}</a>
-            @endif
-        @endforeach
-    </nav>
-    <div class="header-user">
-        <span class="mode" title="Vendas e correções internas, sem emissão fiscal. O stock só se move depois de o gerente o ativar no ERP. Pagamento na entrega ainda não está disponível.">modo ensaio · não é fatura</span>
-        <span class="user-name">{{ auth()->user()->name }}</span>
-        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="signout">Sair</button></form>
-    </div>
-</header>
-<main id="conteudo" class="@hasSection('ds') ds @endif @hasSection('pos-fill') sell @endif">
-    @if(session('status'))<div class="pos-toast" role="status">@include('ui.icon', ['name' => 'check']){{ session('status') }}</div>@endif
-    @if($errors->any())<div class="alert alert-danger pos-errors" role="alert"><strong>Verifique os dados.</strong><ul class="mb-0 mt-2">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+<body>
+<div class="operation @hasSection('pos-fill') cashSale @endif">
+    <header class="cashHeader">
+        <button type="button" class="tool" data-open="menu-pos" aria-label="Menu do ponto de venda" title="Menu">@include('ui.icon', ['name' => 'Menu'])</button>
+        <a href="{{ route('home') }}">{{ $house }}</a>
+        <small title="Vendas e correções internas, sem emissão fiscal. O stock só se move depois de o gerente o ativar no ERP. Pagamento na entrega ainda não está disponível.">{{ auth()->user()->name }}@if($till) · {{ $till }}@endif · Modo ensaio</small>
+    </header>
     @hasSection('pos-fill')
-        @yield('pos-content')
+    <div class="posMessages">@include('ui.messages')</div>
+    @yield('pos-content')
     @else
-        <div class="page">
-            <div class="page-head">
-                <div><h1 class="pos-title">@yield('heading', 'Balcão')</h1>@hasSection('subheading')<p>@yield('subheading')</p>@endif</div>
-                @hasSection('page-actions')<div class="layout-row">@yield('page-actions')</div>@endif
-            </div>
-            @yield('pos-content')
-        </div>
+    <main class="roomPage" id="conteudo">
+        <div class="heading"><div><h1>@yield('heading', 'Balcão')</h1>@hasSection('subheading')<p>@yield('subheading')</p>@endif</div>@hasSection('page-actions')<div class="headActions">@yield('page-actions')</div>@endif</div>
+        @include('ui.messages')
+        @yield('pos-content')
+    </main>
     @endif
-</main>
+</div>
+<x-drawer id="menu-pos" :title="$house" side="left">
+    <nav class="kMenu" aria-label="Secções do POS">
+        <a class="btn" href="{{ route('home') }}">@include('ui.icon', ['name' => 'LayoutDashboard'])Gestão</a>
+        @can('cash.read')
+        @foreach($sections as [$route, $label, $icon, $patterns])
+        <a class="btn {{ request()->routeIs(...$patterns) ? 'on' : '' }}" @if(request()->routeIs(...$patterns)) aria-current="page" @endif href="{{ route($route) }}">@include('ui.icon', ['name' => $icon]){{ $label }}</a>
+        @endforeach
+        @endcan
+        @can('catalog.read')<a class="btn" href="{{ route('pos.catalog') }}">@include('ui.icon', ['name' => 'Package'])Catálogo</a>@endcan
+        @can('kitchen.prepare')<a class="btn" href="{{ route('kds.index') }}">@include('ui.icon', ['name' => 'ChefHat'])Cozinha</a>@endcan
+        <button type="button" class="btn" data-open="ajuda">@include('ui.icon', ['name' => 'CircleHelp'])Ajuda</button>
+        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="btn">@include('ui.icon', ['name' => 'LogOut'])Sair</button></form>
+    </nav>
+</x-drawer>
+@include('ui.help')
+@stack('drawers')
 </body>
 </html>

@@ -6,7 +6,7 @@
 <section class="mb-4" aria-labelledby="service-title">
 <h2 class="h5" id="service-title">Serviço de impressão</h2>
 @if($seen !== null && $seen < 30)
-<p class="mb-1"><span class="status-pill status-active">A correr</span> Última verificação há {{ $seen }} s. {{ $waiting }} {{ $waiting === 1 ? 'cópia' : 'cópias' }} na fila.</p>
+<p class="mb-1"><span class="flag good">A correr</span> Última verificação há {{ $seen }} s. {{ $waiting }} {{ $waiting === 1 ? 'cópia' : 'cópias' }} na fila.</p>
 @else
 <div class="alert alert-warning" role="status"><strong>{{ $seen === null ? 'O serviço de impressão não está a correr.' : 'O serviço de impressão parou há '.intdiv($seen, 60).' min.' }}</strong>
 As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: <code>scripts\iniciar-impressao.ps1</code>. Sem impressora configurada, os caixas e a cozinha continuam a imprimir pelo navegador.</div>
@@ -16,16 +16,16 @@ As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: 
 <section class="mb-4" aria-labelledby="printers-title">
 <h2 class="h5" id="printers-title">Impressoras</h2>
 <p class="small text-secondary">Uma impressora é um dispositivo do tipo «Impressora», criado e ativado em <a href="{{ route('adm.installation.index', 'devices') }}">Dispositivos</a>. Aqui indica-se como o servidor chega a ela. Os modelos têm de ser ensaiados antes do uso real (largura, acentos, corte).</p>
-<div class="table-responsive list-panel"><table class="table align-middle mb-0"><thead><tr><th>Impressora</th><th>Ligação</th><th>Papel e caracteres</th><th><span class="visually-hidden">Ações</span></th></tr></thead><tbody>
+<div class="panel tableBox"><table class="table gridTable"><thead><tr><th>Impressora</th><th>Ligação</th><th>Papel e caracteres</th><th><span class="visually-hidden">Ações</span></th></tr></thead><tbody>
 @forelse($printers as $printer)
 @php($setting = $printer->printerSetting)
-<tr data-printer="{{ $printer->code }}"><td class="fw-semibold">{{ $printer->code }} · {{ $printer->name }}@unless($printer->active) <span class="status-pill">Inativa</span>@endunless
+<tr data-printer="{{ $printer->code }}"><td class="fw-semibold">{{ $printer->code }} · {{ $printer->name }}@unless($printer->active) <span class="flag grey">Inativa</span>@endunless
 @if($setting?->kitchen_auto)<span class="d-block small fw-normal">Imprime automaticamente cada pedido enviado para a cozinha</span>@endif</td>
 <td>{{ $setting ? $setting->target : 'Por configurar' }}</td>
 <td>{{ $setting ? \App\Models\PrinterSetting::COLUMNS[$setting->columns].' · '.\App\Models\PrinterSetting::ENCODINGS[$setting->encoding].($setting->cut ? ' · corte' : '') : '—' }}</td>
 <td class="text-end">
-@if($printer->active && $setting)<form method="post" action="{{ route('adm.printers.test', $printer->id) }}" class="d-inline">@csrf<button class="btn btn-outline-dark btn-sm">Imprimir página de teste</button></form>@endif
-<details class="text-start mt-1"><summary class="btn btn-outline-dark btn-sm">Configurar</summary>
+@if($printer->active && $setting)<form method="post" action="{{ route('adm.printers.test', $printer->id) }}" class="d-inline">@csrf<button class="btn basic tiny">Imprimir página de teste</button></form>@endif
+<details class="text-start mt-1"><summary class="btn basic tiny">Configurar</summary>
 <form method="post" action="{{ route('adm.printers.configure', $printer->id) }}" class="mt-2">@csrf<input type="hidden" name="version" value="{{ $setting?->version ?? 0 }}">
 <label class="form-label small" for="connection-{{ $printer->id }}">Ligação</label>
 <select class="form-select form-select-sm mb-2" id="connection-{{ $printer->id }}" name="connection">@foreach(\App\Models\PrinterSetting::CONNECTIONS as $code => $label)<option value="{{ $code }}" @selected($setting?->connection === $code)>{{ $label }}</option>@endforeach</select>
@@ -38,7 +38,7 @@ As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: 
 <label class="form-check small"><input class="form-check-input" type="checkbox" name="cut" value="1" @checked($setting?->cut ?? true)> <span class="form-check-label">Cortar o papel no fim</span></label>
 <label class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="kitchen_auto" value="1" @checked($setting?->kitchen_auto)> <span class="form-check-label">Imprimir automaticamente cada pedido enviado para a cozinha</span></label>
 <label class="form-label small" for="reason-{{ $printer->id }}">Motivo</label><input class="form-control form-control-sm mb-2" id="reason-{{ $printer->id }}" name="reason" minlength="5" maxlength="500" required>
-<button class="btn btn-dark btn-sm">Guardar</button>
+<button class="btn mainBtn tiny">Guardar</button>
 </form></details></td></tr>
 @empty<tr><td colspan="4" class="text-center text-secondary py-5">Ainda não há impressoras. Crie um dispositivo do tipo «Impressora» em Dispositivos.</td></tr>@endforelse
 </tbody></table></div>
@@ -47,7 +47,7 @@ As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: 
 <section class="mb-4" aria-labelledby="terminals-title">
 <h2 class="h5" id="terminals-title">Caixas e cozinha</h2>
 <p class="small text-secondary">Os comprovativos de cada caixa e os pedidos impressos em cada ecrã de cozinha saem na impressora escolhida. «Navegador» mantém a impressão pela janela do navegador.</p>
-<div class="table-responsive list-panel"><table class="table align-middle mb-0"><thead><tr><th>Dispositivo</th><th>Imprime em</th></tr></thead><tbody>
+<div class="panel tableBox"><table class="table gridTable"><thead><tr><th>Dispositivo</th><th>Imprime em</th></tr></thead><tbody>
 @forelse($terminals as $terminal)
 <tr data-terminal="{{ $terminal->code }}"><td class="fw-semibold">{{ $terminal->code }} · {{ $terminal->name }} <span class="small fw-normal text-secondary">{{ $terminal->kind === 'POS' ? 'caixa' : 'cozinha' }}</span></td>
 <td><form method="post" action="{{ route('adm.printers.assign', $terminal->id) }}" class="row g-2 align-items-end">@csrf<input type="hidden" name="version" value="{{ $terminal->version }}">
@@ -55,14 +55,13 @@ As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: 
 <select class="form-select form-select-sm" id="printer-{{ $terminal->id }}" name="printer_id"><option value="">Navegador</option>@foreach($ready as $printer)<option value="{{ $printer->id }}" @selected($terminal->printer_id === $printer->id)>{{ $printer->name }}</option>@endforeach</select>
 @if($terminal->printer_id && ! $ready->contains('id', $terminal->printer_id))<span class="small text-danger">A impressora escolhida está inativa ou sem configuração: imprime pelo navegador.</span>@endif</div>
 <div class="col-md-5"><label class="form-label small visually-hidden" for="assign-reason-{{ $terminal->id }}">Motivo</label><input class="form-control form-control-sm" id="assign-reason-{{ $terminal->id }}" name="reason" minlength="5" maxlength="500" required placeholder="Motivo"></div>
-<div class="col-md-2"><button class="btn btn-outline-dark btn-sm w-100">Guardar</button></div></form></td></tr>
+<div class="col-md-2"><button class="btn basic tiny w-100">Guardar</button></div></form></td></tr>
 @empty<tr><td colspan="2" class="text-center text-secondary py-4">Ainda não há caixas nem ecrãs de cozinha.</td></tr>@endforelse
 </tbody></table></div>
 </section>
 
 <section aria-labelledby="jobs-title">
-<h2 class="h5" id="jobs-title">Últimas cópias enviadas às impressoras</h2>
-<div class="table-responsive list-panel"><table class="table align-middle mb-0 small"><thead><tr><th>Pedida</th><th>Documento</th><th>Impressora</th><th>Estado</th></tr></thead><tbody>
+<div class="panel tableBox"><div class="panelTop"><h2 id="jobs-title">Últimas cópias enviadas às impressoras</h2></div><table class="table gridTable"><thead><tr><th>Pedida</th><th>Documento</th><th>Impressora</th><th>Estado</th></tr></thead><tbody>
 @forelse($jobs as $job)
 <tr><td>{{ $job->requested_at->timezone('Africa/Maputo')->format('d/m H:i:s') }}<span class="d-block text-secondary">{{ $job->origin === 'auto' ? 'Automática' : $job->requester->name }}</span></td>
 <td>{{ $documents[$job->document_type] }}@unless($job->document_type === 'printer_test') #{{ $job->document_id }}@endunless · {{ $job->label() }}</td>

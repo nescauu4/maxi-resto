@@ -1,5 +1,7 @@
 # Maquetes — Lote 1 · POS principal
 
+> **Substituído em 22/12/2026 (DEC-025):** a referência visual em vigor é `restaurante-gestao-pos.html`, nesta pasta. As maquetes do lote 1 ficam só como histórico.
+
 DEC-024 · Sistema de Restaurante. Maquetes de referência, não funcionalidades implementadas.
 A pasta `design/` é independente de `restaurante-core/`; não foi alterado Blade, CSS da aplicação, rotas, JavaScript, testes, migrations nem regras de negócio.
 

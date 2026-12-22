@@ -2,9 +2,9 @@
 @php($singular=['halls'=>'salão','tables'=>'mesa','devices'=>'dispositivo','zones'=>'zona de entrega','locations'=>'local de stock'])
 @section('heading',($record?'Editar ':'Criar ').$singular[$kind])
 @section('description','Identificação única dentro do estabelecimento.')
-@section('actions')<a class="btn btn-outline-secondary" href="{{ route('adm.installation.index',$kind) }}">Voltar à lista</a>@endsection
+@section('actions')<a class="btn basic" href="{{ route('adm.installation.index',$kind) }}">Voltar à lista</a>@endsection
 @section('adm-content')
-<form method="post" action="{{ $record?route('adm.installation.update',['kind'=>$kind,'id'=>$record->id]):route('adm.installation.store',$kind) }}" class="workspace-card">
+<form method="post" action="{{ $record?route('adm.installation.update',['kind'=>$kind,'id'=>$record->id]):route('adm.installation.store',$kind) }}" class="panel pad">
     @csrf @if($record)@method('PUT')<input type="hidden" name="version" value="{{ old('version',$record->version) }}">@endif
     <div class="row g-3">
         <div class="col-md-4"><label for="code" class="form-label">Código</label><input id="code" class="form-control" name="code" value="{{ old('code',$record?->code) }}" pattern="[a-zA-Z0-9_-]{1,40}" maxlength="40" required><div class="form-text">Ex.: {{ ['halls'=>'S01','tables'=>'M01','devices'=>'POS01','zones'=>'Z01','locations'=>'ARM01'][$kind] }}</div></div>
@@ -26,22 +26,22 @@
         @if($kind==='devices')<div class="form-text">Um novo dispositivo fica inativo até emitir uma credencial.</div>@endif</div>
     </div>
     @include('adm.partials.confirm',['formId'=>'record'])
-    <button class="btn btn-dark mt-3">Guardar registo</button>
+    <button class="btn mainBtn mt-3">Guardar registo</button>
 </form>
 @if($kind==='devices' && $record)
-<section class="workspace-card mt-4">
+<section class="panel pad mt-4">
     <h2 class="h5">Credencial do dispositivo</h2><p class="text-secondary">Estado: {{ $record->credential_issued_at?'emitida':'não emitida ou revogada' }}. O segredo nunca é apresentado novamente.</p>
     <form method="post" action="{{ route('adm.devices.credential',['id'=>$record->id,'operation'=>'issue']) }}">
         @csrf<input type="hidden" name="version" value="{{ old('version',$record->version) }}">
         @include('adm.partials.confirm',['formId'=>'issue','consequence'=>'Emite uma nova credencial, invalida a anterior e ativa o dispositivo. Entregue-a apenas ao equipamento correto.'])
-        <button class="btn btn-outline-dark mt-3">{{ $record->credential_issued_at?'Substituir credencial':'Emitir credencial' }}</button>
+        <button class="btn basic mt-3">{{ $record->credential_issued_at?'Substituir credencial':'Emitir credencial' }}</button>
     </form>
     @if($record->credential_issued_at)
     <details class="mt-4"><summary class="text-danger">Revogar credencial e desativar dispositivo</summary>
         <form method="post" action="{{ route('adm.devices.credential',['id'=>$record->id,'operation'=>'revoke']) }}">
         @csrf<input type="hidden" name="version" value="{{ old('version',$record->version) }}">
         @include('adm.partials.confirm',['formId'=>'revoke','consequence'=>'A credencial deixa de funcionar imediatamente e o dispositivo fica inativo.'])
-        <button class="btn btn-outline-danger mt-3">Revogar credencial</button></form>
+        <button class="btn dangerBtn mt-3">Revogar credencial</button></form>
     </details>
     @endif
 </section>

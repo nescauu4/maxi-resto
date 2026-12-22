@@ -6,7 +6,7 @@
 <div class="col-md-6"><label class="form-label" for="location">Local de receção</label><select class="form-select" id="location" name="location_id" required>@foreach($locations as $l)<option value="{{ $l->id }}" @selected(old('location_id',$purchase?->location_id)==$l->id)>{{ $l->name }}</option>@endforeach</select></div>
 <div class="col-md-4"><label class="form-label" for="expected">Previsão de entrega</label><input class="form-control" type="date" id="expected" name="expected_at" value="{{ old('expected_at',$purchase?->expected_at?->format('Y-m-d')) }}"></div>
 <div class="col-md-8"><label class="form-label" for="notes">Observações</label><input class="form-control" id="notes" name="notes" maxlength="500" value="{{ old('notes',$purchase?->notes) }}"></div></div>
-<div class="table-responsive mt-3"><table class="table align-middle"><thead><tr><th>Produto</th><th style="width:170px">Quantidade (unid. base)</th><th style="width:190px">Custo unitário MZN</th></tr></thead><tbody>
+<div class="tableBox mt-3"><table class="table gridTable"><thead><tr><th>Produto</th><th style="width:170px">Quantidade (unid. base)</th><th style="width:190px">Custo unitário MZN</th></tr></thead><tbody>
 @foreach($rows as $i => $row)<tr>
 <td><select class="form-select" name="lines[{{ $i }}][product_id]" aria-label="Produto da linha {{ $i + 1 }}"><option value="">—</option>@foreach($products as $p)<option value="{{ $p->id }}" @selected(($row['product_id'] ?? '')==$p->id)>{{ $p->name }} ({{ $p->base_unit }})</option>@endforeach</select></td>
 <td><input class="form-control" name="lines[{{ $i }}][quantity]" inputmode="decimal" value="{{ $row['quantity'] ?? '' }}" aria-label="Quantidade da linha {{ $i + 1 }}"></td>
