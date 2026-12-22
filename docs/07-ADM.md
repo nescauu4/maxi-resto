@@ -68,7 +68,8 @@ Desativação: apresentar sessões/caixas ativos; exigir plano de transferência
 | Meio de pagamento ativo | Booleano + conta recebedora | Administrador | Novos recebimentos; pendências anteriores continuam reconciliáveis |
 | Preço | Decimal e vigência | Gerente/administrador | Novas linhas aceites; não altera histórico |
 | Permissões | Ações/âmbito, sem referências inválidas | Administrador reautenticado | Próximo pedido; revoga acesso quando necessário |
-| Perfil fiscal | Versão validada e evidência | Administrador habilitado | Só após validação; série histórica não reescrita |
+| Faturação (DEC-026) | Nome legal, NUIT, morada, regime e taxas de IVA, autorização da AT | Administrador, com motivo e palavra-passe | Próximas faturas; as emitidas não mudam. A emissão real exige a referência da autorização |
+| Gaveta do dinheiro | Impressora do caixa, contacto 2 ou 5 | Administrador | Próximos movimentos em dinheiro; ensaia-se com «Testar gaveta» |
 | Impressão automática | Destino/formato ativo | Administrador | Próximos trabalhos; fila existente preservada |
 | Playlist e agenda | Manifesto válido por TV | Administrador | Publicação completa/horário de ativação |
 | Prazos técnicos de sessão/alerta | Faixa permitida e unidade explícita | Administrador | Política versionada; não altera factos históricos |

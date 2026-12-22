@@ -18,6 +18,6 @@
     @endcan
     @can('audit.read')<a href="{{ route('adm.audit.index') }}" class="btn basic">Consultar auditoria</a>@endcan
 </section>
-<p class="small text-secondary mt-4">POS, ERP, acesso móvel e TVs funcionam em modo de ensaio. Impressoras, TVs, rede dos telemóveis e cópias de segurança ainda precisam do ensaio físico no restaurante.</p>
+<p class="small text-secondary mt-4">@rehearsal POS, ERP, acesso móvel e TVs funcionam em modo de ensaio. @endrehearsal Impressoras, TVs, rede dos telemóveis e cópias de segurança ainda precisam do ensaio físico no restaurante.</p>
 @endsection
 

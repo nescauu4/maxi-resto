@@ -39,7 +39,7 @@
                 @else<p>{{ $payment->account->name }} · Ref. {{ $payment->external_reference }}</p>
                     @if($payment->state === 'pending' && $canReceive)@can('payments.verify')
                     <form class="editForm" method="post" action="{{ route('pos.command','verify') }}">@include('pos.key')<input type="hidden" name="payment_id" value="{{ $payment->id }}">
-                        <label for="evidence-{{ $payment->id }}">Fonte independente verificada (sem dados bancários secretos)<input class="form-control" id="evidence-{{ $payment->id }}" name="evidence" minlength="5" maxlength="300" placeholder="Ex.: recebimento conferido no extrato do comerciante" required></label>
+                        <label for="evidence-{{ $payment->id }}">Fonte independente verificada (sem dados bancários secretos)<input class="form-control" id="evidence-{{ $payment->id }}" name="evidence" minlength="5" maxlength="300" placeholder="Ex.: talão do terminal POS aprovado" required></label>
                         <label class="toggleField"><input class="form-check-input" type="checkbox" name="verified" value="1" required>Verifiquei que o restaurante recebeu este montante.</label><button class="btn mainBtn">Confirmar recebimento digital</button></form>@endcan
                     @elseif($payment->state === 'divergent')<p>Excedente externo não alocado à venda. {{ $payment->refunded_cents === $payment->amount_cents ? 'Resolvido por reembolso integral.' : 'Pode ser devolvido com autorização do gerente.' }}</p>
                     @elseif($payment->verified_at)<p>Verificado em {{ $payment->verified_at->timezone('Africa/Maputo')->format('d/m/Y H:i') }} · {{ $payment->evidence }}</p>@endif
@@ -80,10 +80,12 @@
             <div class="editForm" data-digital-fields>
                 <label for="account">Conta<select class="form-select" id="account" name="account_id"><option value="">Selecione a conta</option>@foreach($accounts as $account)<option value="{{ $account->id }}" data-method="{{ $account->method }}">{{ __('pos.'.$account->method) }} · {{ $account->name }}</option>@endforeach</select></label>
                 <label for="external-reference">Referência externa<input class="form-control" id="external-reference" name="external_reference" maxlength="100" placeholder="Referência da operação"></label>
-                <p>O pagamento fica pendente até o operador confirmar o recebimento e não liquida a venda. Não introduza número completo de cartão, CVV ou credenciais.</p>
+                <p>O cliente paga no terminal POS ou para a conta do restaurante. Copie a referência do talão ou da mensagem; o pagamento fica pendente até confirmar que o dinheiro entrou. Nunca escreva o número do cartão, CVV ou PIN.</p>
             </div>
+            @if($invoicing && ! $currentInvoice)<details class="fold" @if($sale->invoice_name || $errors->hasAny(['invoice_name', 'invoice_nuit', 'invoice_address'])) open @endif><summary>@include('ui.icon', ['name' => 'ReceiptText'])Fatura com nome ou NUIT</summary><div class="editForm">@include('pos.invoice-customer', ['prefix' => 'pay'])</div></details>@endif
             <button class="btn payNow">@include('ui.icon', ['name' => 'Check'])Registar pagamento</button>
-            <p class="fine">Modo ensaio · Documento interno, não é fatura</p>
+            @if($invoicing)@if(! $currentInvoice && ! $invoiceProblem)<p class="fine">{{ \App\Support\OperatingMode::rehearsing() ? 'Modo ensaio · a fatura sai marcada «ENSAIO», sem valor fiscal' : 'A fatura sai quando a venda ficar toda paga' }}</p>@endif
+            @else<p class="fine">@rehearsal Modo ensaio · @endrehearsal Documento interno, não é fatura</p>@endif
         </form>
         <p class="fine">{{ $sale->service_account_id ? 'Pode receber em parcelas. O atendimento só é encerrado com esta venda liquidada.' : ($sale->credit_due_at ? 'Venda a crédito autorizado: pode receber em parcelas até ao vencimento.' : ($sale->b2b_order_id ? 'O sinal já foi aplicado. A mercadoria sai depois de liquidado o saldo.' : 'A entrega ao balcão exige liquidação. Crédito só existe para clientes B2B aprovados.')) }}</p>
         <details class="fold" @if($split) open @endif><summary>@include('ui.icon', ['name' => 'Users'])Dividir por pessoas</summary>
@@ -97,6 +99,7 @@
         @can('orders.create')@if(! $sale->service_account_id && ! $sale->b2b_order_id)<form method="post" action="{{ route('pos.command','order') }}">@include('pos.key')<button class="btn mainBtn w-100">@include('ui.icon', ['name' => 'Plus'])Novo pedido</button></form>@endif @endcan
         @endif
     </section>
+    @includeWhen($invoicing || $invoices->isNotEmpty(), 'pos.invoice-card')
     @include('pos.receipt-card')
     @include('pos.corrections')
 </div>

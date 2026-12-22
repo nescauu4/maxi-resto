@@ -2,8 +2,8 @@
 @php($pendingPrint = $prints->first(fn ($job) => in_array($job->state, \App\Models\PrintJob::OPEN, true)))
 @php($needsReason = $prints->contains(fn ($job) => in_array($job->state, \App\Models\PrintJob::DONE, true)))
 @php($lastSent = $prints->last(fn ($job) => $job->state === 'sent'))
-<section class="panel pad" data-receipt><h2>Comprovativo</h2>
-<p class="small text-secondary">Comprovativo interno, não fiscal. {{ $printer ? 'Sai na impressora '.$printer->name.'.' : 'Imprime pelo navegador deste terminal.' }}</p>
+<section class="panel pad" data-receipt><h2>{{ $invoices->isNotEmpty() ? 'Comprovativo interno' : 'Comprovativo' }}</h2>
+<p class="small text-secondary">{{ $invoices->isNotEmpty() ? 'Não substitui a fatura.' : 'Comprovativo interno, não fiscal.' }} {{ $printer ? 'Sai na impressora '.$printer->name.'.' : 'Imprime pelo navegador deste terminal.' }}</p>
 @foreach($prints as $job)<div class="small border-top py-1">{{ $job->label() }} · {{ \App\Models\PrintJob::STATES[$job->state] }}@if($job->printer) ({{ $job->printer->name }})@endif · {{ $job->requested_at->timezone('Africa/Maputo')->format('d/m H:i') }}@if($job->reason) · {{ $job->reason }}@endif
 @if($job->last_error && in_array($job->state, ['queued', 'failed', 'uncertain'], true))<span class="d-block text-danger">{{ $job->last_error }}</span>@endif</div>@endforeach
 @can('sales.confirm')

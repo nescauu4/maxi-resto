@@ -9,7 +9,7 @@ final class Audit
 {
     public static function entity(User $actor, string $action, string $type, int $id, array $before, array $after, string $reason): void
     {
-        $fields = array_flip(['code', 'name', 'username', 'active', 'version', 'hall_id', 'capacity', 'kind', 'credential_issued_at', 'legal_name', 'contact', 'address', 'currency', 'timezone', 'title', 'type', 'number', 'checksum', 'playlist', 'start', 'end', 'duration_seconds', 'position', 'default_playlist']);
+        $fields = array_flip(['code', 'name', 'username', 'active', 'version', 'hall_id', 'capacity', 'kind', 'credential_issued_at', 'legal_name', 'contact', 'address', 'currency', 'timezone', 'title', 'type', 'number', 'checksum', 'playlist', 'start', 'end', 'duration_seconds', 'position', 'default_playlist', 'nuit', 'charges_vat', 'vat_note', 'default_rate', 'authorization', 'enabled', 'rate']);
         DB::table('audit_events')->insert([
             'establishment_id' => $actor->establishment_id, 'actor_id' => $actor->id, 'action' => $action,
             'target_type' => $type, 'target_id' => $id, 'created_at' => now(),

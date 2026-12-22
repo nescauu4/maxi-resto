@@ -89,6 +89,6 @@
         </form>
     </details>
     @endif
-    <p class="fine">Documento interno de ensaio · não é fatura</p>
+    <p class="fine">Pedido interno · não é fatura</p>
 </x-drawer>
 @endsection

@@ -22,6 +22,8 @@ Podemos definir comportamento, contratos, estados e testes. Não podemos conclui
 
 Registar em cada evidência: título/fonte, URL ou documento, data de consulta, jurisdição, versão/entrada em vigor, responsável, decisão e casos afetados. Uma pesquisa futura deve privilegiar fontes oficiais e comparar vigência; não usar títulos de conversas antigas como prova legal.
 
+Atualização 22/12/2026 (DEC-026): o software já emite faturas e notas de crédito; o que cada linha acima exige continua por confirmar com o contabilista e a AT. O que se leu, com as fontes, está em [FATURACAO.md](FATURACAO.md) e o rascunho do pedido de autorização em [MEMORIA-DESCRITIVA-FATURACAO.md](MEMORIA-DESCRITIVA-FATURACAO.md).
+
 Até este gate ser satisfeito: documentos de ensaio claramente identificados; emissão fiscal real desativada. O sistema pode ter referências internas de pedido/venda, mas não deve apresentá-las como número fiscal certificado. Não assumir que software de gestão operacional dispensa validação fiscal.
 
 ## Inventário de equipamento — D-15 / PR-15
@@ -34,7 +36,7 @@ Até este gate ser satisfeito: documentos de ensaio claramente identificados; em
 | TV | 2 | Modelo/firmware, browser, codecs, orientação, dispositivo HDMI se necessário | Imagem/vídeo/menu, agenda e cache local |
 | Impressora de recibos | Por confirmar | Modelo, largura, protocolo, ligação, driver | Acentos, MZN, corte, estado, repetição e falha |
 | Impressora cozinha | Por confirmar | Modelo, papel, som/protocolo e destino | Pedido novo/alterado/cancelado e reimpressão |
-| Gaveta | Por confirmar | Interface física e ligação à impressora | Abertura apenas em ação autorizada e auditoria |
+| Gaveta | Por confirmar | Interface física e ligação à impressora (contacto 2 ou 5) | Abre em cada movimento em dinheiro; à mão só com autorização e auditoria (software em DEC-026) |
 | Telemóveis/tablets staff | Por confirmar | SO/browser, Wi-Fi, bateria e gestão | Login, pedido, toque e reconexão |
 | Rede de clientes | 1 lógica prevista | Isolamento, DNS, HTTPS e alcance permitido | QR com/sem Internet sem acesso a ADM/MySQL — ficha MVL-06 em [FASE-5-MVL-D-PWA-REDE.md](FASE-5-MVL-D-PWA-REDE.md), por preencher; HTTPS por domínio próprio (DEC-019) por instalar |
 
@@ -54,7 +56,7 @@ TVs: duas agendas distintas, publicação interrompida, vídeo sem Internet, rei
 
 ## Operação e responsáveis — D-17
 
-Preencher antes do piloto: gerente responsável por autorizações; responsável de stock; financeiro/reconciliação; administrador técnico; backup/chaves; suporte de rede/energia; aprovador de entrada em operação. Não preencher com pessoas inventadas.
+Preencher antes do piloto: gerente responsável por autorizações; responsável de stock; financeiro/reconciliação; administrador técnico; backup/chaves; suporte de rede/energia; aprovador de entrada em operação. Não preencher com pessoas inventadas. Decidido em DEC-026: o administrador é o responsável técnico, das cópias e chaves, do restauro e da entrada em operação; escrever o nome na ficha quando a conta real existir. As autorizações de caixa continuam no gerente.
 
 Atualização 21/12/2026 (OPS-A): as cópias e o ensaio de restauro existem no software. Antes do piloto: nomear o operador de backup, o custodiante de chaves (guarda a APP_KEY) e o aprovador de restauro; escolher o disco externo; fazer e registar o primeiro ensaio no servidor (ficha em [OPS-A-COPIAS-E-RESTAURO.md](OPS-A-COPIAS-E-RESTAURO.md)).
 

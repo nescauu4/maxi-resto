@@ -11,7 +11,7 @@
 <div class="column">
 @if(!$session)
     <section class="panel">
-        <div class="panelTop"><h2>Abrir sessão</h2><span class="flag wait">Modo ensaio</span></div>
+        <div class="panelTop"><h2>Abrir sessão</h2>@rehearsal<span class="flag wait">Modo ensaio</span>@endrehearsal</div>
         <div class="detailList"><div class="keyline"><span>Operador</span><strong>{{ auth()->user()->name }}</strong></div><div class="keyline"><span>Terminal</span><strong>{{ $terminal->name }} ({{ $terminal->code }})</strong></div></div>
         <div class="pad">
             @can('cash.open.request')
@@ -28,7 +28,7 @@
 @elseif($session->state === 'open')
     @php($incoming = $transfers->filter(fn ($transfer) => $transfer->target_session_id === $session->id && $transfer->state === 'pending')->count())
     <section class="panel">
-        <div class="panelTop"><h2>{{ $terminal->name }}</h2><span class="flag wait">Modo ensaio</span></div>
+        <div class="panelTop"><h2>{{ $terminal->name }}</h2>@rehearsal<span class="flag wait">Modo ensaio</span>@endrehearsal</div>
         <div class="detailList">
             <div class="keyline"><span>Operador</span><strong>{{ auth()->user()->name }}</strong></div>
             <div class="keyline"><span>Sessão</span><strong>#{{ $session->id }}</strong></div>
@@ -36,7 +36,7 @@
             <div class="keyline"><span>Fundo inicial</span><strong>{{ \App\Support\Money::display($session->opening_cents) }}</strong></div>
             <div class="keyline"><span>Transferências por aceitar</span><strong>{{ $incoming }}</strong></div>
         </div>
-        <div class="pad"><button type="button" class="btn basic" data-open="contagem">@include('ui.icon', ['name' => 'Calculator'])Fecho da sessão</button></div>
+        <div class="pad inline">@if($drawer)<button type="button" class="btn basic" data-open="gaveta">@include('ui.icon', ['name' => 'Wallet'])Abrir gaveta</button>@endif<button type="button" class="btn basic" data-open="contagem">@include('ui.icon', ['name' => 'Calculator'])Fecho da sessão</button></div>
     </section>
     <section class="panel">
         <div class="panelTop"><h2>Sangria ou suprimento</h2></div>
@@ -104,6 +104,13 @@
 @endif
 </div>
 @if($session?->state === 'open')
+@if($drawer)<x-drawer id="gaveta" title="Abrir gaveta">
+    <form class="editForm" method="post" action="{{ route('pos.command','drawer') }}">@include('pos.key',['version'=>$session->version,'sessionId'=>$session->id])
+        <p>A gaveta já abre sozinha quando recebe ou entrega dinheiro. Use isto só para dar troco ou conferir notas: não muda o saldo e fica registado.</p>
+        @include('pos.approval',['prefix'=>'drawer','reasonLabel'=>'Motivo'])
+        <button class="btn mainBtn">Autorizar e abrir</button>
+    </form>
+</x-drawer>@endif
 <x-drawer id="contagem" title="Fecho da sessão">
     <form class="editForm" method="post" action="{{ route('pos.command','count') }}">@include('pos.key',['version'=>$session->version,'sessionId'=>$session->id])
         <p>A contagem bloqueia novos movimentos em dinheiro nesta sessão. Conte o dinheiro físico antes de consultar o valor calculado pelo sistema.</p>

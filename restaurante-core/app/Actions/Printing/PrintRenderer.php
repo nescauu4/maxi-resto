@@ -5,10 +5,12 @@ namespace App\Actions\Printing;
 use App\Models\CashSession;
 use App\Models\Device;
 use App\Models\Establishment;
+use App\Models\Invoice;
 use App\Models\KitchenTicket;
 use App\Models\PrinterSetting;
 use App\Models\PrintJob;
 use App\Models\Sale;
+use App\Models\TaxRate;
 use App\Models\User;
 use App\Support\EscPos;
 use App\Support\Money;
@@ -16,13 +18,17 @@ use Brick\Math\BigDecimal;
 
 /**
  * DEV-A: the paper for one print job, with the same content as the browser copy (print/document.blade.php): internal
- * receipt (not fiscal), kitchen ticket or the printer's test page. Reprints carry the mark and the original's time.
+ * receipt (not fiscal), invoice or credit note, kitchen ticket or the printer's test page; a «drawer» job is only the
+ * pulse. Reprints carry the mark and the original's time.
  */
 final class PrintRenderer
 {
     public function render(PrintJob $job, PrinterSetting $setting): string
     {
         $paper = new EscPos($setting->columns, $setting->encoding);
+        if ($job->document_type === 'drawer') {
+            return $paper->drawer($setting->drawer_pin ?? 2)->bytes();
+        }
         $copies = PrintJob::where('establishment_id', $job->establishment_id)->where('document_type', $job->document_type)
             ->where('document_id', $job->document_id)->orderBy('copy_number')->get();
         if ($job->copy_kind === 'reprint') {
@@ -32,6 +38,7 @@ final class PrintRenderer
         }
         match ($job->document_type) {
             'sale_receipt' => $this->receipt($paper, $job),
+            'invoice' => $this->invoice($paper, $job),
             'kitchen_ticket' => $this->kitchen($paper, $job),
             'printer_test' => $this->test($paper, $job, $setting),
         };
@@ -80,6 +87,70 @@ final class PrintRenderer
         }
         $paper->bold()->pair($sale->balance() > 0 ? 'Por pagar' : 'Pago', Money::display($sale->balance() > 0 ? $sale->balance() : $sale->netPaid()))->bold(false)
             ->line()->center('Obrigado pela preferência.');
+    }
+
+    private function invoice(EscPos $paper, PrintJob $job): void
+    {
+        $invoice = Invoice::where('establishment_id', $job->establishment_id)->with(['lines', 'operator', 'credited'])->findOrFail($job->document_id);
+        if (! $invoice->live) {
+            $paper->bold()->center('*** ENSAIO ***')->center('Sem valor fiscal')->bold(false)->line();
+        }
+        $paper->bold()->center($invoice->issuer_name)->bold(false);
+        foreach ([$invoice->issuer_trade_name, $invoice->issuer_address, $invoice->issuer_contact, 'NUIT '.$invoice->issuer_nuit] as $detail) {
+            if ($detail) {
+                $paper->center($detail);
+            }
+        }
+        $paper->line()->bold()->center(mb_strtoupper(Invoice::KINDS[$invoice->kind]))->center($invoice->reference)->bold(false)
+            ->center($this->time($invoice->issued_at, 'd/m/Y H:i'))->line();
+        if ($invoice->credited) {
+            $paper->line('Refere-se à fatura '.$invoice->credited->reference.' de '.$this->time($invoice->credited->issued_at, 'd/m/Y'))->line('Motivo: '.$invoice->reason);
+        }
+        $paper->line('Cliente: '.($invoice->customer_name ?? 'Consumidor final'));
+        if ($invoice->customer_nuit) {
+            $paper->line('NUIT: '.$invoice->customer_nuit);
+        }
+        if ($invoice->customer_address) {
+            $paper->line($invoice->customer_address);
+        }
+        $paper->line('Operador: '.$invoice->operator->name.' · venda #'.$invoice->sale_id)->rule();
+        foreach ($invoice->lines as $line) {
+            $paper->line($line->name)->pair(Money::quantityDisplay($line->quantity).' '.$line->unit.' x '.Money::unitDisplay($line->unit_price).' ('.TaxRate::percent($line->rate_bp).')', Money::display($line->total_cents));
+            if ($line->discount_cents > 0) {
+                $paper->line('  desconto incluído: '.Money::display($line->discount_cents));
+            }
+        }
+        $paper->rule();
+        foreach ($invoice->taxes as $tax) {
+            $paper->pair('Valor sem IVA'.(count($invoice->taxes) > 1 ? ' ('.$tax['name'].')' : ''), Money::display($tax['net_cents']));
+            if ($tax['rate_bp'] > 0) {
+                $paper->pair('IVA '.TaxRate::percent($tax['rate_bp']), Money::display($tax['tax_cents']));
+            }
+            if ($tax['note']) {
+                $paper->line($tax['note']);
+            }
+        }
+        $paper->bold()->pair('TOTAL', Money::display($invoice->total_cents))->bold(false);
+        if ($invoice->kind === 'invoice') {
+            $paper->rule();
+            foreach ($invoice->payments as $payment) {
+                $paper->pair(Invoice::paymentLabel($payment), Money::display($payment['cents']));
+                if ($payment['tendered_cents'] ?? null) {
+                    $paper->pair('  Entregue', Money::display($payment['tendered_cents']))->pair('  Troco', Money::display($payment['change_cents']));
+                }
+            }
+            $paper->bold()->pair($invoice->unpaid() > 0 ? 'Por pagar' : 'Pago', Money::display($invoice->unpaid() > 0 ? $invoice->unpaid() : $invoice->paid_cents))->bold(false);
+            if ($invoice->due_on) {
+                $paper->line('Vencimento: '.$invoice->due_on->format('d/m/Y'));
+            }
+        }
+        $paper->line()->center($invoice->priceNote())->center('Processada por computador');
+        if ($invoice->authorization) {
+            $paper->center('Autorização: '.$invoice->authorization);
+        }
+        if (! $invoice->live) {
+            $paper->line()->bold()->center('*** ENSAIO - SEM VALOR FISCAL ***')->bold(false);
+        }
     }
 
     private function kitchen(EscPos $paper, PrintJob $job): void

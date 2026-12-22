@@ -11,7 +11,7 @@
     <section class="entranceMain" aria-labelledby="login-title">
         <form class="panel" method="post" action="{{ route('login.store') }}">
             @csrf
-            <div class="panelTop"><h2 id="login-title">Entrar</h2><span class="flag wait">Modo ensaio</span></div>
+            <div class="panelTop"><h2 id="login-title">Entrar</h2>@rehearsal<span class="flag wait">Modo ensaio</span>@endrehearsal</div>
             <div class="pad"><div class="editForm">
             @if(session('status'))<div class="notice good" role="status">@include('ui.icon', ['name' => 'CircleCheck'])<div>{{ session('status') }}</div></div>@endif
             @if($errors->any())<div class="notice bad" role="alert">@include('ui.icon', ['name' => 'CircleAlert'])<div>@foreach($errors->all() as $error)<span class="d-block">{{ $error }}</span>@endforeach</div></div>@endif

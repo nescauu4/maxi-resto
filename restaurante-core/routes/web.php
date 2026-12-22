@@ -4,6 +4,7 @@ use App\Http\Controllers\Adm\AuditController;
 use App\Http\Controllers\Adm\DashboardController;
 use App\Http\Controllers\Adm\IdentityController;
 use App\Http\Controllers\Adm\InstallationController;
+use App\Http\Controllers\Adm\InvoicingController;
 use App\Http\Controllers\Adm\PrinterController;
 use App\Http\Controllers\Adm\QrController;
 use App\Http\Controllers\Adm\SignageController;
@@ -46,6 +47,7 @@ Route::middleware(['auth', 'active.session'])->group(function () {
             Route::get('/impressoras', [PrinterController::class, 'index'])->name('printers.index');
             Route::post('/impressoras/{id}/configurar', [PrinterController::class, 'configure'])->whereNumber('id')->name('printers.configure');
             Route::post('/impressoras/terminais/{id}', [PrinterController::class, 'assign'])->whereNumber('id')->name('printers.assign');
+            Route::post('/impressoras/{id}/gaveta', [PrinterController::class, 'drawer'])->whereNumber('id')->middleware('throttle:20,1')->name('printers.drawer');
             Route::post('/impressoras/{id}/teste', [PrinterController::class, 'test'])->whereNumber('id')->middleware('throttle:20,1')->name('printers.test');
         });
         Route::prefix('tvs')->name('tvs.')->middleware('can:signage.manage')->group(function () {
@@ -73,6 +75,12 @@ Route::middleware(['auth', 'active.session'])->group(function () {
         Route::post('/installation/{kind}', [InstallationController::class, 'save'])->name('installation.store');
         Route::put('/installation/{kind}/{id}', [InstallationController::class, 'save'])->whereNumber('id')->name('installation.update');
         Route::post('/devices/{id}/credential/{operation}', [InstallationController::class, 'credential'])->middleware('can:devices.manage')->whereNumber('id')->where('operation', 'issue|revoke')->name('devices.credential');
+        Route::prefix('faturacao')->name('invoicing')->middleware('can:settings.manage')->group(function () {
+            Route::get('/', [InvoicingController::class, 'index']);
+            Route::put('/', [InvoicingController::class, 'update'])->name('.update');
+            Route::post('/taxas', [InvoicingController::class, 'storeRate'])->name('.rates.store');
+            Route::post('/taxas/{id}/estado', [InvoicingController::class, 'toggleRate'])->whereNumber('id')->name('.rates.toggle');
+        });
         Route::middleware('can:settings.manage')->group(function () {
             Route::get('/qr', [QrController::class, 'index'])->name('qr.index');
             Route::get('/qr/imprimir', [QrController::class, 'print'])->name('qr.print');

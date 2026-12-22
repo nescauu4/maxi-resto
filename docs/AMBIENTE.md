@@ -232,3 +232,13 @@ scripts\preparar-copias.ps1 -Testes
 5. Guardar a `APP_KEY` do `.env` num local seguro separado das cópias.
 
 Funcionamento, ensaio, restauro real e limites em [OPS-A-COPIAS-E-RESTAURO.md](OPS-A-COPIAS-E-RESTAURO.md).
+
+## Atualização DEC-026 (faturação, gaveta e base limpa) — 22/12/2026
+
+Vigésima quarta migration (`2026_12_22_120000_create_invoicing`). Depois de `git pull`, correr `scripts\preparar-local.ps1`: aplica-a sem apagar dados.
+
+- Faturação: desligada até o administrador preencher Admin → Faturação.
+- Gaveta: menu POS da gestão → Impressoras → «Configurar» → «Gaveta do dinheiro ligada a esta impressora». O serviço `scripts\iniciar-impressao.ps1` tem de estar ligado.
+- Começar a sério: `scripts\base-limpa.ps1`, uma só vez, depois de `scripts\preparar-copias.ps1`.
+
+Funcionamento e limites em [FATURACAO.md](FATURACAO.md).

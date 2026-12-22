@@ -26,6 +26,9 @@ final class PrintQueue
 
     public const MAX_WAIT_MINUTES = 3;
 
+    /** The drawer opens now or not at all: a late pulse would open it with nobody at the till. */
+    public const DRAWER_SECONDS = 15;
+
     /** A copy still «A enviar» after this was interrupted with the service. */
     public const STALE_SECONDS = 60;
 
@@ -62,6 +65,15 @@ final class PrintQueue
         }
 
         return $this->enqueue($actor, 'kitchen_ticket', $ticket->id, $printer, 'auto', null, null, null);
+    }
+
+    /** Pulse for the cash drawer plugged into the terminal's printer, once per command (DEC-026). Null without a drawer. */
+    public function openDrawer(User $actor, int $deviceId, int $commandId): ?PrintJob
+    {
+        $printer = self::printerFor(Device::find($deviceId));
+
+        return $printer?->printerSetting->drawer_pin
+            ? $this->enqueue($actor, 'drawer', $commandId, $printer, 'auto', $deviceId, null, null) : null;
     }
 
     /** A copy for a printer, numbered after the previous copies of the same document. */
@@ -110,6 +122,11 @@ final class PrintQueue
             $printer = Device::with('printerSetting')->find($job->printer_id);
             if (! self::ready($printer)) {
                 $job->update(['state' => 'failed', 'last_error' => 'A impressora foi desativada ou ficou sem configuração.', 'resolved_at' => now(), 'version' => $job->version + 1]);
+
+                return $this->claim();
+            }
+            if ($job->document_type === 'drawer' && $job->requested_at->lessThan(now()->subSeconds(self::DRAWER_SECONDS))) {
+                $job->update(['state' => 'failed', 'last_error' => 'A impressora não respondeu a tempo: a gaveta não abriu.', 'resolved_at' => now(), 'version' => $job->version + 1]);
 
                 return $this->claim();
             }

@@ -164,3 +164,4 @@ HTTP: 403 direito/terminal inválido, 404 alvo fora do âmbito/inexistente, 409 
 
 O conjunto de contratos conceptual anterior permanece mais amplo. Não há endpoint de refund, fiscalidade, cozinha, mesas ou resolução de divergência neste incremento.
 
+Atualização 22/12/2026 (DEC-026): operações `invoice` (`sale_id`, `version`, `invoice_name?`, `invoice_nuit?`, `invoice_address?`), `invoice-replace` (as mesmas mais a autorização do gerente) e `drawer` (`session_id`, `version` e autorização). `payment` aceita os mesmos três campos do cliente. `payment`, `verify`, `adjust` e `b2b-deliver` devolvem `invoice` ou `credit_note` quando emitem um documento. `print` aceita `document_type=invoice`. Páginas: GET /adm/faturacao, GET /erp/faturas e /erp/faturas/{id}, POST /erp/faturas/exportar. Sem integração com M-Pesa, e-Mola nem com a AT.

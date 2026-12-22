@@ -104,7 +104,7 @@ Não misturar dataset de contagem com dataset de concorrência: cada cenário de
 
 | ID | Preparação e ação | Resultado verificável | Referências |
 | --- | --- | --- | --- |
-| TS-59 | Perfil fiscal não validado; tentar emitir documento real | Emissão real bloqueada; pré-conta/ensaio claramente não fiscal; sem série fiscal inventada | PG-10, PR-16 |
+| TS-59 | Perfil fiscal não validado; tentar emitir documento real | Emissão real bloqueada sem a referência da autorização; ensaio claramente marcado e em série própria (automatizado em `InvoiceTest`, DEC-026) | PG-10, PR-16 |
 | TS-60 | Receita de 0,900 kg útil com perda de 10%; confirmar uma parcela | Bruto 1,000 kg; se receita já indicar 1,000 kg bruto, não aplicar perda novamente | ST-03, PR-06 |
 | TS-61 | Deixar aprovação expirar ou remover direito do aprovador antes do uso | Recusa; nova aprovação necessária; operação não fica parcialmente executada | RN-07 |
 | TS-62 | Abrir POS com cache de navegador vazia e Internet desligada, LAN ativa | Assets/fontes essenciais carregam localmente; autenticação e catálogo disponíveis | NF-01, NF-03 |

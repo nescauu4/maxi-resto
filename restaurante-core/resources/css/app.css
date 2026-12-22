@@ -218,6 +218,7 @@ a.metric-card:hover { border-color: #b9d3e9; }
 .entry .keyline { padding: 10px 0 6px; }
 .entry .keyline em, .ticketPart .keyline em { font-style: normal; }
 .entry p { font-size: 13px; color: var(--slate); }
+[data-invoice] .entry p { margin: 0 0 10px; }
 .entry ul { margin: 0; padding: 0 0 8px 18px; font-size: 13px; }
 a.keyline { color: var(--text); }
 a.keyline:hover strong { color: var(--azure); }
@@ -306,6 +307,34 @@ input.editQty { text-align: center; padding: 0; width: 52px; background: #fff; }
 .print-kitchen-lines { list-style: none; padding: 0; font-size: 16px; }
 .print-kitchen-lines li { border-top: 1px dashed #000; padding: .2rem 0; }
 .print-footer { border-top: 1px dashed #000; margin-top: .5rem; padding-top: .2rem; font-size: 10px; text-align: center; }
+/* Invoice on an A4 page (DEC-026): plain document, black on white, sized for the printed page. */
+.print-a4 { width: 210mm; max-width: 100%; margin: 0 auto 3rem; padding: 16mm 15mm; background: #fff; border: 1px solid var(--edge); color: #1d2733; font-size: 12.5px; line-height: 1.45; overflow-x: auto; }
+.print-a4 > header { display: flex; justify-content: space-between; gap: 24px; padding-bottom: 14px; border-bottom: 2px solid #1d2733; }
+.print-a4 > header strong, .print-a4 > header span, .a4Meta :is(small, strong, span) { display: block; }
+.print-a4 > header > div:first-child strong { font-size: 16px; }
+.a4Title { text-align: right; }
+.a4Title h1 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: 0; }
+.a4Title strong { font-size: 15px; }
+.a4Meta { display: flex; justify-content: space-between; gap: 24px; margin: 16px 0; }
+.a4Meta > div:last-child { text-align: right; }
+.a4Meta small { color: #5b6b7d; }
+.print-a4 table { width: 100%; border-collapse: collapse; }
+.print-a4 :is(th, td) { padding: 6px 8px; text-align: right; vertical-align: top; }
+.print-a4 :is(th, td):first-child { text-align: left; padding-left: 0; }
+.print-a4 :is(th, td):last-child { padding-right: 0; }
+.a4Lines :is(th, td):not(:first-child) { white-space: nowrap; }
+.print-a4 thead th { border-bottom: 1px solid #1d2733; font-weight: 640; font-size: 11.5px; }
+.print-a4 tbody td { border-bottom: 1px solid #dfe5ec; }
+.print-a4 tr { break-inside: avoid; }
+.a4Totals { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; margin-top: 18px; break-inside: avoid; }
+.a4Totals table { flex: 1 1 50%; }
+.a4Totals dl { flex: 0 1 280px; margin: 0; }
+.a4Totals dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; }
+.a4Totals :is(dt, dd) { margin: 0; font-weight: 400; }
+.a4Totals .grand { border-block: 2px solid #1d2733; margin: 4px 0; padding: 6px 0; }
+.a4Totals .grand :is(dt, dd) { font-size: 16px; font-weight: 700; }
+.print-a4 > footer { margin-top: 24px; padding-top: 10px; border-top: 1px solid #dfe5ec; font-size: 11.5px; color: #40505f; }
+.a4Rehearsal { margin: 0 0 14px; padding: 6px 10px; border: 2px solid #1d2733; text-align: center; font-weight: 700; }
 
 /* ---- Narrow screens ---- */
 @media (max-width: 1000px) {
@@ -337,6 +366,12 @@ input.editQty { text-align: center; padding: 0; width: 52px; background: #fff; }
   .stageArea { padding: 0; }
   body { background: #fff; }
 }
+@media print {
+  html, body, body.print-page { background: #fff !important; }
+  .print-a4 { page: a4; width: auto; margin: 0; padding: 0; border: 0; overflow: visible; }
+  .notice.d-print-none { display: none !important; }
+}
+@page a4 { size: A4; margin: 15mm 14mm; }
 @media print and (max-width: 100mm) {
   .print-paper { border: 0; margin: 0; padding: 2mm; width: auto; }
 }

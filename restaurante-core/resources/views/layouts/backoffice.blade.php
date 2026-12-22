@@ -40,7 +40,7 @@
             <button type="button" class="tool unhide" data-rail-toggle aria-controls="menu" aria-label="Abrir menu" title="Abrir menu">@include('ui.icon', ['name' => 'Menu'])</button>
             <div class="capTitle">@hasSection('section')@yield('section')@else{{ $menu['parent'] ?? $menu['title'] ?? 'Início' }}@endif</div>
             <div class="capRight">
-                <button type="button" class="demo" data-open="ajuda">Modo ensaio @include('ui.icon', ['name' => 'Clock3', 'size' => 33])</button>
+                @rehearsal<button type="button" class="demo" data-open="ajuda">Modo ensaio @include('ui.icon', ['name' => 'Clock3', 'size' => 33])</button>@endrehearsal
                 <div class="rounds"><button type="button" class="tool" data-open="atalhos" aria-label="Criar e atalhos" title="Criar e atalhos">@include('ui.icon', ['name' => 'Plus'])</button><button type="button" class="tool" data-open="ajuda" aria-label="Ajuda" title="Ajuda">@include('ui.icon', ['name' => 'CircleHelp'])</button></div>
                 <button type="button" class="profile" data-open="perfil"><b aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</b><span><em>{{ $user->name }} @include('ui.icon', ['name' => 'ChevronDown', 'size' => 13])</em><small>{{ $roles->implode(', ') ?: 'Sem perfil' }}</small></span></button>
             </div>

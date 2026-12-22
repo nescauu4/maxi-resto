@@ -31,7 +31,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class B2bCounter
 {
-    public function __construct(private ExecuteCommand $commands, private CashRegister $cash, private B2b $b2b, private Credit $credit, private Consumption $consumption) {}
+    public function __construct(private ExecuteCommand $commands, private CashRegister $cash, private B2b $b2b, private Credit $credit, private Consumption $consumption, private Invoices $invoices) {}
 
     public function deposit(User $actor, PosTerminal $terminal, array $data): array
     {
@@ -104,6 +104,8 @@ final class B2bCounter
             }
             $sale = Sale::create(['establishment_id' => $actor->establishment_id, 'cash_session_id' => $session->id, 'operator_id' => $actor->id,
                 'customer_id' => $order->customer_id, 'b2b_order_id' => $order->id, 'total_cents' => $total, 'discount_cents' => 0, 'paid_cents' => 0,
+                'invoice_name' => $order->customer->name, 'invoice_address' => $order->customer->address,
+                'invoice_nuit' => preg_match('/^[0-9]{9}$/D', $nuit = preg_replace('/\s+/', '', (string) $order->customer->tax_id)) ? $nuit : null,
                 'version' => 1, 'confirmed_at' => now()]);
             foreach ($portions as $portion) {
                 $line = $portion['line'];
@@ -129,10 +131,11 @@ final class B2bCounter
             if ($sale->balance() === 0 || $credit) {
                 $stock = $this->dispatchDelivery($actor, $command, $delivery, $sale, $data);
             }
+            $invoice = $this->invoices->settle($actor, $terminal, $command, $sale);
 
             return ['type' => 'sale', 'id' => $sale->id, 'b2b_order_id' => $order->id, 'delivery_id' => $delivery->id, 'total_cents' => $total,
                 'allocated_cents' => $allocated, 'balance_cents' => $sale->balance(), 'credit_due_at' => $sale->credit_due_at?->toDateString(),
-                'state' => $delivery->state, 'stock_cost_cents' => $stock['cost_cents'] ?? 0];
+                'state' => $delivery->state, 'stock_cost_cents' => $stock['cost_cents'] ?? 0] + ($invoice ? ['invoice' => $invoice->reference] : []);
         });
     }
 

@@ -83,6 +83,10 @@ Preferir mudanças de dados compatíveis em etapas. Reverter código não desfaz
 
 Estado da aplicação/base, espaço livre, fila/outbox mais antiga, taxa de falhas, duplicações recusadas, pagamentos indeterminados, stock negativo/custos provisórios, dispositivos sem sinal e backup/restauro. Alertas têm responsável, referência e estado; repetir aviso não cria automaticamente nova compra, ajuste ou reembolso.
 
+## Começar a operação real (DEC-026)
+
+`scripts\base-limpa.ps1` apaga os dados do ensaio com palavra-passe de administrador, cópia completa verificada e confirmação escrita, e recusa correr depois da primeira venda real. Procedimento em [FATURACAO.md](FATURACAO.md).
+
 ## Fronteira fiscal e privacidade
 
 Não há taxas, obrigações de reporte ou prazos legais confirmados neste documento. Dossier em [19](19-VALIDACOES-EXTERNAS.md). Validar dados pessoais necessários, acessos, exportação, retenção e eliminação por categoria antes de produção. Até lá, usar dados sintéticos no desenvolvimento e não anunciar conformidade.

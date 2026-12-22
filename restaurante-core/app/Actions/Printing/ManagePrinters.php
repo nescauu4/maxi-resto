@@ -34,8 +34,9 @@ final class ManagePrinters
                 'columns' => ['required', 'integer', Rule::in(array_keys(PrinterSetting::COLUMNS))],
                 'encoding' => ['required', Rule::in(array_keys(PrinterSetting::ENCODINGS))],
                 'cut' => ['required', 'boolean'], 'kitchen_auto' => ['required', 'boolean'],
+                'drawer_pin' => ['nullable', 'integer', Rule::in(array_keys(PrinterSetting::DRAWER_PINS))],
                 'reason' => ['required', 'string', 'min:5', 'max:500'],
-            ], [], ['target' => 'endereço da impressora', 'columns' => 'papel', 'encoding' => 'caracteres'])->validate();
+            ], [], ['target' => 'endereço da impressora', 'columns' => 'papel', 'encoding' => 'caracteres', 'drawer_pin' => 'gaveta'])->validate();
             abort_if((int) $valid['version'] !== $setting->version, 409, 'Esta impressora foi alterada por outra pessoa. Recarregue a página.');
             $valid['target'] = trim($valid['target']);
             if (! self::validTarget($valid['connection'], $valid['target'])) {
@@ -50,13 +51,14 @@ final class ManagePrinters
                     throw ValidationException::withMessages(['kitchen_auto' => 'A impressão automática da cozinha já está na impressora '.$other->name.'. Desligue-a lá primeiro.']);
                 }
             }
-            $before = $setting->exists ? $setting->only(['connection', 'target', 'columns', 'encoding', 'cut', 'kitchen_auto']) : [];
-            $setting->fill(collect($valid)->only(['connection', 'target', 'columns', 'encoding', 'cut', 'kitchen_auto'])->all()
+            $fields = ['connection', 'target', 'columns', 'encoding', 'cut', 'kitchen_auto', 'drawer_pin'];
+            $before = $setting->exists ? $setting->only($fields) : [];
+            $setting->fill(collect($valid)->only($fields)->all()
                 + ['establishment_id' => $actor->establishment_id, 'device_id' => $printer->id, 'updated_by' => $actor->id]);
             $setting->version = $setting->version + 1;
             $setting->save();
             Audit::entity($actor, 'printers.configured', 'devices', $printer->id, $before,
-                $setting->only(['connection', 'target', 'columns', 'encoding', 'cut', 'kitchen_auto']), $valid['reason']);
+                $setting->only($fields), $valid['reason']);
 
             return $setting;
         });
@@ -98,6 +100,20 @@ final class ManagePrinters
             // A test page is never a reprint of anything: each one is its own original.
             $job->update(['copy_kind' => 'original', 'reason' => null]);
             Audit::record($actor, 'printers.test_requested', context: ['printer' => $printer->code, 'job' => $job->id]);
+
+            return $job;
+        });
+    }
+
+    /** Open the drawer from the ADM to check the cable and the pin. */
+    public function testDrawer(User $actor, int $deviceId): PrintJob
+    {
+        return $this->locked($actor, function () use ($actor, $deviceId) {
+            $printer = Device::where('establishment_id', $actor->establishment_id)->with('printerSetting')->findOrFail($deviceId);
+            abort_unless(PrintQueue::ready($printer) && $printer->printerSetting->drawer_pin, 409, 'Esta impressora não tem gaveta configurada.');
+            $job = $this->queue->enqueue($actor, 'drawer', 0, $printer, 'test', null, null, null);
+            $job->update(['copy_kind' => 'original', 'reason' => null]);
+            Audit::record($actor, 'printers.drawer_tested', context: ['source' => $printer->code]);
 
             return $job;
         });

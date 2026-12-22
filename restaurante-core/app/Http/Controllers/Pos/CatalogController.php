@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ReceivingAccount;
 use App\Models\StockLocation;
+use App\Models\TaxRate;
 use Illuminate\Http\Request;
 
 final class CatalogController extends Controller
@@ -29,7 +30,9 @@ final class CatalogController extends Controller
 
         $stockLocations = StockLocation::where('establishment_id', $request->user()->establishment_id)->where('active', true)->orderBy('name')->get();
 
-        return view('pos.catalog', compact('categories', 'products', 'prices', 'accounts', 'stockLocations', 'filters'));
+        $taxRates = TaxRate::where('establishment_id', $request->user()->establishment_id)->where('active', true)->orderByDesc('rate_bp')->get();
+
+        return view('pos.catalog', compact('taxRates', 'categories', 'products', 'prices', 'accounts', 'stockLocations', 'filters'));
     }
 
     public function edit(Request $request, int $id): mixed
@@ -40,7 +43,9 @@ final class CatalogController extends Controller
 
         $stockLocations = StockLocation::where('establishment_id', $request->user()->establishment_id)->where('active', true)->orderBy('name')->get();
 
-        return view('pos.product', compact('product', 'categories', 'price', 'stockLocations'));
+        $taxRates = TaxRate::where('establishment_id', $request->user()->establishment_id)->where('active', true)->orderByDesc('rate_bp')->get();
+
+        return view('pos.product', compact('taxRates', 'product', 'categories', 'price', 'stockLocations'));
     }
 
     public function save(Request $request, string $operation, Catalog $catalog): mixed

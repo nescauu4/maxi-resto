@@ -35,6 +35,7 @@ final class BackofficeMenu
             ]],
             ['Finanças', 'FileText', [
                 ['Resumo', 'erp.finance', ['erp.access', 'erp.finance'], ['erp.finance']],
+                ['Faturas emitidas', 'erp.invoices', ['invoices.read'], ['erp.invoices', 'erp.invoices.show']],
                 ['Contas a pagar', 'erp.payables', ['erp.access', 'erp.finance'], ['erp.payables', 'erp.payables.show']],
                 ['Reconciliação', 'erp.reconciliation', ['erp.access', 'payments.reconcile'], ['erp.reconciliation']],
             ]],
@@ -55,6 +56,7 @@ final class BackofficeMenu
             ['Visão geral', 'LayoutDashboard', 'adm.index', ['adm.access'], ['adm.index']],
             ['Equipa e acessos', 'Users', 'adm.users.index', ['identity.users.manage'], ['adm.users.*']],
             ['Locais de stock', 'Boxes', 'adm.installation.index', ['settings.manage'], ['adm.installation.*'], 'locations'],
+            ['Faturação', 'ReceiptText', 'adm.invoicing', ['settings.manage'], ['adm.invoicing']],
             ['Configurações', 'Settings', 'adm.settings', ['settings.manage'], ['adm.settings']],
             ['Auditoria', 'History', 'adm.audit.index', ['audit.read'], ['adm.audit.*']],
             ['Diagnóstico', 'ListChecks', 'adm.diagnosis', ['settings.manage'], ['adm.diagnosis']],

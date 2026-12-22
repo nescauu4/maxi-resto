@@ -1,0 +1,4 @@
+{{-- Customer data for the invoice; blank fields mean «Consumidor final». Needs $sale and $prefix. --}}
+<label for="{{ $prefix }}-invoice-name">Nome do cliente ou da empresa<input class="form-control" id="{{ $prefix }}-invoice-name" name="invoice_name" value="{{ old('invoice_name', $sale->invoice_name) }}" maxlength="160" placeholder="Consumidor final"></label>
+<label for="{{ $prefix }}-invoice-nuit">NUIT do cliente<input class="form-control" id="{{ $prefix }}-invoice-nuit" name="invoice_nuit" value="{{ old('invoice_nuit', $sale->invoice_nuit) }}" inputmode="numeric" maxlength="11" pattern="[0-9 ]{9,11}" title="O NUIT tem 9 algarismos"></label>
+<label for="{{ $prefix }}-invoice-address">Morada do cliente<input class="form-control" id="{{ $prefix }}-invoice-address" name="invoice_address" value="{{ old('invoice_address', $sale->invoice_address) }}" maxlength="300"></label>

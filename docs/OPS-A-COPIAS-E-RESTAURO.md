@@ -6,7 +6,7 @@ Autorizado em DEC-022 («Avançar para backup e restauro»). O servidor passa a 
 
 Um administrador prova as cópias com um **ensaio de restauro** numa base isolada. O ensaio verifica a cópia e mede quanto tempo demorou e que dados se perderiam. O ADM › Diagnóstico mostra a última cópia verificada, falhas e o último ensaio, e não arranca cópias nem restauros. Cobre o plano e o procedimento de ensaio do doc 16, NF-06, TS-56, ADM-06 e a parte de software do gate «Continuidade».
 
-**Ainda não houve nenhuma cópia nem ensaio no servidor do restaurante.** Tudo foi verificado no ambiente de desenvolvimento (MySQL 8.0 em Linux). No Windows com MySQL 8.4 falta correr `preparar-copias.ps1`, a primeira cópia e o primeiro ensaio. Os responsáveis (D-17) também estão por nomear. Até lá o gate «Continuidade» não está cumprido.
+**Ainda não houve nenhuma cópia nem ensaio no servidor do restaurante.** Tudo foi verificado no ambiente de desenvolvimento (MySQL 8.0 em Linux). No Windows com MySQL 8.4 falta correr `preparar-copias.ps1`, a primeira cópia e o primeiro ensaio. Até lá o gate «Continuidade» não está cumprido.
 
 ## O que é copiado
 
@@ -108,7 +108,7 @@ Este procedimento só foi ensaiado até ao passo 3. Um comando de restauro real 
 
 - **Sem cópia fora do local nem cifra.** A cópia é tão privada como a pasta onde fica: contém dados pessoais e financeiros. O acesso ao disco externo deve ser restrito ao administrador. Para cópia externa ou cloud cifrada, decisão futura (doc 16).
 - **Um disco externo ligado sempre ao servidor protege de avaria do disco, não de roubo, incêndio ou vírus.** Recomenda-se rodar dois discos e levar um para fora do restaurante. É uma proposta: a decisão é do responsável.
-- **Responsáveis por nomear (D-17):** operador de backup, custodiante de chaves, aprovador de restauro e suporte técnico.
+- **Responsável (D-17):** o administrador, por decisão em DEC-026: cópias, custódia da APP_KEY, restauro e suporte técnico. Falta escrever o nome na ficha quando a conta real existir.
 - **Alertas só no ADM e na consola.** Não há envio por e-mail ou SMS: alguém tem de olhar para o Diagnóstico. Proposta: incluir na rotina diária do gerente.
 - **Um MySQL só.** Não há réplica. Se o disco do servidor avariar, perdem-se os registos desde a última cópia incremental: até cerca de 15 minutos, se a tarefa estiver a correr.
 - Sem o utilizador de cópias, ou com os registos binários desligados, só há cópias completas diárias: a perda pode ir até um dia. O ADM avisa.

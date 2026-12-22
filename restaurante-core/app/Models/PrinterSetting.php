@@ -14,11 +14,14 @@ class PrinterSetting extends Model
 
     public const ENCODINGS = ['cp860' => 'Português (CP860)', 'cp858' => 'Europa ocidental (CP858)', 'ascii' => 'Sem acentos'];
 
+    /** Where the drawer cable's coil is wired; pin 2 is the usual one. */
+    public const DRAWER_PINS = [2 => 'Sim, no pino 2 (o habitual)', 5 => 'Sim, no pino 5'];
+
     protected $guarded = ['id'];
 
     protected function casts(): array
     {
-        return ['columns' => 'integer', 'cut' => 'boolean', 'kitchen_auto' => 'boolean', 'version' => 'integer'];
+        return ['columns' => 'integer', 'cut' => 'boolean', 'kitchen_auto' => 'boolean', 'drawer_pin' => 'integer', 'version' => 'integer'];
     }
 
     public function device(): BelongsTo

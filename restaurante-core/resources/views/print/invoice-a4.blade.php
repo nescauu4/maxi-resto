@@ -1,0 +1,17 @@
+{{-- Invoice or credit note on an A4 page. $copy is the mark of this copy (Original, Reimpressão n.º 1, Cópia). --}}
+@php($m = fn ($cents) => \App\Support\Money::display((int) $cents))
+@php($number = fn ($cents) => str_replace(' MZN', '', \App\Support\Money::display((int) $cents)))
+<article class="print-a4" data-print-paper>
+@unless($invoice->live)<p class="a4Rehearsal">ENSAIO — documento sem valor fiscal</p>@endunless
+<header><div><strong>{{ $invoice->issuer_name }}</strong>@if($invoice->issuer_trade_name)<span>{{ $invoice->issuer_trade_name }}</span>@endif<span>{{ $invoice->issuer_address }}</span>@if($invoice->issuer_contact)<span>{{ $invoice->issuer_contact }}</span>@endif<span>NUIT {{ $invoice->issuer_nuit }}</span></div>
+<div class="a4Title"><h1>{{ \App\Models\Invoice::KINDS[$invoice->kind] }}</h1><strong>{{ $invoice->reference }}</strong><span>{{ $copy }}</span></div></header>
+<section class="a4Meta"><div><small>Cliente</small><strong>{{ $invoice->customer_name ?? 'Consumidor final' }}</strong>@if($invoice->customer_nuit)<span>NUIT {{ $invoice->customer_nuit }}</span>@endif @if($invoice->customer_address)<span>{{ $invoice->customer_address }}</span>@endif</div>
+<div><small>Data de emissão</small><strong>{{ $invoice->issued_at->timezone('Africa/Maputo')->format('d/m/Y H:i') }}</strong>@if($invoice->due_on)<small>Vencimento</small><strong>{{ $invoice->due_on->format('d/m/Y') }}</strong>@endif<span>Venda #{{ $invoice->sale_id }} · {{ $invoice->operator->name }}</span></div></section>
+@if($invoice->credited)<p>Refere-se à fatura <strong>{{ $invoice->credited->reference }}</strong> de {{ $invoice->credited->issued_at->timezone('Africa/Maputo')->format('d/m/Y') }}. Motivo: {{ $invoice->reason }}</p>@endif
+<table class="a4Lines"><thead><tr><th>Descrição</th><th>Qtd.</th><th>Preço unit.</th><th>Desconto</th><th>IVA</th><th>Valor sem IVA</th><th>Total</th></tr></thead>
+<tbody>@foreach($invoice->lines as $line)<tr><td>{{ $line->name }}</td><td>{{ \App\Support\Money::quantityDisplay($line->quantity) }} {{ $line->unit }}</td><td>{{ \App\Support\Money::unitDisplay($line->unit_price) }}</td><td>{{ $line->discount_cents > 0 ? $number($line->discount_cents) : '—' }}</td><td>{{ \App\Models\TaxRate::percent($line->rate_bp) }}</td><td>{{ $number($line->net_cents) }}</td><td>{{ $number($line->total_cents) }}</td></tr>@endforeach</tbody></table>
+<div class="a4Totals"><table><thead><tr><th>Taxa</th><th>Valor sem IVA</th><th>IVA</th></tr></thead><tbody>@foreach($invoice->taxes as $tax)<tr><td>{{ $tax['name'] }}@if($tax['note'])<br><small>{{ $tax['note'] }}</small>@endif</td><td>{{ $number($tax['net_cents']) }}</td><td>{{ $number($tax['tax_cents']) }}</td></tr>@endforeach</tbody></table>
+<dl><div><dt>Total sem IVA</dt><dd>{{ $m($invoice->net_cents) }}</dd></div><div><dt>IVA</dt><dd>{{ $m($invoice->tax_cents) }}</dd></div><div class="grand"><dt>Total</dt><dd>{{ $m($invoice->total_cents) }}</dd></div>
+@if($invoice->kind === 'invoice')@foreach($invoice->payments as $payment)<div><dt>{{ \App\Models\Invoice::paymentLabel($payment) }}</dt><dd>{{ $m($payment['cents']) }}</dd></div>@endforeach<div><dt>{{ $invoice->unpaid() > 0 ? 'Por pagar' : 'Pago' }}</dt><dd>{{ $m($invoice->unpaid() > 0 ? $invoice->unpaid() : $invoice->paid_cents) }}</dd></div>@endif</dl></div>
+<footer>{{ $invoice->priceNote() }} · Processada por computador @if($invoice->authorization)· Autorização: {{ $invoice->authorization }}@endif</footer>
+</article>

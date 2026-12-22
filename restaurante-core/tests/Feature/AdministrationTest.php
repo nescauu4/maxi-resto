@@ -142,7 +142,7 @@ class AdministrationTest extends FoundationTestCase
     {
         $recorded = [];
         foreach (File::allFiles(app_path()) as $file) {
-            preg_match_all("/(?:->run|->transition|->decide|->change|->audit|->auditCall|Audit::record|Audit::entity)\\(.*?'((?:auth|authorization|identity|audit|report|operations|print|printers|tables|devices|pos|kds|mvl|erp|tv)\\.[a-z0-9_.]+)'(?=,|\\))/", $file->getContents(), $calls);
+            preg_match_all("/(?:->run|->transition|->decide|->change|->audit|->auditCall|Audit::record|Audit::entity)\\(.*?'((?:auth|authorization|identity|audit|report|operations|invoicing|invoices|print|printers|tables|devices|pos|kds|mvl|erp|tv)\\.[a-z0-9_.]+)'(?=,|\\))/", $file->getContents(), $calls);
             preg_match_all("/return \\[(?:\\$\\S+, )?'(tv\\.[a-z_.]+)'/", $file->getContents(), $signage);
             $recorded = array_merge($recorded, $calls[1], $signage[1]);
         }

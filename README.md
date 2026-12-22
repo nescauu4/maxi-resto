@@ -8,7 +8,7 @@ Quatro interfaces — POS, ERP, ADM e MVL — sobre um único núcleo Laravel e 
 
 A conta do primeiro administrador ainda deve ser criada pelo responsável, com palavra-passe escolhida no terminal. Não existem funcionários nem credenciais padrão na base de desenvolvimento.
 
-O POS está disponível para **ensaio interno**, sem stock nem emissão fiscal. Ainda falta o consumo de ingredientes na preparação (depende do ERP), o crédito de cliente e a fila de impressão física. ERP e MVL seguem depois. Ver [entrega e limites do POS](docs/FASE-3-POS-BALCAO.md).
+O sistema emite faturas e notas de crédito numeradas (DEC-026), em ensaio marcadas «ENSAIO». **Ainda não tem autorização da Autoridade Tributária**: ver [faturação](docs/FATURACAO.md), que explica também a gaveta do dinheiro e a base limpa para começar a sério. Ver [entrega e limites do POS](docs/FASE-3-POS-BALCAO.md).
 
 ## Abrir e criar o primeiro acesso
 
@@ -49,6 +49,8 @@ O instalador usa `.tools/`, sem alterar o PATH permanente. Não substitui bases 
 - [Entrega da fase 2 — ADM básico](docs/FASE-2-IMPLEMENTADA.md)
 - [Entrega da fase 1 e limites](docs/FASE-1-IMPLEMENTADA.md)
 - [Ambiente, arranque e recuperação](docs/AMBIENTE.md)
+- [Faturação, gaveta e base limpa](docs/FATURACAO.md)
+- [Memória descritiva para o pedido à AT (rascunho)](docs/MEMORIA-DESCRITIVA-FATURACAO.md)
 - [Guião de ensaio de um dia completo](docs/GUIAO-DE-ENSAIO.md)
 - [Checklist da Fundação Técnica](docs/FUNDACAO-TECNICA.md)
 - [Catálogo de regras de negócio](docs/03-REGRAS-DE-NEGOCIO.md)

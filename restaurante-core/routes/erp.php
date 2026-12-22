@@ -3,11 +3,19 @@
 use App\Http\Controllers\Erp\B2bController;
 use App\Http\Controllers\Erp\CommandController;
 use App\Http\Controllers\Erp\FinanceController;
+use App\Http\Controllers\Erp\InvoiceController;
 use App\Http\Controllers\Erp\ProductionController;
 use App\Http\Controllers\Erp\PurchaseController;
 use App\Http\Controllers\Erp\ReportController;
 use App\Http\Controllers\Erp\StockController;
 use Illuminate\Support\Facades\Route;
+
+// Issued invoices are also open to the administrator, who has no other ERP permission.
+Route::prefix('erp')->name('erp.')->middleware('can:invoices.read')->group(function () {
+    Route::get('/faturas', [InvoiceController::class, 'index'])->name('invoices');
+    Route::get('/faturas/{id}', [InvoiceController::class, 'show'])->whereNumber('id')->name('invoices.show');
+    Route::post('/faturas/exportar', [InvoiceController::class, 'export'])->middleware('throttle:30,1')->name('invoices.export');
+});
 
 Route::prefix('erp')->name('erp.')->middleware('can:erp.access')->group(function () {
     Route::get('/', [StockController::class, 'home'])->name('index');

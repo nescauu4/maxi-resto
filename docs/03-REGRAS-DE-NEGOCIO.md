@@ -28,7 +28,7 @@ Versão 0.2. Estado: regras herdadas confirmadas; propostas detalhadas para os r
 | PG-07 | Confirmado | Descontos e alterações de preço só podem ser feitos por gerente ou administrador. |
 | PG-08 | Confirmado | Cancelamentos e devoluções exigem aprovação do gerente e motivo. |
 | PG-09 | Confirmado | Registo manual digital durante falha de Internet fica pendente de verificação; não liquida a conta até ser confirmado. |
-| PG-10 | Confirmado, detalhe pendente | Pretende-se recibos e documentos fiscais; emissão real depende da especificação fiscal por validar em D-16. |
+| PG-10 | Confirmado (DEC-026), validação externa pendente | O sistema emite faturas e notas de crédito numeradas; em ensaio saem marcadas e em série própria. A emissão real só se liga com a referência da autorização da AT, e o regime e as taxas têm de ser confirmados pelo contabilista (D-16). Detalhe em [FATURACAO.md](FATURACAO.md). |
 
 PG-05 e PG-08 não concedem automaticamente ao administrador a competência de gerente. Resolver a acumulação de perfis em D-12. Confirmação manual não significa assumir sucesso de qualquer pagamento digital.
 

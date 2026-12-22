@@ -110,14 +110,16 @@ O conteúdo recebido foi descodificado e conferido: acentos certos em CP860, col
 | 7 | Cabo desligado durante o envio | «Resultado incerto»; nada repetido sozinho | |
 | 8 | Serviço parado e reiniciado | Cópias em fila saem; uma que estava a ser enviada fica incerta | |
 | 9 | Impressora USB partilhada no Windows | `\\SERVIDOR\nome` imprime (não ensaiado no Linux) | |
-| 10 | Tempo | Pedido de cozinha impresso em menos de 5 s após o envio | |
+| 10 | Gaveta: «Testar gaveta», pagamento em dinheiro, pagamento por M-Pesa | Abre, abre, não abre | |
+| 11 | Fatura com NUIT, várias taxas e nota de crédito | Tudo legível; valores alinhados | |
+| 12 | Tempo | Pedido de cozinha impresso em menos de 5 s após o envio | |
 
 ## Limites
 
 - **Sem ensaio físico.** Tudo o que depende do modelo (código de página, largura real, corte, sem papel, impressoras USB pelo Windows) está por confirmar.
 - **«Enviado» não confirma o papel:** não há leitura do estado da impressora (sem papel, tampa aberta).
 - **O serviço corre no servidor.** Impressoras ligadas por USB a outro computador têm de ser partilhadas pelo Windows. Não há um agente noutro computador nem um serviço do Windows (arranca-se com o script, numa janela própria, como a aplicação).
-- **Sem gaveta de dinheiro:** a abertura só com ação autorizada e auditada fica por fazer (doc 19).
+- **Gaveta de dinheiro (DEC-026):** abre pela impressora do caixa em cada movimento em dinheiro, sem repetir e só durante 15 segundos; à mão com autorização. Ver [FATURACAO.md](FATURACAO.md). Falta o ensaio com uma gaveta real.
 - **Alterações e cancelamentos posteriores na cozinha** não são impressos automaticamente: aparecem no KDS e podem ser reimpressos à mão.
 - **Sem impressão de logótipos, códigos QR ou imagens; texto apenas.**
-- **Ainda não fiscal:** o comprovativo continua a ser interno (D-16).
+- **O comprovativo continua a ser interno.** A fatura é outro documento (DEC-026) e usa a mesma fila.

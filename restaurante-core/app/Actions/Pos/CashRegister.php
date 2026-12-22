@@ -2,10 +2,12 @@
 
 namespace App\Actions\Pos;
 
+use App\Actions\Printing\PrintQueue;
 use App\Models\CashMovement;
 use App\Models\CashSession;
 use App\Models\CashTransfer;
 use App\Models\CustomerReceipt;
+use App\Models\Device;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
 use App\Models\PosOrder;
@@ -18,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 final class CashRegister
 {
-    public function __construct(private ExecuteCommand $commands, private ManagerApproval $approval) {}
+    public function __construct(private ExecuteCommand $commands, private ManagerApproval $approval, private PrintQueue $printers) {}
 
     public function active(User $actor, PosTerminal $terminal, bool $allowCounting = false): CashSession
     {
@@ -121,13 +123,14 @@ final class CashRegister
 
     public function count(User $actor, PosTerminal $terminal, array $data): array
     {
-        return $this->commands->run($actor, $terminal, 'cash.close.request', 'pos.cash.counting', $data, function () use ($actor, $terminal, $data) {
+        return $this->commands->run($actor, $terminal, 'cash.close.request', 'pos.cash.counting', $data, function (int $command) use ($actor, $terminal, $data) {
             $session = $this->active($actor, $terminal);
             $this->checkSession($session, $data);
             abort_if(CashTransfer::where('state', 'pending')->where(fn ($query) => $query->where('source_session_id', $session->id)
                 ->orWhere('target_session_id', $session->id))->exists(), 409, 'Há transferências entre caixas por aceitar. Resolva-as antes de contar.');
             abort_if(PosOrder::where('cash_session_id', $session->id)->where('state', 'draft')->whereHas('lines')->exists(), 409, 'Confirme os pedidos ou remova as linhas dos rascunhos antes de iniciar a contagem.');
             $session->update(['state' => 'counting', 'version' => $session->version + 1]);
+            $this->printers->openDrawer($actor, $terminal->id, $command);
 
             return ['type' => 'cash_session', 'id' => $session->id, 'state' => 'counting'];
         });
@@ -189,6 +192,20 @@ final class CashRegister
         });
     }
 
+    /** Open the drawer without moving money (give change, check notes): always with the manager's approval and a reason. */
+    public function drawer(User $actor, PosTerminal $terminal, array $data): array
+    {
+        return $this->commands->run($actor, $terminal, 'cash.open.request', 'pos.drawer.opened', $data, function (int $command) use ($actor, $terminal, $data) {
+            $session = $this->active($actor, $terminal, true);
+            $this->checkSession($session, $data);
+            abort_unless(PrintQueue::printerFor(Device::find($terminal->id))?->printerSetting->drawer_pin, 409, 'Este caixa não tem gaveta ligada à impressora. O administrador configura-a em Impressoras.');
+            $this->approval->consume($actor, $command, 'drawer', ['session_id' => $session->id, 'version' => $session->version], $data);
+            $this->printers->openDrawer($actor, $terminal->id, $command);
+
+            return ['type' => 'cash_session', 'id' => $session->id, 'drawer' => true];
+        });
+    }
+
     public function expected(CashSession $session): int
     {
         return (int) $session->movements()->sum('amount_cents');
@@ -201,9 +218,14 @@ final class CashRegister
         ExecuteCommand::version($session, $data);
     }
 
+    /** Every note that goes in or out passes here, so the drawer of that till opens by itself. */
     public function movement(User $actor, CashSession $session, int $command, string $kind, int $cents, string $reason): void
     {
         CashMovement::create(['establishment_id' => $actor->establishment_id, 'cash_session_id' => $session->id,
             'actor_id' => $actor->id, 'command_id' => $command, 'kind' => $kind, 'amount_cents' => $cents, 'reason' => $reason, 'created_at' => now()]);
+        // A refused transfer returns to a till whose operator is not the one acting: its drawer stays closed.
+        if ($kind !== 'transfer_return') {
+            $this->printers->openDrawer($actor, $session->device_id, $command);
+        }
     }
 }

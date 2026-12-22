@@ -53,6 +53,8 @@ return [
     'retired' => 'Substituído',
     'review' => 'Preço por aceitar',
     'sale_receipt' => 'Comprovativo de venda',
+    'invoice' => 'Fatura ou nota de crédito',
+    'drawer' => 'Abertura da gaveta',
     'sending' => 'A enviar à impressora',
     'sent' => 'Enviado à impressora',
     'settled' => 'Liquidado',

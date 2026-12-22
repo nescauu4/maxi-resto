@@ -83,9 +83,9 @@ MVL segue o ERP na sequência geral pedida; contratos de pedidos/aprovação sã
 | Gate | Evidência exigida |
 | --- | --- |
 | Negócio | PR relevantes ratificadas; responsável do restaurante e fluxo de exceção definidos |
-| Dados | Inventário/cadastros iniciais validados; corte de ativação, sem dados de demonstração misturados |
+| Dados | Inventário/cadastros iniciais validados; corte de ativação, sem dados de demonstração misturados (`scripts\base-limpa.ps1`, DEC-026) |
 | Funcional | Cenários essenciais passaram no escopo habilitado |
-| Fiscal | Documentos e integração real validados antes de emissão |
+| Fiscal | Documentos e integração real validados antes de emissão (software em DEC-026; faltam o contabilista e a autorização da AT) |
 | Equipamentos | Quatro POS, KDS, impressora e TVs ensaiados conforme escopo |
 | Continuidade | Backup/restauro, energia/rede e responsáveis testados (software de cópias e ensaio em OPS-A; falta o ensaio no servidor real) |
 | Formação | Caixa, gerente, cozinha e stock executam cenários sem assistência técnica constante |

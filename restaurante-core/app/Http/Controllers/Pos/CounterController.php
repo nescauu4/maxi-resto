@@ -7,6 +7,7 @@ use App\Actions\Pos\CashRegister;
 use App\Actions\Pos\Catalog;
 use App\Actions\Pos\Channels;
 use App\Actions\Pos\Corrections;
+use App\Actions\Pos\Invoices;
 use App\Actions\Pos\Kitchen;
 use App\Actions\Pos\Orders;
 use App\Actions\Pos\Payments;
@@ -20,6 +21,8 @@ use App\Models\CashSession;
 use App\Models\CashTransfer;
 use App\Models\CustomerReceipt;
 use App\Models\Device;
+use App\Models\Invoice;
+use App\Models\InvoiceSetting;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentRefund;
 use App\Models\PosOrder;
@@ -107,7 +110,9 @@ final class CounterController extends Controller
         $deposits = $session ? CustomerReceipt::where('cash_session_id', $session->id)->where('state', 'pending')->get() : collect();
         $sales = Sale::where('establishment_id', $request->user()->establishment_id)->latest('id')->limit(5)->get();
 
-        return view('pos.cash', compact('terminal', 'session', 'pending', 'refunds', 'deposits', 'otherSessions', 'transfers', 'sales'));
+        $drawer = (bool) PrintQueue::printerFor($terminal)?->printerSetting->drawer_pin;
+
+        return view('pos.cash', compact('drawer', 'terminal', 'session', 'pending', 'refunds', 'deposits', 'otherSessions', 'transfers', 'sales'));
     }
 
     public function closure(Request $request, int $id): mixed
@@ -155,8 +160,14 @@ final class CounterController extends Controller
         $prints = PrintJob::where('establishment_id', $request->user()->establishment_id)->where('document_type', 'sale_receipt')
             ->where('document_id', $sale->id)->orderBy('copy_number')->with('printer')->get();
         $printer = PrintQueue::printerFor(Device::find($this->terminal($request)->id));
+        $invoices = Invoice::where('sale_id', $sale->id)->with(['credits', 'credited'])->orderBy('id')->get();
+        $invoicePrints = PrintJob::where('establishment_id', $request->user()->establishment_id)->where('document_type', 'invoice')
+            ->whereIn('document_id', $invoices->modelKeys())->orderBy('copy_number')->with('printer')->get()->groupBy('document_id');
+        $currentInvoice = Invoices::current($sale->id);
+        $invoiceProblem = $currentInvoice ? null : Invoices::blocked($sale->establishment_id);
+        $invoicing = (bool) InvoiceSetting::where('establishment_id', $sale->establishment_id)->value('enabled');
 
-        return view('pos.sale', compact('sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned', 'correctableLines', 'people', 'split', 'prints', 'printer'));
+        return view('pos.sale', compact('invoices', 'invoicePrints', 'currentInvoice', 'invoiceProblem', 'invoicing', 'sale', 'accounts', 'canReceive', 'adjustments', 'adjustmentLines', 'returned', 'correctableLines', 'people', 'split', 'prints', 'printer'));
     }
 
     public function pending(Request $request): mixed
@@ -170,7 +181,7 @@ final class CounterController extends Controller
         return view('pos.pending', compact('payments', 'refunds'));
     }
 
-    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen, Channels $channels, Printing $printing, B2bCounter $b2b, Payouts $payouts): mixed
+    public function command(Request $request, string $operation, CashRegister $cash, Orders $orders, Payments $payments, Corrections $corrections, Refunds $refunds, TableService $tables, Kitchen $kitchen, Channels $channels, Printing $printing, B2bCounter $b2b, Payouts $payouts, Invoices $invoices): mixed
     {
         $operations = [
             'open' => [$cash, 'open'], 'move' => [$cash, 'move'], 'count' => [$cash, 'count'],
@@ -187,6 +198,7 @@ final class CounterController extends Controller
             'channel-open' => [$channels, 'open'], 'channel-update' => [$channels, 'update'], 'channel-pickup' => [$channels, 'pickup'],
             'channel-dispatch' => [$channels, 'dispatch'], 'channel-deliver' => [$channels, 'deliver'], 'channel-fail' => [$channels, 'fail'],
             'channel-cancel' => [$channels, 'cancel'], 'cash-transfer' => [$cash, 'transfer'], 'cash-transfer-resolve' => [$cash, 'resolveTransfer'], 'print' => [$printing, 'request'], 'print-result' => [$printing, 'result'],
+            'drawer' => [$cash, 'drawer'], 'invoice' => [$invoices, 'issue'], 'invoice-replace' => [$invoices, 'replace'],
             'b2b-deposit' => [$b2b, 'deposit'], 'b2b-deposit-verify' => [$b2b, 'verifyDeposit'], 'b2b-deliver' => [$b2b, 'deliver'], 'b2b-dispatch' => [$b2b, 'dispatch'],
             'obligation-pay-cash' => [$payouts, 'payObligation'], 'obligation-payment-void-cash' => [$payouts, 'voidObligationPayment'], 'customer-credit-refund' => [$payouts, 'refundCredit'],
         ];
@@ -201,7 +213,7 @@ final class CounterController extends Controller
             return response()->json($result);
         }
         if ($result['type'] === 'print_job' && isset($result['queued'])) {
-            return redirect()->route('pos.sales.show', $result['document_id'])->with('status', 'Comprovativo enviado para a fila da impressora '.$result['printer'].'.');
+            return redirect()->route('pos.sales.show', $result['sale_id'])->with('status', ($result['document_type'] === 'invoice' ? 'Fatura enviada' : 'Comprovativo enviado').' para a fila da impressora '.$result['printer'].'.');
         }
         if ($result['type'] === 'print_job') {
             return redirect()->route('pos.print', $result['id'])->with(isset($result['recorded']) ? ['status' => 'Resultado da impressão registado.'] : ['print_new' => $result['id']]);
@@ -225,6 +237,13 @@ final class CounterController extends Controller
         if (str_starts_with($operation, 'b2b-')) {
             return $this->b2bRedirect($operation, $result);
         }
+        if ($operation === 'drawer') {
+            return redirect()->route('pos.cash')->with('status', 'Gaveta aberta.');
+        }
+        $documents = array_filter([isset($result['invoice']) ? 'Fatura '.$result['invoice'].' emitida.' : null, isset($result['credit_note']) ? 'Nota de crédito '.$result['credit_note'].' emitida.' : null]);
+        if ($documents) {
+            return redirect()->route('pos.sales.show', $result['id'])->with('status', implode(' ', $documents));
+        }
 
         return redirect()->route($route, $result['type'] === 'cash_session' ? [] : [$result['id']])
             ->with('status', isset($result['kitchen_ticket_id']) ? 'Enviado para a cozinha · pedido '.$result['number'].'.' : (($result['discount_invalidated'] ?? false) ? 'Pedido alterado. O desconto anterior foi retirado e precisa de nova autorização.' : (($result['state'] ?? '') === 'divergent' ? 'Recebimento preservado como divergência. Pode ser devolvido com autorização do gerente; a venda não recebeu uma segunda liquidação.' : 'Operação registada.')));
@@ -239,7 +258,7 @@ final class CounterController extends Controller
                 $result['state'] === 'dispatched' && $result['credit_due_at'] !== null => 'Saldo '.$money('balance_cents').' a crédito até '.Carbon::parse($result['credit_due_at'])->format('d/m/Y').'; mercadoria entregue.',
                 $result['state'] === 'dispatched' => 'Nada por pagar; mercadoria entregue.',
                 default => 'Receba o saldo de '.$money('balance_cents').' e depois entregue a mercadoria na encomenda.',
-            };
+            }.(isset($result['invoice']) ? ' Fatura '.$result['invoice'].' emitida.' : '');
 
             return redirect()->route('pos.sales.show', $result['id'])->with('status', $status);
         }

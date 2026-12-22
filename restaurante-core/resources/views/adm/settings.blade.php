@@ -12,7 +12,7 @@
         <div class="col-md-6"><label for="currency" class="form-label">Moeda</label><select id="currency" name="currency" class="form-select"><option value="MZN">MZN — Metical</option></select></div>
         <div class="col-md-6"><label for="timezone" class="form-label">Fuso horário</label><select id="timezone" name="timezone" class="form-select"><option value="Africa/Maputo">Africa/Maputo</option></select></div>
     </div>
-    <p class="text-secondary small mt-3">Os parâmetros fiscais e os meios de pagamento serão configurados nas entregas correspondentes.</p>
+    <p class="text-secondary small mt-3">O NUIT, o IVA e as faturas configuram-se em <a href="{{ route('adm.invoicing') }}">Faturação</a>. As contas de M-Pesa, e-Mola e cartão, em Produtos.</p>
     @include('adm.partials.confirm',['formId'=>'settings'])
     <button class="btn mainBtn mt-3">Guardar configurações</button>
 </form>

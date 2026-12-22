@@ -24,7 +24,7 @@
     <header class="cashHeader">
         <button type="button" class="tool" data-open="menu-pos" aria-label="Menu do ponto de venda" title="Menu">@include('ui.icon', ['name' => 'Menu'])</button>
         <a href="{{ route('home') }}">{{ $house }}</a>
-        <small title="Vendas e correções internas, sem emissão fiscal. O stock só se move depois de o gerente o ativar no ERP. Pagamento na entrega ainda não está disponível.">{{ auth()->user()->name }}@if($till) · {{ $till }}@endif · Modo ensaio</small>
+        <small title="O stock só se move depois de o gerente o ativar no ERP. Pagamento na entrega ainda não está disponível.">{{ auth()->user()->name }}@if($till) · {{ $till }}@endif @rehearsal· Modo ensaio @endrehearsal</small>
     </header>
     @hasSection('pos-fill')
     <div class="posMessages">@include('ui.messages')</div>

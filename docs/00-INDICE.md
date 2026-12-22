@@ -47,6 +47,8 @@ Em 12/12/2026, a fase 3 autorizada em DEC-009 tem o [primeiro incremento POS de 
 | [Fase 5 — MVL-C chamadas](FASE-5-MVL-C-CHAMADAS.md) | Como o cliente chama o garçom ou pede a conta e quem fica responsável? |
 | [DEV-A — impressão](DEV-A-IMPRESSAO.md) | Como se configuram as impressoras, o que significa «Enviado», «Não saiu» e «Resultado incerto» e como ensaiar cada modelo? |
 | [OPS-A — cópias e restauro](OPS-A-COPIAS-E-RESTAURO.md) | Como se preparam as cópias automáticas, o que copiam, como se ensaia um restauro e o que falta para o gate Continuidade? |
+| [Faturação, gaveta e base limpa](FATURACAO.md) | Como saem as faturas e notas de crédito, como abre a gaveta, como se começa a sério e o que falta tratar com a AT? |
+| [Memória descritiva](MEMORIA-DESCRITIVA-FATURACAO.md) | Que texto juntar ao pedido de autorização da AT? (Rascunho para o contabilista.) |
 | [Guião de ensaio](GUIAO-DE-ENSAIO.md) | Como ensaiar um dia completo num só computador, da abertura da caixa ao fecho, e que valores têm de aparecer? |
 | [Inventário das telas](TELAS-PARA-DESENHO.md) | Quantas telas tem o sistema e o que cada uma mostra? (Desenho aplicado em DEC-025; ver 10.) |
 | [DEV-B — TVs](DEV-B-TVS.md) | Como se programam e publicam as duas TVs, como se ativa o leitor, o que acontece sem servidor e como ensaiar cada TV? |

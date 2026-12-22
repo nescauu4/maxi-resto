@@ -19,7 +19,7 @@ Versão 0.2. Visão conceptual; detalhes em [14 — Dicionário](14-DICIONARIO-D
 
 O modelo interno conta/venda/pagamentos orienta as próximas entregas; o contrato fiscal final depende de D-16. DEC-007 autorizou as migrations da Fundação Técnica. Não antecipar nesta fase as entidades comerciais completas nem tratar hipóteses adicionais como ratificadas.
 
-Na versão 0.2, as relações internas estão propostas por PR-01, PR-05 e PR-10 e detalhadas no documento 14. Documento fiscal mantém adaptador separado e gate D-16. A ratificação comercial precede a implementação dependente dessas hipóteses.
+Na versão 0.2, as relações internas estão propostas por PR-01, PR-05 e PR-10 e detalhadas no documento 14. Documento fiscal mantém adaptador separado e gate D-16 (implementado em DEC-026 como documento próprio, separado da venda; ver [FATURACAO.md](FATURACAO.md)). A ratificação comercial precede a implementação dependente dessas hipóteses.
 
 ## Invariantes propostas
 

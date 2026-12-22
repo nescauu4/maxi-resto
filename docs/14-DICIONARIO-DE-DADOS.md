@@ -120,7 +120,9 @@ Atualização 14/12/2026 (ERP-B): implementados `stock_locations`, `suppliers`, 
 | media_asset | type, path, checksum, size, duration?, validation_state | Upload validado, sem código executável |
 | playlist_version | playlist, ordered_items, schedule, state | Versão publicada imutável |
 | screen_assignment | device, playlist_version, active_from, acknowledged_version | Independência por TV |
-| fiscal_document | source, provider_reference?, type, status, payload_version, evidence | Estrutura final só após validação fiscal |
+| invoice (o `fiscal_document` lógico) | kind, live, year, number, reference, sale, credited_invoice?, issuer_*, customer_*, taxes, payments, net/tax/total, authorization?, issued_at | Imutável; número único por tipo, ano e operação real/ensaio; nota de crédito refere sempre a sua fatura |
+| invoice_line | invoice, sale_line, credited_line?, name, quantity, unit_price, discount, rate, net/tax/total | Soma das linhas igual ao documento |
+| tax_rate; invoice_setting; invoice_series | nome, taxa, menção; NUIT, regime, autorização; último número | Percentagem nunca editada; número dado com bloqueio |
 
 ## Integridade, índices e acesso
 
@@ -167,3 +169,5 @@ Atualização 15/12/2026 (DEV-A): `print_jobs` ganhou `origin` (manual, automát
 Atualização 19/12/2026 (DEV-B): `media_asset` é `tv_media` (MIME detetado no conteúdo, checksum SHA-256 que dá o nome ao ficheiro em `storage/app/private/tv`, tamanho, dimensões, ativo). As playlists de rascunho são `tv_playlists`/`tv_playlist_items`. `playlist_version` + `screen_assignment` são `tv_publications`: manifesto JSON imutável por TV, número sequencial, checksum e estado publicada/substituída. A programação e o sinal ficam em `tv_screens` (playlist principal, publicação e menu confirmados, último sinal, último aviso) e `tv_schedule_slots` (minutos do dia, sem sobreposição).
 
 Atualização 21/12/2026 (OPS-A): `backup_runs` (tipo `full`/`incremental`, estado `running`/`verified`/`failed`/`removed`, pasta, bytes, ficheiro e posição binária, registos copiados, erro, início/fim) e `restore_rehearsals` (cópia, responsável, estado `running`/`passed`/`failed`, ponto escolhido, restaurado até, duração, perda em segundos, verificações JSON, relatório, erro). Servem só a evidência do ADM: a verdade de um restauro é a pasta da cópia e o seu `manifesto.json`. Nenhuma tem `establishment_id`: as cópias são do servidor.
+
+Atualização 22/12/2026 (DEC-026): implementados `tax_rates`, `invoice_settings`, `invoice_series`, `invoices` e `invoice_lines`; `establishments.live_at` (vazio = modo ensaio), `products.tax_rate_id` (vazio = taxa normal), `sales.invoice_name/invoice_nuit/invoice_address` e `printer_settings.drawer_pin`. `print_jobs` aceita os tipos `invoice` e `drawer`. Valores em centavos inteiros e taxas em pontos base (1600 = 16%).

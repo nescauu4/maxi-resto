@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 
 final class Corrections
 {
-    public function __construct(private ExecuteCommand $commands, private CashRegister $cash, private ManagerApproval $approval) {}
+    public function __construct(private ExecuteCommand $commands, private CashRegister $cash, private ManagerApproval $approval, private Invoices $invoices) {}
 
     public function adjust(User $actor, PosTerminal $terminal, array $data): array
     {
@@ -64,9 +64,12 @@ final class Corrections
             $sale->adjusted_cents += $amount;
             $sale->version++;
             $sale->save();
+            // An invoiced sale gets its credit note; one that the correction leaves settled gets its invoice.
+            $document = $this->invoices->creditAdjustment($actor, $terminal, $command, $sale, $adjustment, $data['reason'])
+                ?? $this->invoices->settle($actor, $terminal, $command, $sale);
 
             return ['type' => 'sale', 'id' => $sale->id, 'adjustment_id' => $adjustment, 'amount_cents' => $amount,
-                'balance_cents' => $sale->balance(), 'credit_cents' => $sale->credit()];
+                'balance_cents' => $sale->balance(), 'credit_cents' => $sale->credit()] + ($document ? [$document->kind => $document->reference] : []);
         });
     }
 

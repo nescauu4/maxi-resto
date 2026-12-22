@@ -12,7 +12,7 @@ class Establishment extends Model
 
     protected function casts(): array
     {
-        return ['stock_started_at' => 'datetime'];
+        return ['stock_started_at' => 'datetime', 'live_at' => 'datetime'];
     }
 
     public function users()

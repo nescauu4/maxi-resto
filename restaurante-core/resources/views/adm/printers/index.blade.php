@@ -2,7 +2,7 @@
 @section('heading', 'Impressoras')
 @section('description', 'Como o serviço de impressão chega a cada impressora, que impressora usa cada caixa e ecrã de cozinha, e o que foi impresso.')
 @section('adm-content')
-@php($documents = ['sale_receipt' => 'Comprovativo', 'kitchen_ticket' => 'Cozinha', 'printer_test' => 'Página de teste'])
+@php($documents = ['sale_receipt' => 'Comprovativo', 'invoice' => 'Fatura', 'kitchen_ticket' => 'Cozinha', 'printer_test' => 'Página de teste', 'drawer' => 'Abertura da gaveta'])
 <section class="mb-4" aria-labelledby="service-title">
 <h2 class="h5" id="service-title">Serviço de impressão</h2>
 @if($seen !== null && $seen < 30)
@@ -20,11 +20,13 @@ As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: 
 @forelse($printers as $printer)
 @php($setting = $printer->printerSetting)
 <tr data-printer="{{ $printer->code }}"><td class="fw-semibold">{{ $printer->code }} · {{ $printer->name }}@unless($printer->active) <span class="flag grey">Inativa</span>@endunless
-@if($setting?->kitchen_auto)<span class="d-block small fw-normal">Imprime automaticamente cada pedido enviado para a cozinha</span>@endif</td>
+@if($setting?->kitchen_auto)<span class="d-block small fw-normal">Imprime automaticamente cada pedido enviado para a cozinha</span>@endif
+@if($setting?->drawer_pin)<span class="d-block small fw-normal">Abre a gaveta do dinheiro</span>@endif</td>
 <td>{{ $setting ? $setting->target : 'Por configurar' }}</td>
 <td>{{ $setting ? \App\Models\PrinterSetting::COLUMNS[$setting->columns].' · '.\App\Models\PrinterSetting::ENCODINGS[$setting->encoding].($setting->cut ? ' · corte' : '') : '—' }}</td>
 <td class="text-end">
 @if($printer->active && $setting)<form method="post" action="{{ route('adm.printers.test', $printer->id) }}" class="d-inline">@csrf<button class="btn basic tiny">Imprimir página de teste</button></form>@endif
+@if($printer->active && $setting?->drawer_pin)<form method="post" action="{{ route('adm.printers.drawer', $printer->id) }}" class="d-inline">@csrf<button class="btn basic tiny">Testar gaveta</button></form>@endif
 <details class="text-start mt-1"><summary class="btn basic tiny">Configurar</summary>
 <form method="post" action="{{ route('adm.printers.configure', $printer->id) }}" class="mt-2">@csrf<input type="hidden" name="version" value="{{ $setting?->version ?? 0 }}">
 <label class="form-label small" for="connection-{{ $printer->id }}">Ligação</label>
@@ -37,6 +39,8 @@ As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: 
 <select class="form-select form-select-sm mb-2" id="encoding-{{ $printer->id }}" name="encoding">@foreach(\App\Models\PrinterSetting::ENCODINGS as $code => $label)<option value="{{ $code }}" @selected(($setting?->encoding ?? 'cp860') === $code)>{{ $label }}</option>@endforeach</select>
 <label class="form-check small"><input class="form-check-input" type="checkbox" name="cut" value="1" @checked($setting?->cut ?? true)> <span class="form-check-label">Cortar o papel no fim</span></label>
 <label class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="kitchen_auto" value="1" @checked($setting?->kitchen_auto)> <span class="form-check-label">Imprimir automaticamente cada pedido enviado para a cozinha</span></label>
+<label class="form-label small" for="drawer-{{ $printer->id }}">Gaveta do dinheiro ligada a esta impressora</label>
+<select class="form-select form-select-sm mb-2" id="drawer-{{ $printer->id }}" name="drawer_pin"><option value="">Não</option>@foreach(\App\Models\PrinterSetting::DRAWER_PINS as $code => $label)<option value="{{ $code }}" @selected($setting?->drawer_pin === $code)>{{ $label }}</option>@endforeach</select>
 <label class="form-label small" for="reason-{{ $printer->id }}">Motivo</label><input class="form-control form-control-sm mb-2" id="reason-{{ $printer->id }}" name="reason" minlength="5" maxlength="500" required>
 <button class="btn mainBtn tiny">Guardar</button>
 </form></details></td></tr>
@@ -64,7 +68,7 @@ As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: 
 <div class="panel tableBox"><div class="panelTop"><h2 id="jobs-title">Últimas cópias enviadas às impressoras</h2></div><table class="table gridTable"><thead><tr><th>Pedida</th><th>Documento</th><th>Impressora</th><th>Estado</th></tr></thead><tbody>
 @forelse($jobs as $job)
 <tr><td>{{ $job->requested_at->timezone('Africa/Maputo')->format('d/m H:i:s') }}<span class="d-block text-secondary">{{ $job->origin === 'auto' ? 'Automática' : $job->requester->name }}</span></td>
-<td>{{ $documents[$job->document_type] }}@unless($job->document_type === 'printer_test') #{{ $job->document_id }}@endunless · {{ $job->label() }}</td>
+<td>{{ $documents[$job->document_type] }}@unless(in_array($job->document_type, ['printer_test', 'drawer'], true)) {{ $job->document_type === 'invoice' ? $invoices[$job->document_id] ?? '' : '#'.$job->document_id }} · {{ $job->label() }}@endunless</td>
 <td>{{ $job->printer?->name }}</td>
 <td>{{ \App\Models\PrintJob::STATES[$job->state] }}@if($job->attempts > 1) · {{ $job->attempts }} tentativas @endif
 @if($job->last_error)<span class="d-block {{ in_array($job->state, ['failed', 'uncertain'], true) ? 'text-danger' : 'text-secondary' }}">{{ $job->last_error }}</span>@endif</td></tr>

@@ -3,6 +3,7 @@
 namespace App\Actions\Pos;
 
 use App\Models\CashSession;
+use App\Models\Invoice;
 use App\Models\PaymentAttempt;
 use App\Models\ReceivingAccount;
 use App\Models\Sale;
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 final class Payments
 {
-    public function __construct(private ExecuteCommand $commands, private CashRegister $cash) {}
+    public function __construct(private ExecuteCommand $commands, private CashRegister $cash, private Invoices $invoices) {}
 
     public function record(User $actor, PosTerminal $terminal, array $data): array
     {
@@ -55,18 +56,20 @@ final class Payments
                 $values += ['receiving_account_id' => $account->id, 'external_reference' => trim($data['external_reference']), 'reference_key' => $reference];
             }
             $payment = PaymentAttempt::create($values);
+            $this->invoices->remember($sale, $data);
             $sale->version++;
             $sale->save();
             $session->increment('version');
+            $invoice = $this->invoices->settle($actor, $terminal, $command, $sale);
 
             return ['type' => 'sale', 'id' => $sale->id, 'payment_id' => $payment->id, 'state' => $payment->state,
-                'amount_cents' => $amount, 'change_cents' => $payment->change_cents, 'balance_cents' => $sale->balance()];
+                'amount_cents' => $amount, 'change_cents' => $payment->change_cents, 'balance_cents' => $sale->balance()] + $this->issued($invoice);
         });
     }
 
     public function verify(User $actor, PosTerminal $terminal, array $data): array
     {
-        return $this->commands->run($actor, $terminal, 'payments.verify', 'pos.payment.verified', $data, function () use ($actor, $terminal, $data) {
+        return $this->commands->run($actor, $terminal, 'payments.verify', 'pos.payment.verified', $data, function (int $command) use ($actor, $terminal, $data) {
             $current = $this->cash->active($actor, $terminal);
             $payment = PaymentAttempt::where('establishment_id', $actor->establishment_id)->findOrFail($data['payment_id'] ?? 0);
             abort_if($payment->method === 'cash', 409);
@@ -89,10 +92,17 @@ final class Payments
             if ($origin->state !== 'closed') {
                 $origin->increment('version');
             }
+            $invoice = $this->invoices->settle($actor, $terminal, $command, $sale);
 
             return ['type' => 'sale', 'id' => $sale->id, 'payment_id' => $payment->id, 'state' => $state,
                 'origin_session_id' => $origin->id, 'verification_session_id' => $current->id,
-                'after_close' => $origin->state === 'closed', 'balance_cents' => $sale->balance()];
+                'after_close' => $origin->state === 'closed', 'balance_cents' => $sale->balance()] + $this->issued($invoice);
         });
+    }
+
+    /** @return array<string, int|string> */
+    private function issued(?Invoice $invoice): array
+    {
+        return $invoice ? ['invoice_id' => $invoice->id, 'invoice' => $invoice->reference] : [];
     }
 }

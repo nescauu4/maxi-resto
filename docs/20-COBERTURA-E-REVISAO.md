@@ -31,7 +31,7 @@ Foram mantidas as decisões explícitas do utilizador. As 20 propostas PR comple
 | PG-07: descontos/preços restritos | POS-02/POS-04; permissões | TS-08 e AC-10 |
 | PG-08: cancelamento/devolução com gerente/motivo | POS-04; estados | TS-22/TS-23/TS-32 |
 | PG-09: digital offline pendente | POS-03; operação | TS-12/TS-21/TS-51 |
-| PG-10: documentos fiscais pretendidos | Dossier externo; adaptador | TS-59 e validação fiscal ainda pendente |
+| PG-10: documentos fiscais pretendidos | Faturas e notas de crédito em DEC-026 ([FATURACAO.md](FATURACAO.md)) | TS-59 automatizado; autorização da AT e contabilista pendentes |
 | ST-01: tipos de stock | ERP-01; dados | TS-35/TS-37 + validação de tipos do catálogo |
 | ST-02: locais separados | ERP-04 | TS-40 |
 | ST-03: composição/unidades/perdas/custo | ERP-06/ERP-07 | TS-35/TS-42/TS-60 |

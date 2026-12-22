@@ -18,7 +18,7 @@
         @else<div class="configRows">@foreach($orders as $order)<a href="{{ route('pos.orders.show',$order) }}">@include('ui.icon', ['name' => 'ClipboardList'])<span>Pedido #{{ $order->id }}<small>{{ $order->lines_count }} {{ $order->lines_count === 1 ? 'linha' : 'linhas' }} · {{ $order->created_at?->timezone('Africa/Maputo')->format('H:i') }}</small></span><span class="next">Retomar @include('ui.icon', ['name' => 'ArrowRight'])</span></a>@endforeach</div>@endif
     </section>
     <section class="panel">
-        <div class="panelTop"><h2>Terminal</h2><span class="flag wait">Modo ensaio</span></div>
+        <div class="panelTop"><h2>Terminal</h2>@rehearsal<span class="flag wait">Modo ensaio</span>@endrehearsal</div>
         <div class="detailList">
             <div class="keyline"><span>Dispositivo</span><strong>{{ $terminal->name }} ({{ $terminal->code }})</strong></div>
             <div class="keyline"><span>Operador</span><strong>{{ $session?->operator?->name ?? '—' }}</strong></div>

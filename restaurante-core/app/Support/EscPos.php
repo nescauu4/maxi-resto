@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * DEV-A: plain ESC/POS text for thermal printers. Only text, bold, double size, feed and cut are used; the code page
+ * DEV-A: plain ESC/POS text for thermal printers. Only text, bold, double size, feed, cut and drawer pulse are used; the code page
  * numbers are Epson's and must be confirmed with each printer model (doc 19). Control characters coming from names or
  * notes are removed, so the text can never carry printer commands.
  */
@@ -133,6 +133,12 @@ final class EscPos
     public function cut(): self
     {
         return $this->raw("\x1DVB\x00");
+    }
+
+    /** Pulse on the printer's drawer socket, on pin 2 or 5: 50 ms on, 500 ms off. */
+    public function drawer(int $pin): self
+    {
+        return $this->raw("\x1Bp".($pin === 5 ? "\x01" : "\x00")."\x19\xFA");
     }
 
     public function bytes(): string

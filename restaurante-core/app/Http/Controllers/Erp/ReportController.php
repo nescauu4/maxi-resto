@@ -45,7 +45,7 @@ final class ReportController extends Controller
         return response()->streamDownload(function () use ($table, $establishment, $from, $to, $generated, $user) {
             $stream = fopen('php://output', 'w');
             fwrite($stream, "\xEF\xBB\xBF");
-            $put = fn (array $values) => fputcsv($stream, array_map(fn ($value) => $this->safe($value), $values), ';', '"', '');
+            $put = fn (array $values) => fputcsv($stream, array_map(fn ($value) => self::safe($value), $values), ';', '"', '');
             foreach ([['Relatório', $table['title']], ['Estabelecimento', $establishment], ['Período', $from->toDateString().' a '.$to->toDateString().' (dias inteiros, Africa/Maputo)'],
                 ['Gerado em', $generated.' (Africa/Maputo)'], ['Gerado por', $user->name], ['Fórmula', $table['formula']], ['Data de referência', $table['reference']],
                 ['Exclusões', $table['excludes']], ['Valores', 'MZN com vírgula decimal; quantidades na unidade base']] as $line) {
@@ -80,7 +80,7 @@ final class ReportController extends Controller
     }
 
     /** Text that a spreadsheet would run as a formula gets a leading apostrophe; plain numbers stay numbers. */
-    private function safe(mixed $value): string
+    public static function safe(mixed $value): string
     {
         $value = (string) $value;
 

@@ -26,7 +26,7 @@ A referência visual de todo o sistema é `design/restaurante-gestao-pos.html`. 
 - **Cozinha**: separadores «Ativos» e «Por entregar», três colunas por estado. A entrega continua a ser confirmada no POS ou no MVL, por isso não há botão «Entregue».
 - **MVL, cliente QR, TV, entrada, erros e impressão**: mesmas cores, letra e componentes. O papel impresso continua a preto e branco.
 
-**Do protótipo ficou de fora**, por não existir no sistema: IVA e faturação, Autoridade Tributária, loja online, aplicações, vales, pedidos agendados, separador «Entregues», marcas, variações e disposições de ecrã.
+**Do protótipo ficou de fora**, por não existir no sistema: comunicação com a Autoridade Tributária, loja online, aplicações, vales, pedidos agendados, separador «Entregues», marcas, variações e disposições de ecrã.
 
 **Acrescentos de leitura**: `SalesOverview` (números do Início, com o mesmo cálculo do relatório de vendas), filtros por texto, categoria, estado e unidade no catálogo, e as últimas cinco vendas na Caixa.
 
@@ -35,6 +35,8 @@ A referência visual de todo o sistema é `design/restaurante-gestao-pos.html`. 
 - **Auditoria**: todas as ações, tipos de registo, campos, estados e operações recusadas têm nome em português (`lang/pt/audit.php`, `audit_targets.php`, `fields.php`, `audit_values.php`, `audit_operations.php`). Uma ação ou operação nova tem de trazer o seu nome: há um teste que falha se faltar. O CSV mantém os códigos.
 - **Menus sem becos**: as secções do POS que precisam de terminal só aparecem com um terminal vinculado; sem ele fica o Balcão, que pede a credencial. A ficha do cliente só liga às cotações e encomendas para quem as pode abrir. As permissões no servidor não mudaram.
 - **Sem ligação** (MVL e cliente QR): barra e painel iguais às restantes telas.
+
+**Faturação (DEC-026, 22/12/2026)**: telas novas com os mesmos componentes: Admin → Faturação, Gestão → Finanças → Faturas emitidas e a folha da fatura em A4; cartão «Fatura» na venda; nome e NUIT no pagamento; «Abrir gaveta» na Caixa. As marcas «Modo ensaio» desaparecem depois da base limpa.
 
 Sem JavaScript continua a ser possível registar uma venda de balcão; os painéis laterais (incluindo «Cobrar» nas mesas), filtros, «×N» e valores rápidos precisam dele. Capturas aprovadas pelo responsável em 22/12/2026. Por validar no ecrã táctil, na TV da cozinha e nos telemóveis reais.
 

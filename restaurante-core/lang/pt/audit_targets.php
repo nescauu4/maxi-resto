@@ -35,6 +35,7 @@ return [
     'b2b_order' => 'Encomenda B2B',
     'obligation' => 'Conta a pagar',
     'reconciliation' => 'Linha de reconciliação',
+    'tax_rates' => 'Taxa de IVA',
     'tv_media' => 'Imagem ou vídeo da TV',
     'tv_playlists' => 'Playlist da TV',
 ];

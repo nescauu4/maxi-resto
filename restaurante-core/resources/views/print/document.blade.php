@@ -2,20 +2,22 @@
 <html lang="pt-MZ">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ $job->document_type === 'sale_receipt' ? 'Comprovativo · venda '.$sale->id : 'Cozinha · pedido '.$ticket->number }}</title>
+<title>{{ match ($job->document_type) { 'sale_receipt' => 'Comprovativo · venda '.$sale->id, 'invoice' => $invoice->title(), default => 'Cozinha · pedido '.$ticket->number } }}</title>
 @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
 <body class="print-page">
 <div class="classic">
-@php($pos = $job->document_type === 'sale_receipt')
+@php($bill = $job->document_type === 'invoice')
+@php($pos = $bill || $job->document_type === 'sale_receipt')
 @php($commandRoute = $pos ? 'pos.command' : 'kds.command')
 <main class="print-controls">
 @include('ui.messages')
-<section class="panel"><div class="panelTop"><h1>{{ $pos ? 'Comprovativo da venda #'.$sale->id : 'Pedido de cozinha #'.$ticket->number }}</h1><span class="flag grey">{{ $job->label() }}</span></div><div class="pad">
+<section class="panel"><div class="panelTop"><h1>{{ $bill ? $invoice->title() : ($pos ? 'Comprovativo da venda #'.$sale->id : 'Pedido de cozinha #'.$ticket->number) }}</h1><span class="flag grey">{{ $job->label() }}</span></div><div class="pad">
 <p class="none">Pedida por {{ $job->requester->name }} {{ $job->device ? 'em '.$job->device->name : '(impressão automática)' }} às {{ $job->requested_at->timezone('Africa/Maputo')->format('H:i') }}@if($job->reason) · Motivo: {{ $job->reason }}@endif. Estado: <strong>{{ \App\Models\PrintJob::STATES[$job->state] }}</strong>@if($job->printer) · impressora {{ $job->printer->name }}@endif.</p>
 @if($job->printer_id && $job->last_error)<div class="notice wait" role="status"><div>{{ $job->last_error }}@if($job->attempts) (tentativas: {{ $job->attempts }})@endif</div></div>@endif
 @if(in_array($job->state, ['queued', 'sending'], true))<p class="none">A cópia está na fila do serviço de impressão. Recarregue a página para ver o estado.@if($job->state === 'queued') Se a impressora não estiver disponível, pode cancelar o envio.@endif</p>@endif
 @if($job->state === 'sent')<p class="none">A impressora aceitou a cópia. Se o papel não saiu (sem papel, encravado), registe «Não saiu»: a próxima cópia volta a ser o original.</p>@endif
+@if($bill && ! $job->printer_id)<div class="inline" role="group" aria-label="Tamanho do papel"><a class="btn choice {{ $a4 ? '' : 'on' }}" href="{{ route('pos.print', [$job, 'papel' => '80mm']) }}">Papel de 80 mm</a><a class="btn choice {{ $a4 ? 'on' : '' }}" href="{{ route('pos.print', [$job, 'papel' => 'a4']) }}">Folha A4</a></div>@endif
 @if(! $job->printer_id && in_array($job->state, ['pending', 'uncertain'], true))
 <div class="inline"><button type="button" class="btn mainBtn" data-print-now @if($job->state === 'pending' && session('print_new') === $job->id) data-auto-print @endif>@include('ui.icon', ['name' => 'Printer'])Imprimir</button></div>
 @endif
@@ -35,9 +37,14 @@
 </div></section>
 <section class="panel"><div class="panelTop"><h2>Cópias deste documento</h2></div><div class="pad"><ol>@foreach($copies as $copy)<li>{{ $copy->label() }} · {{ \App\Models\PrintJob::STATES[$copy->state] }} · {{ $copy->requested_at->timezone('Africa/Maputo')->format('d/m H:i') }}</li>@endforeach</ol></div></section>
 </main></div>
+@if($bill && $a4)
+@include('print.invoice-a4', ['copy' => $job->label()])
+@else
 <article class="print-paper" data-print-paper>
 @if($job->copy_kind === 'reprint')<p class="print-mark">*** REIMPRESSÃO N.º {{ $job->copy_number - 1 }} ***<br>Original de {{ ($copies->where('copy_kind', 'original')->first(fn ($copy) => in_array($copy->state, \App\Models\PrintJob::DONE, true)) ?? $copies->first())->requested_at->timezone('Africa/Maputo')->format('d/m/Y H:i') }}</p>@endif
-@if($pos)
+@if($bill)
+@include('print.invoice')
+@elseif($pos)
 <p class="text-center mb-1"><strong>{{ $establishment->legal_name ?: $establishment->name }}</strong></p>
 @if($establishment->address)<p class="text-center mb-1">{{ $establishment->address }}</p>@endif
 @if($establishment->contact)<p class="text-center mb-1">{{ $establishment->contact }}</p>@endif
@@ -67,5 +74,6 @@
 @endif
 <p class="print-footer">{{ $job->label() }} · impresso {{ now()->timezone('Africa/Maputo')->format('d/m/Y H:i') }}</p>
 </article>
+@endif
 </body>
 </html>

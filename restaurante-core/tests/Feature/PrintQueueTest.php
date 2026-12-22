@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Actions\Printing\PrintQueue;
 use App\Actions\Printing\PrintTransport;
+use App\Models\CashMovement;
+use App\Models\CashSession;
 use App\Models\Category;
 use App\Models\Device;
 use App\Models\Hall;
@@ -13,12 +15,14 @@ use App\Models\PrinterSetting;
 use App\Models\PrintJob;
 use App\Models\Product;
 use App\Models\ProductPrice;
+use App\Models\ReceivingAccount;
 use App\Models\RestaurantTable;
 use App\Models\Sale;
 use App\Models\ServiceAccount;
 use App\Models\User;
 use App\Support\EscPos;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
@@ -322,5 +326,64 @@ class PrintQueueTest extends FoundationTestCase
         $this->assertSame(['original', 'original'], PrintJob::where('document_type', 'printer_test')->pluck('copy_kind')->all());
         $this->assertDatabaseHas('audit_events', ['action' => 'printers.test_requested']);
         Cache::forget(PrintQueue::HEARTBEAT);
+    }
+
+    public function test_the_cash_drawer_opens_with_cash_only_at_once_and_by_hand_with_approval(): void
+    {
+        $this->fakeTransport();
+        $approval = ['manager_username' => $this->manager->username, 'manager_password' => $this->password, 'reason' => 'Dar troco a um cliente'];
+        $this->configure($this->receiptPrinter, ['drawer_pin' => '3'])->assertSessionHasErrors('drawer_pin');
+        $this->configure($this->receiptPrinter)->assertSessionHasNoErrors();
+        $this->assign($this->pos, $this->receiptPrinter)->assertSessionHasNoErrors();
+        [, $sale] = $this->serveAndPay();
+        $this->assertSame(0, PrintJob::count(), 'Sem gaveta configurada nada é enviado.');
+        $session = CashSession::sole();
+        $drawer = fn (array $data = []) => $this->asCashier()->command('drawer', $data + ['session_id' => $session->id, 'version' => $session->fresh()->version]);
+        $drawer($approval)->assertConflict();
+        $this->asAdmin()->post(route('adm.printers.drawer', $this->receiptPrinter->id))->assertConflict();
+
+        $this->configure($this->receiptPrinter, ['drawer_pin' => '2'])->assertSessionHasNoErrors();
+        $pulse = "\x1B@\x1Bt\x03\x1Bp\x00\x19\xFA";
+        $this->asAdmin()->get(route('adm.printers.index'))->assertOk()->assertSee('Abre a gaveta do dinheiro')->assertSee('Testar gaveta');
+        $this->asAdmin()->post(route('adm.printers.drawer', $this->receiptPrinter->id))->assertRedirect();
+        $this->assertSame(1, $this->work()['sent']);
+        $this->assertSame($pulse, end($this->fake['sent']));
+
+        // Money in, money out and the count open it; a payment on the POS terminal does not.
+        $move = fn (string $kind) => $this->asCashier()->command('move', ['session_id' => $session->id, 'version' => $session->fresh()->version, 'kind' => $kind, 'amount' => '100'] + $approval)->assertOk();
+        $move('supply');
+        $move('withdrawal');
+        $this->assertSame(2, $this->work()['sent']);
+        $order = $this->command('order')->json('id');
+        $this->command('line', ['order_id' => $order, 'version' => 1, 'product_id' => $this->product->id, 'quantity' => '2']);
+        $digital = $this->command('confirm', ['order_id' => $order, 'version' => 2])->assertOk()->json('id');
+        $account = ReceivingAccount::create(['establishment_id' => $this->establishment->id, 'code' => 'MP', 'method' => 'mpesa', 'name' => 'M-Pesa']);
+        $this->command('payment', ['sale_id' => $digital, 'version' => 1, 'method' => 'mpesa', 'amount' => '350', 'account_id' => $account->id, 'external_reference' => 'TALAO1'])->assertOk();
+        $this->assertSame(0, $this->work()['sent']);
+        $payment = ['sale_id' => $digital, 'version' => 2, 'method' => 'cash', 'amount' => '350', 'tendered' => '350', 'command_key' => (string) Str::uuid()];
+        $this->command('payment', $payment)->assertOk();
+        $this->command('payment', $payment)->assertOk();
+        $this->assertSame(1, $this->work()['sent'], 'Repetir o mesmo pedido não volta a abrir a gaveta.');
+
+        // By hand: approval, reason and audit; the balance stays the same.
+        $drawer()->assertUnprocessable();
+        $drawer($approval)->assertOk()->assertJson(['drawer' => true]);
+        $this->assertSame(1, $this->work()['sent']);
+        $this->assertSame(1, DB::table('audit_events')->where('action', 'pos.drawer.opened')->count());
+        $this->assertSame(5, CashMovement::count());
+        $this->asCashier()->get(route('pos.cash'))->assertOk()->assertSee('Abrir gaveta');
+
+        // A printer that is switched off never opens the drawer later on.
+        $this->fake['results'] = [['written' => 0, 'error' => 'A impressora não respondeu.']];
+        $drawer($approval)->assertOk();
+        $this->assertSame(1, $this->work()['retry']);
+        $attempts = count($this->fake['sent']);
+        $this->travel(PrintQueue::DRAWER_SECONDS + 1)->seconds();
+        $this->assertSame(0, $this->work()['sent']);
+        $this->assertCount($attempts, $this->fake['sent']);
+        $this->assertSame(['failed', 'A impressora não respondeu a tempo: a gaveta não abriu.'], array_values(PrintJob::latest('id')->first()->only(['state', 'last_error'])));
+
+        $this->asCashier()->command('count', ['session_id' => $session->id, 'version' => $session->fresh()->version])->assertOk();
+        $this->assertSame(1, $this->work()['sent']);
     }
 }

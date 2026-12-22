@@ -157,6 +157,8 @@ Limite: a impressão é feita pelo navegador do terminal. A fila local autentica
 
 Atualização 15/12/2026 (DEV-A): com impressora configurada no ADM, as cópias passam pela fila local e o serviço de impressão; a impressão automática na cozinha existe. Gaveta e ensaio dos modelos continuam pendentes. Ver [DEV-A-IMPRESSAO.md](DEV-A-IMPRESSAO.md).
 
+Atualização 22/12/2026 (DEC-026): a venda paga recebe a sua fatura e a gaveta abre com o dinheiro. Ver [FATURACAO.md](FATURACAO.md). Falta o ensaio físico.
+
 ## Sétimo incremento — POS-H lacunas finais: desconto em atendimento e transferência entre caixas (14/12/2026)
 
 Migration aditiva `2026_12_14_152012_add_pos_cash_transfers`: `cash_movements.kind` aceita `transfer_out`, `transfer_in` e `transfer_return`; `cash_transfers` guarda a transferência (caixa de origem e de destino, valor, motivo, estado, quem pediu/resolveu e os comandos). Valor positivo e caixas diferentes são garantidos na base.

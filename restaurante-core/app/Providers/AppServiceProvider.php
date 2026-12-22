@@ -7,9 +7,11 @@ use App\Actions\Printing\DirectTransport;
 use App\Actions\Printing\PrintTransport;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\OperatingMode;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFive();
+        Blade::if('rehearsal', fn () => OperatingMode::rehearsing());
         // MVL-B: customers share the restaurant Wi-Fi, so limits follow each phone's session, not the shared IP (MVL-04).
         RateLimiter::for('mesa', function (Request $request) {
             $session = $request->cookie(Customer::COOKIE);
@@ -32,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
         });
         RateLimiter::for('mesa-qr', fn (Request $request) => Limit::perMinute(20)->by('qr:'.$request->ip().':'.hash('sha256', (string) $request->route('token'))));
         Gate::before(function (User $user, string $ability, array $arguments) {
-            $groups = ['erp.access' => ['stock.read', 'purchases.manage', 'purchases.approve', 'stock.receive', 'customers.manage', 'b2b.manage', 'credit.approve', 'expenses.manage', 'expenses.approve', 'payments.reconcile', 'reports.read'], 'erp.purchases' => ['purchases.manage', 'purchases.approve', 'stock.receive'], 'erp.recipes' => ['catalog.manage', 'production.manage'], 'erp.customers' => ['customers.manage', 'b2b.manage', 'credit.approve'], 'erp.finance' => ['expenses.manage', 'expenses.approve', 'payments.reconcile', 'reports.read']];
+            $groups = ['erp.access' => ['stock.read', 'purchases.manage', 'purchases.approve', 'stock.receive', 'customers.manage', 'b2b.manage', 'credit.approve', 'expenses.manage', 'expenses.approve', 'payments.reconcile', 'reports.read'], 'erp.purchases' => ['purchases.manage', 'purchases.approve', 'stock.receive'], 'erp.recipes' => ['catalog.manage', 'production.manage'], 'erp.customers' => ['customers.manage', 'b2b.manage', 'credit.approve'], 'erp.finance' => ['expenses.manage', 'expenses.approve', 'payments.reconcile', 'reports.read'], 'invoices.read' => ['settings.manage', 'expenses.manage', 'expenses.approve', 'payments.reconcile', 'reports.read']];
             if (isset($groups[$ability])) {
                 return collect($groups[$ability])->contains(fn (string $permission) => $user->hasPermission($permission));
             }

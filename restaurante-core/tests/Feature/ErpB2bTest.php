@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerReceipt;
 use App\Models\Device;
+use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\ProductionOrder;
 use App\Models\ProductPrice;
@@ -279,5 +280,31 @@ class ErpB2bTest extends FoundationTestCase
         $this->signedIn($this->cashier)->withSession(['pos_terminal' => ['id' => $this->pos->id, 'fingerprint' => $this->pos->credential_hash]])->get(route('pos.b2b.show', $order->id))->assertOk()->assertSee('Escola Central');
         $this->signedIn($this->cashier)->get(route('erp.b2b'))->assertForbidden();
         $this->signedIn($this->cashier)->get(route('erp.customers'))->assertOk();
+    }
+
+    public function test_deliveries_are_invoiced_to_the_customer_with_the_deposit_and_the_credit_due_date(): void
+    {
+        $this->customer->update(['address' => 'Av. da Escola 5']);
+        $this->flushSession();
+        $this->signedIn($this->user('admin'))->put(route('adm.invoicing.update'), ['version' => 0, 'legal_name' => 'Sabores de Ensaio, Lda', 'nuit' => '400123456', 'address' => 'Maputo',
+            'charges_vat' => '1', 'standard_rate' => '16', 'enabled' => '1', 'reason' => 'Dados de ensaio', 'current_password' => $this->password])->assertSessionHasNoErrors()->assertRedirect();
+        $order = $this->accepted('100');
+        $this->openCash();
+        $this->pos('b2b-deposit', ['order_id' => $order->id, 'version' => $order->fresh()->version, 'method' => 'cash', 'amount' => '300'])->assertOk();
+        $this->assertSame(0, Invoice::count(), 'Um sinal ainda não é uma venda.');
+        $sale = Sale::findOrFail($this->deliver($order, '40')->assertOk()->assertJsonMissingPath('invoice')->json('id'));
+        $this->pos('payment', ['sale_id' => $sale->id, 'version' => $sale->version, 'method' => 'cash', 'amount' => '100', 'tendered' => '100'])->assertOk()->assertJsonStructure(['invoice']);
+        $invoice = Invoice::sole();
+        $this->assertSame(['Escola Central', '400000001', 'Av. da Escola 5', 40000, 40000, null],
+            [$invoice->customer_name, $invoice->customer_nuit, $invoice->customer_address, $invoice->total_cents, $invoice->paid_cents, $invoice->due_on]);
+        $this->assertSame([['deposit', 30000], ['cash', 10000]], array_map(fn (array $payment) => [$payment['method'], $payment['cents']], $invoice->payments));
+
+        // Handed over on credit: the invoice leaves with the goods and says when it is due; paying later issues nothing else.
+        $this->erp($this->manager, 'customer-credit', ['id' => $this->customer->id, 'version' => $this->customer->fresh()->version, 'enabled' => 1, 'credit_limit' => '1000', 'credit_days' => 30, 'current_password' => $this->password])->assertOk();
+        $sale = Sale::findOrFail($this->deliver($this->accepted('20', 'credit'), '20')->assertOk()->assertJsonStructure(['invoice'])->json('id'));
+        $credit = Invoice::latest('id')->first();
+        $this->assertSame([20000, 0, 20000, today()->addDays(30)->toDateString()], [$credit->total_cents, $credit->paid_cents, $credit->unpaid(), $credit->due_on->toDateString()]);
+        $this->pos('payment', ['sale_id' => $sale->id, 'version' => $sale->fresh()->version, 'method' => 'cash', 'amount' => '200', 'tendered' => '200'])->assertOk()->assertJsonMissingPath('invoice');
+        $this->assertSame(2, Invoice::count());
     }
 }

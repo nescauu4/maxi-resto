@@ -6,7 +6,7 @@ Este guião leva-o, passo a passo, por um dia inteiro: preparar, comprar, abrir 
 
 **Porque é que os números importam.** Os valores deste guião saíram de um ensaio real do sistema, com estas mesmas quantidades. Se fizer tudo igual, tem de chegar ao mesmo dinheiro na caixa: **1050,00 MZN**.
 
-> **Atenção.** É um ensaio com dados inventados. O sistema não apaga vendas, por isso estes dados ficam na base. Antes de vender a sério será preciso começar com uma base limpa. Os papéis que saem não são faturas.
+> **Atenção.** É um ensaio com dados inventados. Fica tudo na base até correr a base limpa, explicada no fim em «Quando for para começar a sério». As faturas deste guião saem marcadas «ENSAIO» e não têm valor fiscal.
 
 ## Antes de começar
 
@@ -295,6 +295,18 @@ Notas: ______________________________________________________________
 
 **Comprovativo.** Numa venda liquidada, carregue em «Imprimir comprovativo». Se não tiver impressora, escolha «Guardar como PDF». Depois marque «Saiu completo e legível» → «Registar resultado».
 
+**Fatura em ensaio.** Precisa da caixa aberta (Parte 3).
+
+| ☐ | Janela | Faça | Deve aparecer |
+| --- | --- | --- | --- |
+| ☐ | Escritório | Entre como `admin1` → Admin → Faturação. Escreva um nome legal, o NUIT `400123456` e uma morada, todos inventados. Marque «Emitir fatura em cada venda paga», escreva o motivo e a sua palavra-passe → «Guardar» | «As faturas saem em ensaio.» |
+| ☐ | Caixa | Novo pedido: 2 Frango grelhado e 1 Água 500 ml → «Registar». Dinheiro entregue: 1000. Abra «Fatura com nome ou NUIT», escreva `Empresa Cliente, Lda` e o NUIT `500111222` → «Registar pagamento» | «Fatura ENSAIO FT 2026/1 emitida.» e troco 250,00 MZN |
+| ☐ | Caixa | No cartão «Fatura», «Imprimir». Escolha «Papel de 80 mm» ou «Folha A4» | Valor sem IVA 646,55 · IVA 103,45 · Total 750,00 |
+| ☐ | Caixa | Volte à venda → «Corrigir nome ou NUIT» → NUIT `500333444`, autorização de `gerente1` → «Anular e emitir outra» | Nota de crédito ENSAIO NC 2026/1 e fatura ENSAIO FT 2026/2 |
+| ☐ | Escritório | Gestão → Finanças → Faturas emitidas | Total faturado 750,00 MZN: 2 faturas, menos 1 nota de crédito |
+
+O número da fatura e o ano mudam se já tiver feito outras.
+
 **Cópia de segurança.** Na pasta do projeto, com o sistema ligado noutra janela. O primeiro comando só é preciso uma vez.
 
 ```powershell
@@ -343,8 +355,27 @@ Estas verificações precisam de equipamento e **ainda não foram feitas por nin
 | ☐ | Telemóvel do garçom | Entrar, abrir uma mesa e enviar um pedido a andar pela sala, com o Wi-Fi do restaurante |
 | ☐ | Ecrã da cozinha | Ler os pedidos a dois metros; deixar ligado um turno inteiro |
 | ☐ | Impressora térmica | Talão da cozinha e comprovativo legíveis; o que acontece quando acaba o papel |
+| ☐ | Gaveta do dinheiro | Menu POS da gestão → Impressoras → «Configurar» → «Gaveta do dinheiro ligada a esta impressora» → «Testar gaveta»; depois abre sozinha num pagamento em dinheiro e fica fechada num por M-Pesa |
 | ☐ | TV | Mostrar o menu e voltar sozinha depois de desligar e ligar |
 | ☐ | Falha de luz | Desligar e ligar o computador do servidor; confirmar que as vendas continuam lá |
+
+## Quando for para começar a sério
+
+Faça isto uma só vez, quando acabar os ensaios. Apaga vendas, produtos, mesas, aparelhos e contas do ensaio. Fica o restaurante e a sua conta de administrador.
+
+1. Feche a caixa e todas as janelas do sistema.
+2. Se ainda não preparou as cópias, corra primeiro `preparar-copias.ps1`, na secção acima.
+3. Na pasta do projeto:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\base-limpa.ps1
+```
+
+4. Escreva o seu utilizador, a palavra-passe e, no fim, `LIMPAR`. O programa guarda antes uma cópia completa; se a cópia falhar, não apaga nada.
+5. Deve aparecer «Base limpa. O modo ensaio acabou». Entre no sistema: a marca «Modo ensaio» desapareceu.
+6. Crie os dados reais: Admin → Configurações e Faturação; depois aparelhos, impressoras, mesas, equipa e produtos.
+
+Depois da primeira venda real, este programa recusa voltar a correr. **Antes de entregar faturas a clientes, trate da autorização da Autoridade Tributária** com o contabilista; o que falta está em `docs/FATURACAO.md`.
 
 ## Resultado do ensaio
 
