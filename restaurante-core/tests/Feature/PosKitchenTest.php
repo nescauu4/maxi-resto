@@ -132,7 +132,8 @@ class PosKitchenTest extends FoundationTestCase
         $this->send($account, [$dish->id => '2'])->assertConflict();
         $this->send($account, [$dish->id => '0'])->assertUnprocessable();
         $second = KitchenTicket::findOrFail($this->send($account, [$dish->id => '1'])->assertOk()->assertJsonPath('number', 2)->json('kitchen_ticket_id'));
-        $this->get(route('pos.tables.show', $account))->assertOk()->assertSee('Enviar para a cozinha')->assertSee('Pedido 2')->assertSee('Por preparar');
+        $this->get(route('pos.tables.show', $account))->assertOk()->assertSee('Enviar para a cozinha')->assertSee('Pedido 2')->assertSee('Por preparar')
+            ->assertSee('Na cozinha 3')->assertDontSee('Entregue');
 
         $this->asCook(bound: false);
         $this->get(route('kds.index'))->assertOk()->assertSee('Vincular o ecrã de cozinha');
@@ -156,6 +157,8 @@ class PosKitchenTest extends FoundationTestCase
         $this->deliver($second)->assertConflict();
         $this->deliver($first)->assertOk()->assertJsonPath('state', 'delivered');
         $this->assertSame($this->cashier->id, $first->fresh()->delivered_by);
+        // The cashier sees what is already at the table apart from what is still in the kitchen.
+        $this->get(route('pos.tables.show', $account))->assertOk()->assertSee('Entregue 2')->assertSee('Na cozinha 1');
 
         $this->command('open', ['opening' => '1000'] + $this->approval())->assertOk();
         $sale = Sale::findOrFail($this->command('table-sell', ['account_id' => $account->id, 'version' => $account->fresh()->version,
@@ -169,6 +172,7 @@ class PosKitchenTest extends FoundationTestCase
         $this->kitchen('ready', $second)->assertOk();
         $this->asCashier();
         $this->deliver($second)->assertOk();
+        $this->get(route('pos.tables.show', $account))->assertOk()->assertSee('Entregue 3')->assertDontSee('Na cozinha');
         $this->command('table-close', ['account_id' => $account->id, 'version' => $account->fresh()->version])->assertOk();
         $this->assertSame(0, DB::table('sale_lines')->where('sale_id', $sale->id)->whereNull('service_item_id')->count());
     }
@@ -250,5 +254,6 @@ class PosKitchenTest extends FoundationTestCase
         $this->asCashier();
         $this->deliver($ticket)->assertOk();
         $this->assertFalse($target->fresh()->awaitsKitchen());
+        $this->get(route('pos.tables.show', $target))->assertOk()->assertSee('Entregue 1')->assertDontSee('Na cozinha');
     }
 }

@@ -155,7 +155,7 @@ Notas: ______________________________________________________________
 | ☐ | Caixa | Dinheiro → botão «1000,00 MZN» | Troco **200,00 MZN** |
 | ☐ | Caixa | «Registar pagamento» → «Voltar» → «Encerrar» → «Encerrar atendimento e libertar mesas» | Em Mesas: «Livre · 2» |
 
-A etiqueta «Na cozinha 2» no ecrã do caixa quer dizer «foi enviado para a cozinha». Continua lá mesmo depois de entregue.
+No ecrã do caixa, cada produto diz onde está. Os grelhados passam de «Na cozinha 2» a «Entregue 2» quando o garçom carrega em «Levei à mesa». As águas ficam em «Por enviar 2», porque não foram para a cozinha.
 
 Notas: ______________________________________________________________
 

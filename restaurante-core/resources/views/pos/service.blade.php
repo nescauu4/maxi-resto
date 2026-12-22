@@ -41,7 +41,10 @@
             <div class="ticketRow"><div><b>{{ $item->name }}</b>@if($item->note)<small>{{ $item->note }}</small>@endif @if($item->origin_item_id)<small>Transferido de outro atendimento</small>@endif</div><strong>{{ \App\Support\Money::quantityDisplay($item->quantity) }}{{ $item->unit === 'un' ? '' : ' '.$item->unit }}</strong><strong>{{ \App\Support\Money::display($item->remainingCents()) }}</strong></div>
             <p class="lineState">
                 @if($open && $item->unsent()->isPositive())<span class="flag wait">Por enviar {{ \App\Support\Money::quantityDisplay((string) $item->unsent()) }}</span>@endif
-                @if(\Brick\Math\BigDecimal::of($item->sent_quantity)->isPositive())<span class="flag blue">Na cozinha {{ \App\Support\Money::quantityDisplay($item->sent_quantity) }}</span>@endif
+                @php($served = $delivered->get($item->id, \Brick\Math\BigDecimal::zero()))
+                @php($cooking = \Brick\Math\BigDecimal::of($item->sent_quantity)->minus($served))
+                @if($cooking->isPositive())<span class="flag blue">Na cozinha {{ \App\Support\Money::quantityDisplay((string) $cooking) }}</span>@endif
+                @if($served->isPositive())<span class="flag grey">Entregue {{ \App\Support\Money::quantityDisplay((string) $served) }}</span>@endif
                 @if(\Brick\Math\BigDecimal::of($item->sold_quantity)->isPositive())<span class="flag good">Vendido {{ \App\Support\Money::quantityDisplay($item->sold_quantity) }}</span>@endif
                 @if(\Brick\Math\BigDecimal::of($item->transferred_quantity)->isPositive())<span class="flag grey">Transferido {{ \App\Support\Money::quantityDisplay($item->transferred_quantity) }}</span>@endif
             </p>

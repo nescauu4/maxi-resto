@@ -12,6 +12,7 @@ use App\Models\Hall;
 use App\Models\KitchenTicket;
 use App\Models\Product;
 use App\Models\ServiceAccount;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -77,7 +78,9 @@ class TableController extends Controller
             ->where('operator_id', $request->user()->id)->where('state', 'open')->exists();
         $pendingCents = $account->items->sum(fn ($item) => $item->remainingCents());
         $tickets = $account->kitchenTickets()->with('lines')->get();
+        $delivered = $tickets->where('state', 'delivered')->flatMap(fn ($ticket) => $ticket->lines)->groupBy('service_item_id')
+            ->map(fn ($lines) => $lines->reduce(fn ($sum, $line) => $sum->plus($line->attached()), BigDecimal::zero()));
 
-        return view('pos.service', compact('account', 'products', 'prices', 'freeTables', 'targets', 'cancellations', 'canSell', 'pendingCents', 'tickets', 'zones'));
+        return view('pos.service', compact('account', 'products', 'prices', 'freeTables', 'targets', 'cancellations', 'canSell', 'pendingCents', 'tickets', 'delivered', 'zones'));
     }
 }
