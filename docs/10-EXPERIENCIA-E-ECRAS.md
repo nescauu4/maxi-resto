@@ -30,7 +30,7 @@ A referência visual de todo o sistema é `design/restaurante-gestao-pos.html`. 
 
 **Acrescentos de leitura**: `SalesOverview` (números do Início, com o mesmo cálculo do relatório de vendas), filtros por texto, categoria, estado e unidade no catálogo, e as últimas cinco vendas na Caixa.
 
-Sem JavaScript continua a ser possível registar uma venda de balcão; os painéis laterais (incluindo «Cobrar» nas mesas), filtros, «×N» e valores rápidos precisam dele. Por validar no ecrã táctil, na TV da cozinha e nos telemóveis reais.
+Sem JavaScript continua a ser possível registar uma venda de balcão; os painéis laterais (incluindo «Cobrar» nas mesas), filtros, «×N» e valores rápidos precisam dele. Capturas aprovadas pelo responsável em 22/12/2026. Por validar no ecrã táctil, na TV da cozinha e nos telemóveis reais.
 
 Proposta: componentes partilhados de formulário, botão, tabela, diálogo, aviso, total e estado. Erros explicam o problema e a ação possível. Estados não dependem só de cor. Operações sensíveis apresentam objeto, consequência e valor antes de confirmação.
 
