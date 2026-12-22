@@ -96,10 +96,13 @@ class PosCounterTest extends FoundationTestCase
     public function test_terminal_requires_real_credential_and_revocation_takes_effect(): void
     {
         $this->flushSession();
-        $this->signedIn($this->cashier)->get('/pos')->assertOk()->assertSee('Vincular este POS');
+        $tablesLink = 'href="'.route('pos.tables').'"';
+        $this->signedIn($this->cashier)->get('/pos')->assertOk()->assertSee('Vincular este POS')->assertDontSee($tablesLink, false);
+        $this->get('/')->assertOk()->assertDontSee($tablesLink, false);
         $this->post('/pos/terminal', ['terminal_secret' => $this->deviceSecret])->assertRedirect('/pos');
-        $this->get('/pos')->assertOk()->assertSee('Balcão');
+        $this->get('/pos')->assertOk()->assertSee('Balcão')->assertSee($tablesLink, false);
         $this->terminal->update(['credential_hash' => hash('sha256', Str::random(64))]);
+        $this->get('/pos')->assertOk()->assertSee('Vincular este POS')->assertDontSee($tablesLink, false);
         $this->getJson('/pos')->assertForbidden();
         $this->command('open', ['opening' => '1'] + $this->approval())->assertForbidden();
         $this->assertDatabaseCount('cash_sessions', 0);

@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Mvl\StaffController;
 use App\Models\Establishment;
 use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 class AdministrationTest extends FoundationTestCase
 {
@@ -133,5 +135,36 @@ class AdministrationTest extends FoundationTestCase
         DB::table('audit_events')->update(['created_at' => '2026-12-10 22:30:00']);
         $this->signedIn($admin)->get('/adm/audit?from=2026-12-11&to=2026-12-11')->assertOk()->assertSee('11/12/2026 00:30:00');
         $this->get('/adm/audit?to=2026-12-10')->assertOk()->assertDontSee('11/12/2026 00:30:00');
+    }
+
+    /** New operations must bring their name to lang/pt/audit.php, or the list shows the internal code. */
+    public function test_every_action_the_application_records_has_a_name_on_the_audit_pages(): void
+    {
+        $recorded = [];
+        foreach (File::allFiles(app_path()) as $file) {
+            preg_match_all("/(?:->run|->transition|->decide|->change|->audit|->auditCall|Audit::record|Audit::entity)\\(.*?'((?:auth|authorization|identity|audit|report|operations|print|printers|tables|devices|pos|kds|mvl|erp|tv)\\.[a-z0-9_.]+)'(?=,|\\))/", $file->getContents(), $calls);
+            preg_match_all("/return \\[(?:\\$\\S+, )?'(tv\\.[a-z_.]+)'/", $file->getContents(), $signage);
+            $recorded = array_merge($recorded, $calls[1], $signage[1]);
+        }
+        $this->assertGreaterThan(100, count(array_unique($recorded)));
+        $this->assertSame([], array_values(array_diff(array_unique($recorded), array_keys(__('audit')))));
+
+        $operations = ['mvl' => (new \ReflectionClassConstant(StaffController::class, 'OPERATIONS'))->getValue()];
+        foreach (['pos' => 'Pos/CounterController', 'kds' => 'Kds/KitchenController', 'erp' => 'Erp/CommandController'] as $module => $controller) {
+            preg_match_all('/\'([a-z0-9-]+)\' => \[\$\w+, \'\w+\'\]/', File::get(app_path("Http/Controllers/$controller.php")), $table);
+            $operations[$module] = $table[1];
+        }
+        foreach ($operations as $module => $names) {
+            $this->assertEqualsCanonicalizing($names, array_keys(__('audit_operations')[$module]));
+        }
+
+        $admin = $this->user('admin');
+        Audit::record($admin, 'erp.operation.denied', null, ['source' => 'customer-credit']);
+        $this->signedIn($admin)->get('/adm/audit/'.DB::table('audit_events')->where('action', 'erp.operation.denied')->value('id'))->assertOk()->assertSee('Operação pedida')->assertSee('Alterar condições de crédito');
+        DB::table('audit_events')->insert(['establishment_id' => $admin->establishment_id, 'actor_id' => $admin->id, 'action' => 'erp.purchase.approved',
+            'target_type' => 'purchase_order', 'target_id' => 7, 'created_at' => now(), 'context' => json_encode(['after' => ['revision' => 2, 'state' => 'approved']])]);
+        $this->get('/adm/audit?target_type=purchase_order')->assertOk()->assertSee('<td>Compra aprovada</td>', false)->assertDontSee('<td>Operação do ERP recusada</td>', false);
+        $this->get('/adm/audit/'.DB::table('audit_events')->where('action', 'erp.purchase.approved')->value('id'))->assertOk()->assertSee('Compra 7')->assertSee('Revisão')->assertSee('Aprovado');
+        $this->get('/adm/audit?target_type=desconhecido')->assertRedirect();
     }
 }

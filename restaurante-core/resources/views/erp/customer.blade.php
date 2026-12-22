@@ -12,8 +12,8 @@
 @if($creditSales->isNotEmpty())<section class="panel pad mb-3"><h2 class="h5">Vendas a crédito por receber</h2><table class="table gridTable"><thead><tr><th>Venda</th><th>Vencimento</th><th>Saldo</th></tr></thead><tbody>
 @foreach($creditSales as $s)<tr class="{{ \App\Support\LocalDate::past($s->credit_due_at) ? 'table-danger' : '' }}"><td>#{{ $s->id }}</td><td>{{ $s->credit_due_at->format('d/m/Y') }}{{ \App\Support\LocalDate::past($s->credit_due_at) ? ' · vencida' : '' }}</td><td>{{ $m($s->balance()) }}</td></tr>@endforeach</tbody></table></section>@endif
 <section class="panel pad mb-3"><h2 class="h5">Cotações e encomendas</h2>
-<ul class="mb-0">@foreach($quotations as $q)<li><a href="{{ route('erp.quotations.show',$q->id) }}">{{ $q->reference() }}</a> · {{ $q->displayState() }} · {{ $m($q->total_cents) }}</li>@endforeach
-@foreach($customer->orders as $o)<li><a href="{{ route('erp.orders.show',$o->id) }}">{{ $o->reference() }}</a> · {{ \App\Models\B2bOrder::STATES[$o->state] }} · {{ $m($o->total_cents) }}</li>@endforeach
+<ul class="mb-0">@foreach($quotations as $q)<li>@can('b2b.manage')<a href="{{ route('erp.quotations.show',$q->id) }}">{{ $q->reference() }}</a>@else{{ $q->reference() }}@endcan · {{ $q->displayState() }} · {{ $m($q->total_cents) }}</li>@endforeach
+@foreach($customer->orders as $o)<li>@can('b2b.manage')<a href="{{ route('erp.orders.show',$o->id) }}">{{ $o->reference() }}</a>@else{{ $o->reference() }}@endcan · {{ \App\Models\B2bOrder::STATES[$o->state] }} · {{ $m($o->total_cents) }}</li>@endforeach
 @if($quotations->isEmpty() && $customer->orders->isEmpty())<li class="text-secondary">Sem cotações.</li>@endif</ul>
 @can('b2b.manage')<a class="btn basic tiny mt-2" href="{{ route('erp.b2b',['cliente'=>$customer->id]) }}#nova-cotacao">Nova cotação</a>@endcan</section>
 <div class="row g-3">

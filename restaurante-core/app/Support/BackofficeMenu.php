@@ -85,7 +85,7 @@ final class BackofficeMenu
                 foreach ($children ?? [[$entry[0], $entry[2], $entry[3], $entry[4], $entry[5] ?? null]] as $child) {
                     [$label, $route, $abilities, $patterns] = $child;
                     $kind = $child[4] ?? null;
-                    if (! self::allowed($user, $abilities)) {
+                    if (! self::allowed($user, $abilities) || ($route === 'pos.cash' && ! session()->has('pos_terminal'))) {
                         continue;
                     }
                     $active = $patterns !== [] && request()->routeIs(...$patterns) && ($kind === null || request()->route('kind', 'devices') === $kind);

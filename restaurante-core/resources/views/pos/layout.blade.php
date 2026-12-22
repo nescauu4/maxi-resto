@@ -13,6 +13,10 @@
         ['pos.channels', 'Takeaway e entregas', 'ShoppingBag', ['pos.channels']], ['pos.cash', 'Caixa', 'Wallet', ['pos.cash', 'pos.closures.*']],
         ['pos.pending', 'Pendentes', 'Clock3', ['pos.pending']], ['pos.b2b', 'Encomendas B2B', 'ClipboardList', ['pos.b2b', 'pos.b2b.*']], ['pos.payouts', 'Saídas de caixa', 'HandCoins', ['pos.payouts']]];
     $till = \App\Models\Device::where('establishment_id', auth()->user()->establishment_id)->find(session('pos_terminal.id'))?->name;
+    // Without a valid terminal only «Balcão» opens (it asks for the credential); the other sections would be refused.
+    if ($till === null || ($revoked ?? false)) {
+        $sections = array_slice($sections, 0, 1);
+    }
     $house = auth()->user()->establishment->name;
 @endphp
 <body>

@@ -8,13 +8,14 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AuditController extends Controller
 {
     private function query(Request $request): Builder
     {
         $data = $request->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'to' => array_merge(['nullable', 'date_format:Y-m-d'], $request->filled('from') ? ['after_or_equal:from'] : []),
-            'actor' => ['nullable', 'integer'], 'action' => ['nullable', 'string', 'max:100'], 'target_type' => ['nullable', 'in:user,halls,tables,devices,establishment,category,product,receiving_account,cash_session,pos_order,sale'], 'target_id' => ['nullable', 'integer', 'min:1']]);
+            'actor' => ['nullable', 'integer'], 'action' => ['nullable', 'string', 'max:100'], 'target_type' => ['nullable', Rule::in(array_keys(__('audit_targets')))], 'target_id' => ['nullable', 'integer', 'min:1']]);
         $query = DB::table('audit_events')->where('establishment_id', $request->user()->establishment_id);
         if (! empty($data['from'])) {
             $query->where('created_at', '>=', Carbon::parse($data['from'], 'Africa/Maputo')->startOfDay()->utc());

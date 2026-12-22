@@ -254,6 +254,9 @@ class ErpB2bTest extends FoundationTestCase
         $this->deliver($first, '10')->assertConflict()->assertSee('acima do limite');
         $this->assertSame('30.000000', $first->lines()->value('delivered_quantity'));
         $this->signedIn($this->finance)->get(route('erp.customers.show', $this->customer->id))->assertOk()->assertSee('950,00 MZN')->assertSee('900,00 MZN');
+        $orderLink = route('erp.orders.show', $first->id);
+        $this->signedIn($this->manager)->get(route('erp.customers.show', $this->customer->id))->assertOk()->assertSee($orderLink);
+        $this->signedIn($this->cashier)->get(route('erp.customers.show', $this->customer->id))->assertOk()->assertSee($first->reference())->assertDontSee($orderLink);
     }
 
     public function test_production_is_generated_explicitly_and_only_for_what_is_missing(): void
