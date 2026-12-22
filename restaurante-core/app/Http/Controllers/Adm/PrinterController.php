@@ -34,10 +34,11 @@ class PrinterController extends Controller
 
     public function configure(Request $request, int $id, ManagePrinters $printers): RedirectResponse
     {
-        $data = $request->only(['version', 'connection', 'target', 'columns', 'encoding', 'drawer_pin', 'reason']) + ['cut' => $request->boolean('cut'), 'kitchen_auto' => $request->boolean('kitchen_auto')];
-        $printers->configure($request->user(), $id, $data);
+        $data = $request->only(['version', 'connection', 'target', 'columns', 'encoding', 'station', 'drawer_pin', 'reason']) + ['cut' => $request->boolean('cut')];
+        $setting = $printers->configure($request->user(), $id, $data);
 
-        return redirect()->route('adm.printers.index')->with('status', 'Impressora configurada. Imprima a página de teste para confirmar.');
+        return redirect()->route('adm.printers.index')->with('status', $setting->device->active ? 'Impressora configurada. Imprima a página de teste para confirmar.'
+            : 'Impressora configurada, mas ainda inativa. Carregue em «Ativar» e emita a credencial.');
     }
 
     public function assign(Request $request, int $id, ManagePrinters $printers): RedirectResponse

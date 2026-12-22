@@ -27,7 +27,7 @@ final class PrintController extends Controller
     {
         $kitchen->display($request);
 
-        return $this->page($request, $id, ['kitchen_ticket']);
+        return $this->page($request, $id, ['kitchen_ticket', 'snack_bar_ticket']);
     }
 
     /** @param list<string> $types */
@@ -46,7 +46,7 @@ final class PrintController extends Controller
             $session = CashSession::with('device')->find($sale->cash_session_id);
             $data += ['sale' => $sale, 'operator' => User::find($sale->operator_id), 'session' => $session];
         } else {
-            $data['ticket'] = KitchenTicket::where('establishment_id', $establishment)->with('lines')->findOrFail($job->document_id);
+            $data['ticket'] = KitchenTicket::where('establishment_id', $establishment)->with(['lines', 'latestBarPrint'])->findOrFail($job->document_id);
         }
 
         return view('print.document', $data);

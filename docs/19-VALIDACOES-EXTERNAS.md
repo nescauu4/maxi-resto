@@ -35,9 +35,9 @@ Até este gate ser satisfeito: documentos de ensaio claramente identificados; em
 | KDS | 1 | Resolução, toque/teclado, som, browser, rede | Novo pedido, alerta, parcelas e perda de ligação |
 | TV | 2 | Modelo/firmware, browser, codecs, orientação, dispositivo HDMI se necessário | Imagem/vídeo/menu, agenda e cache local |
 | Impressora de recibos | Por confirmar | Modelo, largura, protocolo, ligação, driver | Acentos, MZN, corte, estado, repetição e falha |
-| Impressora cozinha | Por confirmar | Modelo, papel, som/protocolo e destino | Pedido novo/alterado/cancelado e reimpressão |
+| Impressoras da cozinha e do snack bar | O responsável tem impressora (DEC-027); quantidade por confirmar | Modelo, papel, som/protocolo e destino | Pedido novo/alterado/cancelado e reimpressão |
 | Gaveta | Por confirmar | Interface física e ligação à impressora (contacto 2 ou 5) | Abre em cada movimento em dinheiro; à mão só com autorização e auditoria (software em DEC-026) |
-| Telemóveis/tablets staff | Por confirmar | SO/browser, Wi-Fi, bateria e gestão | Login, pedido, toque e reconexão |
+| Telemóveis/tablets staff | Existem (DEC-027); modelos por anotar | SO/browser, Wi-Fi, bateria e gestão | Login, pedido, toque e reconexão |
 | Rede de clientes | 1 lógica prevista | Isolamento, DNS, HTTPS e alcance permitido | QR com/sem Internet sem acesso a ADM/MySQL — ficha MVL-06 em [FASE-5-MVL-D-PWA-REDE.md](FASE-5-MVL-D-PWA-REDE.md), por preencher; HTTPS por domínio próprio (DEC-019) por instalar |
 
 Não instalar drivers desconhecidos nem afirmar suporte universal a USB/Bluetooth/ESC-POS. Um protocolo provável é hipótese até testar modelo/firmware. Serviço local deve poder diagnosticar falha sem expor acesso irrestrito ao computador.

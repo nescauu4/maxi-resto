@@ -9,7 +9,10 @@ Sem impressora configurada, tudo funciona como no POS-H: impressão pelo navegad
 ## Como funciona
 
 1. **Pedir uma cópia.** No POS («Imprimir comprovativo») ou no KDS («Imprimir»/«Reimprimir»), com impressora escolhida no ADM, a cópia entra na fila: «Na fila da impressora». Pedir não altera a venda, os pagamentos nem a cozinha.
-2. **Cozinha automática** (opcional, OP-04). Se uma impressora tiver «Imprimir automaticamente cada pedido enviado para a cozinha», cada pedido enviado (POS, mesas, takeaway, MVL, pedidos QR aprovados) entra na fila dessa impressora no mesmo momento. Só uma impressora pode ter esta opção.
+2. **Cozinha e snack bar automáticos** (opcional, OP-04, DEC-027). Cada impressora pode imprimir sozinha os pedidos da cozinha, os do snack bar ou nenhuns. Um pedido enviado (POS, mesas, takeaway, MVL, pedidos QR aprovados) divide-se pelos postos e cada parte entra logo na fila da sua impressora, com o mesmo número de pedido e o aviso de que há artigos no outro posto. Só uma impressora por posto.
+   - O posto é o da categoria do produto: gerente ou stock, em Produtos → Mais → «Cozinha ou snack bar». A linha enviada guarda-o; mudar a categoria depois não mexe em pedidos antigos.
+   - Sem impressora ativa do snack bar, o pedido inteiro sai na da cozinha.
+   - No KDS vê-se o estado de cada talão. O do snack bar repete-se na página da cópia («Não saiu?» → «Imprimir outra vez no snack bar») e sai sempre na impressora do snack bar.
 3. **Serviço de impressão** (`php artisan impressao:agente`, no Windows `scripts\iniciar-impressao.ps1`). Corre no servidor e verifica a fila a cada 2 segundos. Prepara o texto ESC/POS na largura e nos caracteres da impressora e envia-o.
 4. **Resultado:**
 
@@ -30,14 +33,15 @@ Uma cópia ainda «Na fila» pode ser cancelada pelo operador antes de o serviç
 Página `/adm/impressoras`, para quem gere dispositivos (`devices.manage`).
 
 - **Serviço de impressão:** «A correr» (com o número de cópias na fila) ou o aviso de que está parado e como o iniciar.
-- **Impressoras.** São dispositivos do tipo «Impressora» criados e ativados em Dispositivos. Em «Configurar», cada uma tem:
+- **Impressoras.** São dispositivos do tipo «Impressora» criados em Dispositivos. Ficam inativos até carregar em «Ativar» e emitir a credencial. Em «Configurar», cada uma tem:
   - **Ligação:**
     - rede: IP privado e porta, normalmente `192.168.1.50:9100`;
     - impressora partilhada do Windows: `\\SERVIDOR\Recibos`.
   - **Papel:** 58 mm (32 colunas) ou 80 mm (42 ou 48 colunas).
   - **Caracteres:** CP860 Português, CP858 ou sem acentos.
   - **Corte** do papel no fim.
-  - **Impressão automática da cozinha.**
+  - **Pedidos que imprime sozinha:** nenhuns, cozinha ou snack bar.
+  - **Gaveta do dinheiro**, se estiver ligada a esta impressora.
 
   Cada alteração pede um motivo e fica auditada.
 - **Página de teste.** Passa pela fila como uma cópia real. Mostra uma régua com a largura escolhida, os acentos portugueses e um valor em MZN, para confirmar a largura e os caracteres.
@@ -120,6 +124,6 @@ O conteúdo recebido foi descodificado e conferido: acentos certos em CP860, col
 - **«Enviado» não confirma o papel:** não há leitura do estado da impressora (sem papel, tampa aberta).
 - **O serviço corre no servidor.** Impressoras ligadas por USB a outro computador têm de ser partilhadas pelo Windows. Não há um agente noutro computador nem um serviço do Windows (arranca-se com o script, numa janela própria, como a aplicação).
 - **Gaveta de dinheiro (DEC-026):** abre pela impressora do caixa em cada movimento em dinheiro, sem repetir e só durante 15 segundos; à mão com autorização. Ver [FATURACAO.md](FATURACAO.md). Falta o ensaio com uma gaveta real.
-- **Alterações e cancelamentos posteriores na cozinha** não são impressos automaticamente: aparecem no KDS e podem ser reimpressos à mão.
+- **Alterações e cancelamentos posteriores** não são impressos automaticamente: aparecem no KDS e podem ser reimpressos à mão. Um snack bar que trabalhe só com papel tem de ser avisado.
 - **Sem impressão de logótipos, códigos QR ou imagens; texto apenas.**
 - **O comprovativo continua a ser interno.** A fatura é outro documento (DEC-026) e usa a mesma fila.

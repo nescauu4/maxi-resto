@@ -19,7 +19,7 @@ Foram mantidas as decisões explícitas do utilizador. As 20 propostas PR comple
 | OP-01: 20 mesas num salão | ADM-01; UI-03; dados de instalação | Fixture das 20 mesas + ADM-B |
 | OP-02: QR exige aprovação | MVL-03; estados de pedido | TS-25/TS-26 |
 | OP-03: chamar garçom | MVL-04 | TS-30 |
-| OP-04: KDS único/impressão configurável | POS-08; ADM-03; contratos locais | TS-32/TS-35/TS-53 e ensaio físico |
+| OP-04: KDS único/impressão configurável, com cozinha e snack bar separados (DEC-027) | POS-08; ADM-03; contratos locais | TS-32/TS-35/TS-53 e ensaio físico |
 | OP-05: TVs independentes | ADM-05 | TS-54/TS-55 |
 | OP-06: divisão por itens ou por montante/pessoas | PR-01 aprovada, POS-06 | TS-18 e TS-19 |
 | PG-01: quatro meios | POS-03; configuração | TS-11 a TS-15; ensaiar cada método |

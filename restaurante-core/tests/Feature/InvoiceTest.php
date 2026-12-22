@@ -304,7 +304,7 @@ class InvoiceTest extends FoundationTestCase
         // With a thermal printer the invoice goes to the queue by itself.
         $printer = Device::create(['establishment_id' => $this->establishment->id, 'code' => 'PRN01', 'name' => 'Impressora do caixa', 'kind' => 'PRINT', 'active' => true]);
         PrinterSetting::create(['establishment_id' => $this->establishment->id, 'device_id' => $printer->id, 'connection' => 'network', 'target' => '192.168.1.50:9100',
-            'columns' => 42, 'encoding' => 'cp860', 'cut' => true, 'kitchen_auto' => false, 'version' => 1, 'updated_by' => $this->admin->id]);
+            'columns' => 42, 'encoding' => 'cp860', 'cut' => true, 'version' => 1, 'updated_by' => $this->admin->id]);
         $this->pos->update(['printer_id' => $printer->id]);
         $sent = [];
         $this->app->instance(PrintTransport::class, new class($sent) implements PrintTransport

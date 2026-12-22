@@ -4,7 +4,7 @@
 @section('actions')<a href="{{ route('adm.audit.index') }}" class="btn basic">Voltar à auditoria</a>@endsection
 @section('adm-content')
 @php
-    $coded = ['type', 'state', 'kind', 'channel', 'fulfilment', 'status', 'copy_kind', 'document_type', 'match_type', 'match_state', 'refund_state', 'payment_terms'];
+    $coded = ['type', 'state', 'kind', 'channel', 'fulfilment', 'status', 'copy_kind', 'document_type', 'match_type', 'match_state', 'refund_state', 'payment_terms', 'station'];
     $codes = __('audit_values') + __('audit_targets');
     $refused = str_ends_with($event->action, '.operation.denied');
     $sources = ($refused ? (__('audit_operations')[strstr($event->action, '.', true)] ?? []) : []) + ['password' => 'Palavra-passe', 'recovery' => 'Acesso temporário', 'cli' => 'Comando no servidor', 'local-console' => 'Comando no servidor', 'local-maintenance' => 'Manutenção no servidor', 'administrator' => 'Administrador'] + config('permissions');

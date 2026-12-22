@@ -110,6 +110,6 @@ final class KitchenController extends Controller
         return KitchenTicket::where('establishment_id', $request->user()->establishment_id)
             ->where(fn ($query) => $query->whereIn('state', KitchenTicket::OPEN_STATES)
                 ->orWhere(fn ($cancelled) => $cancelled->where('state', 'cancelled')->where('cancelled_at', '>=', now()->subMinutes(self::CANCELLED_MINUTES))))
-            ->with(['lines', 'latestPrint'])->orderBy('sent_at')->orderBy('id')->limit(120)->get();
+            ->with(['lines', 'latestPrint', 'latestBarPrint'])->orderBy('sent_at')->orderBy('id')->limit(120)->get();
     }
 }

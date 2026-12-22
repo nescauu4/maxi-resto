@@ -24,14 +24,16 @@
 <div class="jobHead"><div><small>Pedido #{{ $ticket->number }}</small><h3>{{ $ticket->label }}</h3></div><span title="{{ $since->timezone('Africa/Maputo')->format('H:i') }}">@include('ui.icon', ['name' => 'Clock', 'size' => 17]){{ (int) $since->diffInMinutes(now()) }} min</span></div>
 <div class="jobItems">
 @foreach($ticket->lines as $line)
-@if($line->attached()->isPositive())<div><b>{{ \App\Support\Money::quantityDisplay((string) $line->attached()) }}{{ $line->unit === 'un' ? '×' : ' '.$line->unit }}</b><section>{{ $line->name }}@if($line->note)<small>{{ $line->note }}</small>@endif @if($line->transfer_note)<small class="jobMove">{{ $line->transfer_note }}</small>@endif</section></div>@endif
+@if($line->attached()->isPositive())<div><b>{{ \App\Support\Money::quantityDisplay((string) $line->attached()) }}{{ $line->unit === 'un' ? '×' : ' '.$line->unit }}</b><section>{{ $line->name }}@if($line->station === 'snack_bar') <span class="flag blue">Snack bar</span>@endif @if($line->note)<small>{{ $line->note }}</small>@endif @if($line->transfer_note)<small class="jobMove">{{ $line->transfer_note }}</small>@endif</section></div>@endif
 @if(\Brick\Math\BigDecimal::of($line->cancelled_quantity)->isPositive())<div class="jobCancel"><b>{{ \App\Support\Money::quantityDisplay($line->cancelled_quantity) }}{{ $line->unit === 'un' ? '×' : ' '.$line->unit }}</b><section><s>{{ $line->name }}</s> · Cancelado</section></div>@endif
 @endforeach
 </div>
-@if($print || ! $operation)
-<div class="jobFoot">@if($print && in_array($print->state, ['failed', 'uncertain', 'pending'], true))<a class="text-danger" href="{{ route('kds.print', $print->id) }}" target="_blank">Impressão: {{ \App\Models\PrintJob::STATES[$print->state] }}</a>
-@elseif($print && in_array($print->state, ['queued', 'sending'], true))<a href="{{ route('kds.print', $print->id) }}" target="_blank">{{ \App\Models\PrintJob::STATES[$print->state] }}</a>
-@elseif($print){{ $print->state === 'sent' ? 'Enviado à impressora' : 'Impresso' }} ({{ $print->label() }})@if($print->state === 'sent') · <a href="{{ route('kds.print', $print->id) }}" target="_blank">Não saiu?</a>@endif @endif
+@php($slips = array_filter(['kitchen' => $print, 'snack_bar' => $ticket->latestBarPrint]))
+@if($slips || ! $operation)
+<div class="jobFoot">@foreach($slips as $place => $slip)<div>@if($ticket->latestBarPrint){{ \App\Models\Category::STATIONS[$place] }}: @endif
+@if(in_array($slip->state, ['failed', 'uncertain', 'pending'], true))<a class="text-danger" href="{{ route('kds.print', $slip->id) }}" target="_blank">Impressão: {{ \App\Models\PrintJob::STATES[$slip->state] }}</a>
+@elseif(in_array($slip->state, ['queued', 'sending'], true))<a href="{{ route('kds.print', $slip->id) }}" target="_blank">{{ \App\Models\PrintJob::STATES[$slip->state] }}</a>
+@else{{ $slip->state === 'sent' ? 'Enviado à impressora' : 'Impresso' }} ({{ $slip->label() }})@if($slip->state === 'sent' || $place === 'snack_bar') · <a href="{{ route('kds.print', $slip->id) }}" target="_blank">{{ $slip->state === 'sent' ? 'Não saiu?' : 'Ver' }}</a>@endif @endif</div>@endforeach
 @unless($operation)<div>Pronto às {{ $ticket->ready_at->timezone('Africa/Maputo')->format('H:i') }}. A entrega é confirmada no POS.</div>@endunless</div>
 @endif
 <div class="jobBtns">

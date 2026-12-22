@@ -150,6 +150,7 @@ return [
     'service_account_id' => 'Atendimento',
     'special_prices' => 'Preços especiais',
     'start' => 'Início',
+    'station' => 'Cozinha ou snack bar',
     'status' => 'Situação',
     'stock_cost_cents' => 'Custo do stock em centavos',
     'stock_location_id' => 'Local de saída',

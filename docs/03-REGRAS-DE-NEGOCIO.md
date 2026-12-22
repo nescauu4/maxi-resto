@@ -11,7 +11,7 @@ Versão 0.2. Estado: regras herdadas confirmadas; propostas detalhadas para os r
 | OP-01 | Confirmado | Configuração inicial: 20 mesas num único salão. |
 | OP-02 | Confirmado | Pedido de cliente por QR não chega à cozinha antes de aprovação de garçom ou caixa. |
 | OP-03 | Confirmado | Cliente pode chamar o garçom pelo telemóvel. |
-| OP-04 | Confirmado | Um KDS serve toda a cozinha; impressão automática é configurável. |
+| OP-04 | Confirmado | Um KDS serve toda a cozinha; impressão automática é configurável. A cozinha e o snack bar podem ter impressoras separadas (DEC-027). |
 | OP-05 | Confirmado | Cada uma das duas TVs tem configuração e conteúdos independentes. |
 | OP-06 | Confirmado | Dividir por produtos/quantidades ou por montante/pessoas, conforme PR-01 aprovada. |
 

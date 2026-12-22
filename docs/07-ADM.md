@@ -70,7 +70,8 @@ Desativação: apresentar sessões/caixas ativos; exigir plano de transferência
 | Permissões | Ações/âmbito, sem referências inválidas | Administrador reautenticado | Próximo pedido; revoga acesso quando necessário |
 | Faturação (DEC-026) | Nome legal, NUIT, morada, regime e taxas de IVA, autorização da AT | Administrador, com motivo e palavra-passe | Próximas faturas; as emitidas não mudam. A emissão real exige a referência da autorização |
 | Gaveta do dinheiro | Impressora do caixa, contacto 2 ou 5 | Administrador | Próximos movimentos em dinheiro; ensaia-se com «Testar gaveta» |
-| Impressão automática | Destino/formato ativo | Administrador | Próximos trabalhos; fila existente preservada |
+| Impressão automática | Destino/formato ativo; cozinha, snack bar ou nenhum posto (uma impressora por posto) | Administrador | Próximos trabalhos; fila existente preservada |
+| Posto de cada categoria (DEC-027) | Cozinha ou snack bar | Gerente ou stock, com palavra-passe | Próximos pedidos; os já enviados não mudam |
 | Playlist e agenda | Manifesto válido por TV | Administrador | Publicação completa/horário de ativação |
 | Prazos técnicos de sessão/alerta | Faixa permitida e unidade explícita | Administrador | Política versionada; não altera factos históricos |
 | Stock mínimo | Produto/local, quantidade não negativa | Stock/gerente | Geração futura de alertas, sem compra automática |

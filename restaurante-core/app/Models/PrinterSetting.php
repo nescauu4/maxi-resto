@@ -21,7 +21,7 @@ class PrinterSetting extends Model
 
     protected function casts(): array
     {
-        return ['columns' => 'integer', 'cut' => 'boolean', 'kitchen_auto' => 'boolean', 'drawer_pin' => 'integer', 'version' => 'integer'];
+        return ['columns' => 'integer', 'cut' => 'boolean', 'drawer_pin' => 'integer', 'version' => 'integer'];
     }
 
     public function device(): BelongsTo

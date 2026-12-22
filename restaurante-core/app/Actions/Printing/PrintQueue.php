@@ -55,16 +55,30 @@ final class PrintQueue
         return is_int($seen) ? max(0, now()->getTimestamp() - $seen) : null;
     }
 
-    /** Kitchen ticket just sent to the kitchen: a copy for the automatic kitchen printer, if one is set (OP-04). */
-    public function enqueueKitchen(User $actor, KitchenTicket $ticket): ?PrintJob
+    /** Active printer that takes the orders of one station by itself (OP-04, DEC-027). */
+    public static function stationPrinter(int $establishmentId, string $station): ?Device
     {
-        $printer = Device::where('establishment_id', $actor->establishment_id)->where('kind', 'PRINT')->where('active', true)
-            ->whereHas('printerSetting', fn ($query) => $query->where('kitchen_auto', true))->with('printerSetting')->first();
-        if (! $printer) {
-            return null;
-        }
+        return Device::where('establishment_id', $establishmentId)->where('kind', 'PRINT')->where('active', true)
+            ->whereHas('printerSetting', fn ($query) => $query->where('station', $station))->with('printerSetting')->first();
+    }
 
-        return $this->enqueue($actor, 'kitchen_ticket', $ticket->id, $printer, 'auto', null, null, null);
+    /**
+     * Ticket just sent to be prepared: one slip for each station with an automatic printer. Without a snack bar printer the
+     * kitchen's gets the whole ticket, so nothing is left without paper.
+     */
+    public function enqueueKitchen(User $actor, KitchenTicket $ticket): void
+    {
+        $stations = $ticket->lines()->pluck('station');
+        $bar = $stations->contains('snack_bar') ? self::stationPrinter($actor->establishment_id, 'snack_bar') : null;
+        if ($bar) {
+            $this->enqueue($actor, 'snack_bar_ticket', $ticket->id, $bar, 'auto', null, null, null);
+        }
+        if ($stations->contains('kitchen') || ! $bar) {
+            $kitchen = self::stationPrinter($actor->establishment_id, 'kitchen');
+            if ($kitchen) {
+                $this->enqueue($actor, 'kitchen_ticket', $ticket->id, $kitchen, 'auto', null, null, null);
+            }
+        }
     }
 
     /** Pulse for the cash drawer plugged into the terminal's printer, once per command (DEC-026). Null without a drawer. */

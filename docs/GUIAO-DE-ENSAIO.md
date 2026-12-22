@@ -346,18 +346,94 @@ O que apareceu (frase exata) e a que horas:
 | O stock não desceu | Confirme «Ativar a partir de agora», na Parte 3 |
 | O telemóvel não abre o QR | Mesmo Wi-Fi? Sistema ligado com `0.0.0.0`? Porta 8000 permitida na firewall do Windows? |
 
-## Quando tiver os aparelhos
+## Testar os aparelhos
 
-Estas verificações precisam de equipamento e **ainda não foram feitas por ninguém**. Deixe-as para depois.
+O programa foi ensaiado com impressoras, telemóvel e TV **simulados**. Com aparelhos verdadeiros ainda ninguém testou: é isso que esta parte faz. Pode fazê-la por qualquer ordem, depois da Parte 1 e da Parte 2.
 
-| ☐ | Aparelho | O que verificar |
+### Primeiro: abrir o sistema à rede
+
+Os aparelhos têm de estar no mesmo Wi-Fi ou cabo que o computador do sistema.
+
+1. Ligue o sistema aberto à rede, como no «Caminho B» da Parte 6. Se o Windows perguntar, permita só em redes privadas.
+2. Veja o «Endereço IPv4» com `ipconfig`. Aqui usa-se `192.168.1.10` como exemplo: troque pelo seu.
+3. No router, reserve esse número para o computador e um número para cada impressora de rede. Se mudarem, os aparelhos deixam de os encontrar.
+
+### Três impressoras: recibos, cozinha e snack bar
+
+Noutra janela do PowerShell, na pasta do projeto, ligue o serviço de impressão e deixe-a aberta:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-impressao.ps1
+```
+
+| ☐ | Quem | Faça | Deve aparecer |
+| --- | --- | --- | --- |
+| ☐ | `admin1` | POS → Dispositivos → «Criar registo», três vezes: `IMP01` «Impressora dos recibos», `IMP02` «Impressora da cozinha», `IMP03` «Impressora do snack bar», tipo «Impressora» | Três impressoras na lista |
+| ☐ | `admin1` | POS → Impressoras → «Ativar» → «Emitir credencial» → «Já guardei, continuar», em cada uma. A impressora não usa a credencial: serve só para a ativar | Sem a marca «Inativa» |
+| ☐ | `admin1` | «Configurar» em cada uma: **ligação** e **endereço** (ver abaixo), papel e «Pedidos que imprime sozinha»: recibos «Nenhuns», cozinha «Cozinha», snack bar «Snack bar» | «Impressora configurada» |
+| ☐ | `admin1` | «Imprimir página de teste» em cada uma | A régua numa só linha e os acentos certos. Se não, mude o papel ou os caracteres |
+| ☐ | `admin1` | Em baixo, «Caixas e cozinha»: Caixa 1 imprime em «Impressora dos recibos» → «Guardar» | «Caixa 1: as cópias saem na impressora escolhida» |
+| ☐ | `gerente1` | GESTÃO → Produtos → Catálogo → «Mais» → «Cozinha ou snack bar»: escolha onde se prepara cada categoria (por exemplo, Bebidas no snack bar) → «Guardar» | «Catálogo atualizado» |
+| ☐ | Garçom | Numa mesa, 2 Frango grelhado e 1 Água → «Enviar para a cozinha» | O frango sai na cozinha e a água no snack bar, com o mesmo número de pedido |
+| ☐ | Caixa | Receba em dinheiro e carregue em «Imprimir comprovativo» (ou em «Imprimir», na fatura) | Sai na impressora dos recibos; a gaveta abre |
+
+**Endereço da impressora:**
+
+- **Impressora de rede (cabo ou Wi-Fi):** ligação «Rede», endereço `192.168.1.50:9100`, com o número da sua impressora. Muitas imprimem esse número se as ligar com o botão FEED carregado.
+- **Impressora USB:** instale-a no Windows, partilhe-a (Propriedades → Partilha) com um nome curto sem acentos e escolha a ligação «Impressora partilhada no Windows», endereço `\\NOME-DO-PC\Cozinha`.
+
+**Bom saber:**
+
+- Se só tiver uma impressora para tudo o que se prepara, configure só a da «Cozinha»: o pedido inteiro sai nela.
+- Só saem os pedidos **enviados** (mesas, para levar, entregas e QR). Uma venda direta no balcão não vai para a cozinha nem para o snack bar.
+- O ecrã da cozinha mostra o pedido inteiro, com a marca «Snack bar» no que é de lá. É nele que se marca «Pronto».
+- Se um produto for **cancelado** depois de enviado, o aviso aparece no ecrã da cozinha e **não sai em papel**: avise o snack bar.
+- Se um talão não sair, no ecrã da cozinha carregue em «Não saiu?». O do snack bar tem ali «Imprimir outra vez no snack bar».
+
+### Gaveta do dinheiro
+
+| ☐ | Faça | Deve aparecer |
 | --- | --- | --- |
-| ☐ | Telemóvel do garçom | Entrar, abrir uma mesa e enviar um pedido a andar pela sala, com o Wi-Fi do restaurante |
-| ☐ | Ecrã da cozinha | Ler os pedidos a dois metros; deixar ligado um turno inteiro |
-| ☐ | Impressora térmica | Talão da cozinha e comprovativo legíveis; o que acontece quando acaba o papel |
-| ☐ | Gaveta do dinheiro | Menu POS da gestão → Impressoras → «Configurar» → «Gaveta do dinheiro ligada a esta impressora» → «Testar gaveta»; depois abre sozinha num pagamento em dinheiro e fica fechada num por M-Pesa |
-| ☐ | TV | Mostrar o menu e voltar sozinha depois de desligar e ligar |
-| ☐ | Falha de luz | Desligar e ligar o computador do servidor; confirmar que as vendas continuam lá |
+| ☐ | `admin1`: POS → Impressoras → impressora dos recibos → «Configurar» → «Gaveta do dinheiro ligada a esta impressora» → «Sim, no pino 2» → «Guardar» → «Testar gaveta» | A gaveta abre. Se não abrir, escolha o pino 5 |
+| ☐ | Caixa: um pagamento em dinheiro e outro por M-Pesa | Abre no dinheiro; fica fechada no M-Pesa |
+
+### Telemóveis
+
+| ☐ | Faça | Deve aparecer |
+| --- | --- | --- |
+| ☐ | **Garçom:** no telemóvel, abra `http://192.168.1.10:8000` e entre com `garcom1` → «Mesas no Telemóvel» | As mesas |
+| ☐ | Envie um pedido a andar pela sala | O pedido na cozinha. Se o Wi-Fi falhar, aparece um aviso e nada se perde nem se repete |
+| ☐ | **Cliente:** Parte 6, «Caminho B» (QR da mesa) | O menu da mesa |
+
+Enquanto não houver domínio, é normal o telemóvel dizer «Não seguro»: o endereço ainda não tem HTTPS. Teste só no seu Wi-Fi.
+
+### Ecrã da cozinha num computador
+
+| ☐ | Faça | Deve aparecer |
+| --- | --- | --- |
+| ☐ | No computador da cozinha, abra `http://192.168.1.10:8000`, entre com `cozinha1` e vincule-o com a credencial do `KDS01`. Se testar no próprio PC do sistema, use a janela Cozinha | «Pedidos» |
+| ☐ | Carregue em F11 (ecrã inteiro) e, no menu ☰, em «Ativar som» | Um aviso sonoro em cada pedido novo |
+| ☐ | Leia os pedidos a dois metros; deixe ligado um turno inteiro | Continua a atualizar sozinho |
+
+Se mais tarde usar uma TV em vez do computador, precisa de rato, teclado ou toque: é ali que se carrega em «Confirmar preparação» e «Marcar pronto».
+
+### TV do menu
+
+| ☐ | Faça | Deve aparecer |
+| --- | --- | --- |
+| ☐ | `admin1`: POS → Dispositivos → «Criar registo»: `TV01` «TV da sala», tipo «TV» → «Editar» → «Emitir credencial» | A credencial da TV. Guarde-a |
+| ☐ | POS → TVs → «Nova playlist» «Menu» → «Acrescentar menu» → «Voltar às TVs» | A playlist com 1 item |
+| ☐ | «Playlist principal» → «Menu» → «Guardar» → «Publicar nesta TV» | «Publicação n.º 1» |
+| ☐ | No navegador da TV, abra `http://192.168.1.10:8000/tv`, escreva a credencial e carregue em «Ativar» | O menu com os preços |
+| ☐ | Desligue e volte a ligar a TV | Abra outra vez o mesmo endereço: volta sem pedir a credencial |
+
+### Falha de luz
+
+| ☐ | Faça | Deve aparecer |
+| --- | --- | --- |
+| ☐ | Desligue e volte a ligar o computador do sistema; ligue outra vez o sistema e o serviço de impressão | As vendas continuam lá |
+
+Anote o modelo de cada aparelho e o que falhou. Se uma impressora não funcionar, basta o modelo e uma fotografia da página de teste.
 
 ## Quando for para começar a sério
 

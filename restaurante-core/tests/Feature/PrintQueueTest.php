@@ -254,8 +254,8 @@ class PrintQueueTest extends FoundationTestCase
     public function test_the_kitchen_printer_prints_each_ticket_sent_to_the_kitchen(): void
     {
         $this->fakeTransport();
-        $this->configure($this->kitchenPrinter, ['kitchen_auto' => '1', 'columns' => 32, 'encoding' => 'ascii', 'reason' => 'Impressora da cozinha'])->assertSessionHasNoErrors();
-        $this->configure($this->receiptPrinter, ['kitchen_auto' => '1'])->assertSessionHasErrors('kitchen_auto');
+        $this->configure($this->kitchenPrinter, ['station' => 'kitchen', 'columns' => 32, 'encoding' => 'ascii', 'reason' => 'Impressora da cozinha'])->assertSessionHasNoErrors();
+        $this->configure($this->receiptPrinter, ['station' => 'kitchen'])->assertSessionHasErrors('station');
         [$ticket] = $this->serveAndPay();
         $ticketVersion = $ticket->fresh()->version;
         // Receipt copies of a sale whose id equals the ticket's are another document: the KDS must not show them.
@@ -290,6 +290,107 @@ class PrintQueueTest extends FoundationTestCase
         $this->assertSame([$ticketVersion, 2], [$ticket->fresh()->version, PrintJob::where('document_type', 'kitchen_ticket')->count()]);
     }
 
+    public function test_the_kitchen_and_the_snack_bar_each_print_their_part_of_the_order(): void
+    {
+        $this->fakeTransport();
+        $barPrinter = Device::create(['establishment_id' => $this->establishment->id, 'code' => 'PRN03', 'name' => 'Impressora do snack bar', 'kind' => 'PRINT', 'active' => true]);
+        $drinks = Category::create(['establishment_id' => $this->establishment->id, 'code' => 'SUM', 'name' => 'Sumos']);
+        $juice = Product::create(['establishment_id' => $this->establishment->id, 'category_id' => $drinks->id, 'code' => 'S01', 'name' => 'Sumo de manga',
+            'base_unit' => 'un', 'active' => true, 'pos_enabled' => true, 'version' => 1]);
+        ProductPrice::create(['establishment_id' => $this->establishment->id, 'product_id' => $juice->id, 'version' => 1, 'unit_price' => '100', 'valid_from' => now()->subMinute()]);
+
+        // The station belongs to the category; changing it asks for the password, is audited and needs the catalogue permission.
+        $stations = fn (string $station, array $data = []) => $this->postJson(route('pos.catalog.save', 'stations'), $data + ['command_key' => (string) Str::uuid(),
+            'stations' => [$drinks->id => $station], 'current_password' => $this->password]);
+        $this->asCashier();
+        $stations('snack_bar')->assertForbidden();
+        $this->flushSession()->signedIn($this->manager);
+        $stations('snack_bar', ['current_password' => 'errada'])->assertJsonValidationErrors('current_password');
+        $stations('cave')->assertJsonValidationErrors('stations.'.$drinks->id);
+        $stations('kitchen')->assertJsonValidationErrors('stations');
+        $stations('snack_bar')->assertOk();
+        $this->assertSame('snack_bar', $drinks->fresh()->station);
+        $this->assertDatabaseHas('audit_events', ['action' => 'pos.category.stations', 'target_id' => $drinks->id]);
+        $this->get(route('pos.catalog'))->assertOk()->assertSee('Cozinha ou snack bar');
+
+        $this->configure($this->kitchenPrinter, ['station' => 'kitchen'])->assertSessionHasNoErrors();
+        $this->configure($barPrinter, ['station' => 'snack_bar', 'target' => '192.168.1.52:9100'])->assertSessionHasNoErrors();
+        $this->configure($this->receiptPrinter, ['station' => 'snack_bar'])->assertSessionHasErrors('station');
+        $this->asAdmin()->get(route('adm.printers.index'))->assertOk()->assertSee('Imprime sozinha os pedidos: Snack bar')->assertSee('Imprime sozinha os pedidos: Cozinha');
+
+        $this->asCashier();
+        $account = ServiceAccount::findOrFail($this->command('table-open', ['tables' => [$this->table->id]])->json('id'));
+        $send = function (array $products) use ($account): KitchenTicket {
+            $this->asCashier();
+            $quantities = [];
+            foreach ($products as $product) {
+                $quantities[$this->command('table-item', ['account_id' => $account->id, 'version' => $account->fresh()->version, 'product_id' => $product->id, 'quantity' => '2'])->json('item_id')] = '2';
+            }
+
+            return KitchenTicket::findOrFail($this->command('table-send', ['account_id' => $account->id, 'version' => $account->fresh()->version, 'quantities' => $quantities])->assertOk()->json('kitchen_ticket_id'));
+        };
+        $jobs = fn (KitchenTicket $ticket) => PrintJob::whereIn('document_type', ['kitchen_ticket', 'snack_bar_ticket'])->where('document_id', $ticket->id)->orderBy('id')->get();
+
+        // One order, two slips: each printer gets only its part and is told about the other.
+        $mixed = $send([$this->product, $juice]);
+        $this->assertSame([['snack_bar_ticket', $barPrinter->id, 'original'], ['kitchen_ticket', $this->kitchenPrinter->id, 'original']],
+            $jobs($mixed)->map(fn (PrintJob $job) => [$job->document_type, $job->printer_id, $job->copy_kind])->all());
+        $this->work();
+        [$bar, $kitchen] = $this->fake['sent'];
+        foreach (['SNACK BAR', '#'.$mixed->number, 'Sumo de manga', 'na cozinha.'] as $text) {
+            $this->assertStringContainsString($text, $bar);
+        }
+        $this->assertStringNotContainsString('Feijoada', $bar);
+        foreach (['COZINHA', '#'.$mixed->number, 'Feijoada', 'no snack bar.'] as $text) {
+            $this->assertStringContainsString($text, $kitchen);
+        }
+        $this->assertStringNotContainsString('Sumo', $kitchen);
+        // The kitchen screen still shows the whole order, with the snack bar's part marked.
+        $this->asCook()->get(route('kds.board'))->assertOk()->assertSee('Feijoada')->assertSeeInOrder(['Sumo de manga', 'Snack bar'])->assertSee('Snack bar:');
+
+        // The snack bar's slip did not come out: it is sent again to the snack bar, still as the original, and then as a reprint.
+        $slip = $jobs($mixed)->first();
+        $again = fn (array $data = []) => $this->asCook()->command('print', $data + ['document_type' => 'snack_bar_ticket', 'document_id' => $mixed->id], 'kds.command');
+        $this->asCook()->command('print-result', ['document_type' => 'snack_bar_ticket', 'job_id' => $slip->id, 'version' => $slip->version, 'state' => 'failed'], 'kds.command')->assertOk();
+        $this->asCook()->get(route('kds.print', $slip))->assertOk()->assertSee('Imprimir outra vez no snack bar')->assertSee('Sumo de manga')->assertDontSee('Feijoada');
+        $again()->assertOk()->assertJsonPath('printer', 'Impressora do snack bar')->assertJsonPath('copy_kind', 'original');
+        $this->work();
+        $again()->assertJsonValidationErrors('reason');
+        $again(['reason' => 'Reimpressão pedida na cozinha'])->assertOk()->assertJsonPath('copy_kind', 'reprint');
+        $this->work();
+        $this->assertStringContainsString('Sumo de manga', $this->fake['sent'][3]);
+
+        // Only drinks: nothing comes out in the kitchen. Changing the category later does not move an order already sent.
+        $drinksOnly = $send([$juice]);
+        $this->assertSame(['snack_bar_ticket'], $jobs($drinksOnly)->pluck('document_type')->all());
+        $foodOnly = $send([$this->product]);
+        $this->assertSame(['kitchen_ticket'], $jobs($foodOnly)->pluck('document_type')->all());
+        $this->work();
+        $this->assertStringNotContainsString('COZINHA', $this->fake['sent'][5], 'An order for one station is printed as before.');
+        $this->flushSession()->signedIn($this->manager);
+        $stations('kitchen')->assertOk();
+        $this->assertSame('snack_bar', $drinksOnly->lines()->value('station'));
+        $stations('snack_bar')->assertOk();
+
+        // A portion moved to another table stays at its station.
+        $target = RestaurantTable::create(['establishment_id' => $this->establishment->id, 'hall_id' => $this->table->hall_id, 'code' => 'M02', 'name' => 'Mesa 2']);
+        $other = $this->asCashier()->command('table-open', ['tables' => [$target->id]])->json('id');
+        $this->command('table-transfer', ['account_id' => $account->id, 'version' => $account->fresh()->version, 'target_account_id' => $other,
+            'quantities' => [$drinksOnly->lines()->value('service_item_id') => '1'], 'manager_username' => $this->manager->username, 'manager_password' => $this->password, 'reason' => 'Mudou de mesa'])->assertOk();
+        $this->assertSame(['snack_bar', 'snack_bar'], $drinksOnly->lines()->pluck('station')->all());
+
+        // Without the snack bar's printer the kitchen prints everything, so nothing is lost.
+        $barPrinter->update(['active' => false]);
+        $whole = $send([$this->product, $juice]);
+        $this->assertSame(['kitchen_ticket'], $jobs($whole)->pluck('document_type')->all());
+        $drinksInKitchen = $send([$juice]);
+        $this->work();
+        foreach ([6, 7] as $paper) {
+            $this->assertStringContainsString('Sumo de manga', $this->fake['sent'][$paper]);
+        }
+        $this->asCook()->command('print', ['document_type' => 'snack_bar_ticket', 'document_id' => $drinksInKitchen->id], 'kds.command')->assertConflict();
+    }
+
     public function test_printers_are_configured_by_the_administrator_with_safe_addresses_and_a_test_page(): void
     {
         $this->asCashier()->get(route('adm.printers.index'))->assertForbidden();
@@ -306,6 +407,11 @@ class PrintQueueTest extends FoundationTestCase
         $this->configure($this->receiptPrinter)->assertSessionHasNoErrors();
         $this->assertSame(['192.168.1.50:9100', 2], [$this->receiptPrinter->printerSetting()->value('target'), $this->receiptPrinter->printerSetting()->value('version')]);
         $this->assertDatabaseHas('audit_events', ['action' => 'printers.configured', 'target_id' => $this->receiptPrinter->id]);
+
+        // A new printer is inactive: the page says so and leads to where it is activated.
+        $new = Device::create(['establishment_id' => $this->establishment->id, 'code' => 'PRN09', 'name' => 'Impressora nova', 'kind' => 'PRINT', 'active' => false]);
+        $this->configure($new)->assertSessionHas('status', fn (string $status) => str_contains($status, 'ainda inativa'));
+        $this->asAdmin()->get(route('adm.printers.index'))->assertOk()->assertSee(route('adm.installation.edit', ['kind' => 'devices', 'id' => $new->id]), false);
 
         // Only active, configured printers can be chosen, and only for POS/KDS.
         $this->assign($this->pos, $this->kitchenPrinter)->assertSessionHasErrors('printer_id');

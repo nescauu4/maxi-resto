@@ -28,6 +28,7 @@ return [
     'pos.terminal.bound' => 'Terminal POS vinculado',
     'pos.operation.denied' => 'Operação POS recusada',
     'pos.category.created' => 'Categoria criada',
+    'pos.category.stations' => 'Categorias distribuídas pela cozinha e pelo snack bar',
     'pos.product.saved' => 'Produto atualizado',
     'pos.price.changed' => 'Preço alterado',
     'pos.account.created' => 'Conta recebedora criada',

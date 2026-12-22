@@ -50,7 +50,7 @@ final class CatalogController extends Controller
 
     public function save(Request $request, string $operation, Catalog $catalog): mixed
     {
-        abort_unless(in_array($operation, ['category', 'product', 'price', 'account'], true), 404);
+        abort_unless(in_array($operation, ['category', 'stations', 'product', 'price', 'account'], true), 404);
         $request->validate(['current_password' => ['required', 'current_password']]);
         $result = $catalog->$operation($request->user(), $request->except(['_token', 'current_password']));
         if ($request->expectsJson()) {

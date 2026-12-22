@@ -2,7 +2,7 @@
 @section('heading', 'Impressoras')
 @section('description', 'Como o serviço de impressão chega a cada impressora, que impressora usa cada caixa e ecrã de cozinha, e o que foi impresso.')
 @section('adm-content')
-@php($documents = ['sale_receipt' => 'Comprovativo', 'invoice' => 'Fatura', 'kitchen_ticket' => 'Cozinha', 'printer_test' => 'Página de teste', 'drawer' => 'Abertura da gaveta'])
+@php($documents = ['sale_receipt' => 'Comprovativo', 'invoice' => 'Fatura', 'kitchen_ticket' => 'Cozinha', 'snack_bar_ticket' => 'Snack bar', 'printer_test' => 'Página de teste', 'drawer' => 'Abertura da gaveta'])
 <section class="mb-4" aria-labelledby="service-title">
 <h2 class="h5" id="service-title">Serviço de impressão</h2>
 @if($seen !== null && $seen < 30)
@@ -15,20 +15,22 @@ As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: 
 
 <section class="mb-4" aria-labelledby="printers-title">
 <h2 class="h5" id="printers-title">Impressoras</h2>
-<p class="small text-secondary">Uma impressora é um dispositivo do tipo «Impressora», criado e ativado em <a href="{{ route('adm.installation.index', 'devices') }}">Dispositivos</a>. Aqui indica-se como o servidor chega a ela. Os modelos têm de ser ensaiados antes do uso real (largura, acentos, corte).</p>
+<p class="small text-secondary">Uma impressora é um dispositivo do tipo «Impressora», criado em <a href="{{ route('adm.installation.index', 'devices') }}">Dispositivos</a>. Só imprime depois de ativada: carregue em «Ativar» e depois em «Emitir credencial». Aqui indica-se como o servidor chega a ela. Os modelos têm de ser ensaiados antes do uso real (largura, acentos, corte).</p>
+<p class="small text-secondary">A impressora da cozinha e a do snack bar imprimem sozinhas a sua parte de cada pedido enviado. O gerente escolhe o que pertence a cada uma, por categoria, em <a href="{{ route('pos.catalog') }}">Produtos</a> → Mais → «Cozinha ou snack bar». Sem impressora do snack bar, o pedido inteiro sai na da cozinha.</p>
 <div class="panel tableBox"><table class="table gridTable"><thead><tr><th>Impressora</th><th>Ligação</th><th>Papel e caracteres</th><th><span class="visually-hidden">Ações</span></th></tr></thead><tbody>
 @forelse($printers as $printer)
 @php($setting = $printer->printerSetting)
 <tr data-printer="{{ $printer->code }}"><td class="fw-semibold">{{ $printer->code }} · {{ $printer->name }}@unless($printer->active) <span class="flag grey">Inativa</span>@endunless
-@if($setting?->kitchen_auto)<span class="d-block small fw-normal">Imprime automaticamente cada pedido enviado para a cozinha</span>@endif
+@if($setting?->station)<span class="d-block small fw-normal">Imprime sozinha os pedidos: {{ \App\Models\Category::STATIONS[$setting->station] }}</span>@endif
 @if($setting?->drawer_pin)<span class="d-block small fw-normal">Abre a gaveta do dinheiro</span>@endif</td>
 <td>{{ $setting ? $setting->target : 'Por configurar' }}</td>
 <td>{{ $setting ? \App\Models\PrinterSetting::COLUMNS[$setting->columns].' · '.\App\Models\PrinterSetting::ENCODINGS[$setting->encoding].($setting->cut ? ' · corte' : '') : '—' }}</td>
 <td class="text-end">
+@unless($printer->active)<a class="btn basic tiny" href="{{ route('adm.installation.edit', ['kind' => 'devices', 'id' => $printer->id]) }}">Ativar</a>@endunless
 @if($printer->active && $setting)<form method="post" action="{{ route('adm.printers.test', $printer->id) }}" class="d-inline">@csrf<button class="btn basic tiny">Imprimir página de teste</button></form>@endif
 @if($printer->active && $setting?->drawer_pin)<form method="post" action="{{ route('adm.printers.drawer', $printer->id) }}" class="d-inline">@csrf<button class="btn basic tiny">Testar gaveta</button></form>@endif
-<details class="text-start mt-1"><summary class="btn basic tiny">Configurar</summary>
-<form method="post" action="{{ route('adm.printers.configure', $printer->id) }}" class="mt-2">@csrf<input type="hidden" name="version" value="{{ $setting?->version ?? 0 }}">
+<details class="mt-1"><summary class="btn basic tiny">Configurar</summary>
+<form method="post" action="{{ route('adm.printers.configure', $printer->id) }}" class="mt-2 text-start">@csrf<input type="hidden" name="version" value="{{ $setting?->version ?? 0 }}">
 <label class="form-label small" for="connection-{{ $printer->id }}">Ligação</label>
 <select class="form-select form-select-sm mb-2" id="connection-{{ $printer->id }}" name="connection">@foreach(\App\Models\PrinterSetting::CONNECTIONS as $code => $label)<option value="{{ $code }}" @selected($setting?->connection === $code)>{{ $label }}</option>@endforeach</select>
 <label class="form-label small" for="target-{{ $printer->id }}">Endereço</label>
@@ -37,8 +39,9 @@ As cópias ficam na fila ({{ $waiting }} agora) até ele arrancar. No servidor: 
 <select class="form-select form-select-sm mb-2" id="columns-{{ $printer->id }}" name="columns">@foreach(\App\Models\PrinterSetting::COLUMNS as $code => $label)<option value="{{ $code }}" @selected(($setting?->columns ?? 48) === $code)>{{ $label }}</option>@endforeach</select>
 <label class="form-label small" for="encoding-{{ $printer->id }}">Caracteres</label>
 <select class="form-select form-select-sm mb-2" id="encoding-{{ $printer->id }}" name="encoding">@foreach(\App\Models\PrinterSetting::ENCODINGS as $code => $label)<option value="{{ $code }}" @selected(($setting?->encoding ?? 'cp860') === $code)>{{ $label }}</option>@endforeach</select>
-<label class="form-check small"><input class="form-check-input" type="checkbox" name="cut" value="1" @checked($setting?->cut ?? true)> <span class="form-check-label">Cortar o papel no fim</span></label>
-<label class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="kitchen_auto" value="1" @checked($setting?->kitchen_auto)> <span class="form-check-label">Imprimir automaticamente cada pedido enviado para a cozinha</span></label>
+<label class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="cut" value="1" @checked($setting?->cut ?? true)> <span class="form-check-label">Cortar o papel no fim</span></label>
+<label class="form-label small" for="station-{{ $printer->id }}">Pedidos que imprime sozinha</label>
+<select class="form-select form-select-sm mb-2" id="station-{{ $printer->id }}" name="station"><option value="">Nenhuns</option>@foreach(\App\Models\Category::STATIONS as $code => $label)<option value="{{ $code }}" @selected($setting?->station === $code)>{{ $label }}</option>@endforeach</select>
 <label class="form-label small" for="drawer-{{ $printer->id }}">Gaveta do dinheiro ligada a esta impressora</label>
 <select class="form-select form-select-sm mb-2" id="drawer-{{ $printer->id }}" name="drawer_pin"><option value="">Não</option>@foreach(\App\Models\PrinterSetting::DRAWER_PINS as $code => $label)<option value="{{ $code }}" @selected($setting?->drawer_pin === $code)>{{ $label }}</option>@endforeach</select>
 <label class="form-label small" for="reason-{{ $printer->id }}">Motivo</label><input class="form-control form-control-sm mb-2" id="reason-{{ $printer->id }}" name="reason" minlength="5" maxlength="500" required>

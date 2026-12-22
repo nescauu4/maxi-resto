@@ -27,10 +27,31 @@ final class Catalog
             $valid = Validator::make($data, [
                 'code' => ['required', 'regex:/^[A-Z0-9_-]{1,40}$/', Rule::unique('categories', 'code')->where('establishment_id', $actor->establishment_id)],
                 'name' => ['required', 'string', 'max:120'],
+                'station' => ['sometimes', 'required', Rule::in(array_keys(Category::STATIONS))],
             ])->validate();
             $record = Category::create($valid + ['establishment_id' => $actor->establishment_id, 'active' => true]);
 
-            return ['type' => 'category', 'id' => $record->id, 'name' => $record->name];
+            return ['type' => 'category', 'id' => $record->id, 'name' => $record->name, 'station' => $record->station ?? 'kitchen'];
+        });
+    }
+
+    /** Where each category is prepared (DEC-027). Orders already sent keep the station they were sent with. */
+    public function stations(User $actor, array $data): array
+    {
+        return $this->commands->run($actor, null, 'catalog.manage', 'pos.category.stations', $data, function () use ($actor, $data) {
+            $valid = Validator::make($data, ['stations' => ['required', 'array'], 'stations.*' => ['required', Rule::in(array_keys(Category::STATIONS))]])->validate();
+            $changed = [];
+            foreach (Category::where('establishment_id', $actor->establishment_id)->findOrFail(array_keys($valid['stations'])) as $category) {
+                if ($category->station !== $valid['stations'][$category->id]) {
+                    $changed[] = [$category->id, $category->name.': '.Category::STATIONS[$category->station], $category->name.': '.Category::STATIONS[$valid['stations'][$category->id]]];
+                    $category->update(['station' => $valid['stations'][$category->id]]);
+                }
+            }
+            if ($changed === []) {
+                throw ValidationException::withMessages(['stations' => 'Não mudou nenhuma categoria.']);
+            }
+
+            return ['type' => 'category', 'id' => $changed[0][0], 'before' => ['station' => implode(' · ', array_column($changed, 1))], 'station' => implode(' · ', array_column($changed, 2))];
         });
     }
 

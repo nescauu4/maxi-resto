@@ -320,10 +320,12 @@ final class TableService
             'number' => (int) KitchenTicket::where('establishment_id', $actor->establishment_id)->max('number') + 1,
             'label' => mb_substr($account->label(), 0, 200), 'state' => 'pending', 'version' => 1,
             'sent_by' => $actor->id, 'command_id' => $command, 'sent_at' => now()]);
+        $stations = Product::whereIn('products.id', $portions->map(fn ($portion) => $portion['item']->product_id))
+            ->join('categories', 'categories.id', '=', 'products.category_id')->pluck('categories.station', 'products.id');
         foreach ($portions as $portion) {
             $item = $portion['item'];
             $ticket->lines()->create(['establishment_id' => $actor->establishment_id, 'service_item_id' => $item->id, 'name' => $item->name,
-                'unit' => $item->unit, 'quantity' => $portion['quantity'], 'note' => $item->note]);
+                'unit' => $item->unit, 'station' => $stations[$item->product_id], 'quantity' => $portion['quantity'], 'note' => $item->note]);
             $item->sent_quantity = (string) BigDecimal::of($item->sent_quantity ?? '0')->plus($portion['quantity']);
             $item->save();
         }
@@ -415,7 +417,8 @@ final class TableService
             // Food already sent keeps being prepared in the same ticket, now labelled for the destination.
             foreach ($kitchen as [$line, $quantity]) {
                 KitchenTicketLine::create(['establishment_id' => $line->establishment_id, 'kitchen_ticket_id' => $line->kitchen_ticket_id,
-                    'service_item_id' => $copy->id, 'origin_line_id' => $line->origin_line_id ?? $line->id, 'name' => $line->name, 'unit' => $line->unit, 'quantity' => $quantity, 'note' => $line->note,
+                    'service_item_id' => $copy->id, 'origin_line_id' => $line->origin_line_id ?? $line->id, 'name' => $line->name, 'unit' => $line->unit,
+                    'station' => $line->station, 'quantity' => $quantity, 'note' => $line->note,
                     'transfer_note' => mb_substr('Transferido para '.$target->label(), 0, 300)]);
                 $this->bump($line->ticket);
             }

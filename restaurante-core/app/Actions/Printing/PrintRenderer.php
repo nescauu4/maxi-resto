@@ -39,7 +39,7 @@ final class PrintRenderer
         match ($job->document_type) {
             'sale_receipt' => $this->receipt($paper, $job),
             'invoice' => $this->invoice($paper, $job),
-            'kitchen_ticket' => $this->kitchen($paper, $job),
+            'kitchen_ticket', 'snack_bar_ticket' => $this->kitchen($paper, $job),
             'printer_test' => $this->test($paper, $job, $setting),
         };
         $paper->line()->center($job->label().' · impresso '.$this->time(now(), 'd/m/Y H:i'))->feed(3);
@@ -155,10 +155,15 @@ final class PrintRenderer
 
     private function kitchen(EscPos $paper, PrintJob $job): void
     {
-        $ticket = KitchenTicket::where('establishment_id', $job->establishment_id)->with('lines')->findOrFail($job->document_id);
+        $ticket = KitchenTicket::where('establishment_id', $job->establishment_id)->with(['lines', 'latestBarPrint'])->findOrFail($job->document_id);
+        $lines = $ticket->linesFor($job->document_type);
+        $split = $job->document_type === 'snack_bar_ticket' || $lines->count() < $ticket->lines->count();
+        if ($split) {
+            $paper->big()->line($job->document_type === 'snack_bar_ticket' ? 'SNACK BAR' : 'COZINHA')->big(false);
+        }
         $paper->big()->line('#'.$ticket->number)->big(false)->bold()->line($ticket->label)->bold(false)
             ->line('Enviado às '.$this->time($ticket->sent_at, 'H:i'))->rule();
-        foreach ($ticket->lines as $line) {
+        foreach ($lines as $line) {
             $unit = $line->unit === 'un' ? ' ×' : ' '.$line->unit;
             if ($line->attached()->isPositive()) {
                 $paper->bold()->line(Money::quantityDisplay((string) $line->attached()).$unit.' '.$line->name)->bold(false);
@@ -174,6 +179,9 @@ final class PrintRenderer
             }
         }
         $paper->rule();
+        if ($lines->count() < $ticket->lines->count()) {
+            $paper->line('Também tem artigos '.($job->document_type === 'snack_bar_ticket' ? 'na cozinha.' : 'no snack bar.'));
+        }
     }
 
     private function test(EscPos $paper, PrintJob $job, PrinterSetting $setting): void

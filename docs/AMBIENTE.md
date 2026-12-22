@@ -242,3 +242,9 @@ Vigésima quarta migration (`2026_12_22_120000_create_invoicing`). Depois de `gi
 - Começar a sério: `scripts\base-limpa.ps1`, uma só vez, depois de `scripts\preparar-copias.ps1`.
 
 Funcionamento e limites em [FATURACAO.md](FATURACAO.md).
+
+## Atualização DEC-027 (impressoras da cozinha e do snack bar) — 22/12/2026
+
+Vigésima quinta migration (`2026_12_22_180000_add_preparation_stations`). Depois de `git pull`, correr `scripts\preparar-local.ps1`. As categorias começam todas na cozinha e a impressora que já imprimia os pedidos continua a fazê-lo.
+
+Para ensaiar os aparelhos: «Testar os aparelhos» em [GUIAO-DE-ENSAIO.md](GUIAO-DE-ENSAIO.md).

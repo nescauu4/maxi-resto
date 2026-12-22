@@ -20,7 +20,8 @@ use Illuminate\Validation\Rule;
  */
 final class Printing
 {
-    public const DOCUMENTS = ['sale_receipt' => ['POS', 'sales.confirm'], 'invoice' => ['POS', 'sales.confirm'], 'kitchen_ticket' => ['KDS', 'kitchen.prepare']];
+    public const DOCUMENTS = ['sale_receipt' => ['POS', 'sales.confirm'], 'invoice' => ['POS', 'sales.confirm'], 'kitchen_ticket' => ['KDS', 'kitchen.prepare'],
+        'snack_bar_ticket' => ['KDS', 'kitchen.prepare']];
 
     /** Results a person can record for each state. */
     public const RESULTS = ['pending' => ['printed', 'failed', 'uncertain'], 'uncertain' => ['printed', 'failed'], 'queued' => ['failed'], 'sent' => ['printed', 'failed']];
@@ -33,7 +34,7 @@ final class Printing
 
         return $this->commands->run($actor, $terminal, self::DOCUMENTS[$type][1], 'print.requested', $data, function (int $command) use ($actor, $terminal, $data, $type) {
             $document = match ($type) {
-                'sale_receipt' => Sale::query(), 'invoice' => Invoice::query(), 'kitchen_ticket' => KitchenTicket::query(),
+                'sale_receipt' => Sale::query(), 'invoice' => Invoice::query(), 'kitchen_ticket', 'snack_bar_ticket' => KitchenTicket::query(),
             };
             $document = $document->where('establishment_id', $actor->establishment_id)->findOrFail($data['document_id'] ?? 0);
             $jobs = PrintJob::where('establishment_id', $actor->establishment_id)->where('document_type', $type)->where('document_id', $document->id)->get();
@@ -44,7 +45,10 @@ final class Printing
             if ($reprint) {
                 Validator::make($data, ['reason' => ['required', 'string', 'min:5', 'max:500']], [], ['reason' => 'motivo da reimpressão'])->validate();
             }
-            $printer = PrintQueue::printerFor(Device::find($terminal->id));
+            // The snack bar's slip always goes to its own printer; the others, to the printer of the terminal.
+            $bar = $type === 'snack_bar_ticket';
+            $printer = $bar ? PrintQueue::stationPrinter($actor->establishment_id, 'snack_bar') : PrintQueue::printerFor(Device::find($terminal->id));
+            abort_if($bar && (! $printer || ! $document->lines()->where('station', 'snack_bar')->exists()), 409, 'Não há impressora ativa do snack bar para este pedido.');
             if ($printer) {
                 $job = $this->queue->enqueue($actor, $type, $document->id, $printer, 'manual', $terminal->id, $command, $reprint ? $data['reason'] : null);
 

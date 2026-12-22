@@ -2,6 +2,7 @@
 
 namespace App\Actions\Printing;
 
+use App\Models\Category;
 use App\Models\Device;
 use App\Models\Establishment;
 use App\Models\PrinterSetting;
@@ -14,8 +15,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * DEV-A in the ADM: how each printer is reached, which printer each POS/KDS uses, the automatic kitchen printer and
- * the test page. Only private network addresses and Windows printer shares are accepted, so the print service cannot
+ * DEV-A in the ADM: how each printer is reached, which printer each POS/KDS uses, the automatic printer of the
+ * kitchen and of the snack bar, and the test page. Only private network addresses and Windows printer shares are accepted, so the print service cannot
  * be pointed at other services or files.
  */
 final class ManagePrinters
@@ -33,10 +34,10 @@ final class ManagePrinters
                 'target' => ['required', 'string', 'max:200'],
                 'columns' => ['required', 'integer', Rule::in(array_keys(PrinterSetting::COLUMNS))],
                 'encoding' => ['required', Rule::in(array_keys(PrinterSetting::ENCODINGS))],
-                'cut' => ['required', 'boolean'], 'kitchen_auto' => ['required', 'boolean'],
+                'cut' => ['required', 'boolean'], 'station' => ['nullable', Rule::in(array_keys(Category::STATIONS))],
                 'drawer_pin' => ['nullable', 'integer', Rule::in(array_keys(PrinterSetting::DRAWER_PINS))],
                 'reason' => ['required', 'string', 'min:5', 'max:500'],
-            ], [], ['target' => 'endereço da impressora', 'columns' => 'papel', 'encoding' => 'caracteres', 'drawer_pin' => 'gaveta'])->validate();
+            ], [], ['target' => 'endereço da impressora', 'columns' => 'papel', 'encoding' => 'caracteres', 'drawer_pin' => 'gaveta', 'station' => 'pedidos automáticos'])->validate();
             abort_if((int) $valid['version'] !== $setting->version, 409, 'Esta impressora foi alterada por outra pessoa. Recarregue a página.');
             $valid['target'] = trim($valid['target']);
             if (! self::validTarget($valid['connection'], $valid['target'])) {
@@ -44,14 +45,14 @@ final class ManagePrinters
                     ? 'Indique o IP da impressora na rede local, por exemplo 192.168.1.50 ou 192.168.1.50:9100.'
                     : 'Indique a impressora partilhada no formato \\\\computador\\nome, por exemplo \\\\SERVIDOR\\Recibos.']);
             }
-            if ($valid['kitchen_auto']) {
+            if ($valid['station'] ?? null) {
                 $other = Device::where('establishment_id', $actor->establishment_id)->where('kind', 'PRINT')->whereKeyNot($printer->id)
-                    ->whereHas('printerSetting', fn ($query) => $query->where('kitchen_auto', true))->first();
+                    ->whereHas('printerSetting', fn ($query) => $query->where('station', $valid['station']))->first();
                 if ($other) {
-                    throw ValidationException::withMessages(['kitchen_auto' => 'A impressão automática da cozinha já está na impressora '.$other->name.'. Desligue-a lá primeiro.']);
+                    throw ValidationException::withMessages(['station' => 'Os pedidos de «'.Category::STATIONS[$valid['station']].'» já saem na impressora '.$other->name.'. Altere-a primeiro.']);
                 }
             }
-            $fields = ['connection', 'target', 'columns', 'encoding', 'cut', 'kitchen_auto', 'drawer_pin'];
+            $fields = ['connection', 'target', 'columns', 'encoding', 'cut', 'station', 'drawer_pin'];
             $before = $setting->exists ? $setting->only($fields) : [];
             $setting->fill(collect($valid)->only($fields)->all()
                 + ['establishment_id' => $actor->establishment_id, 'device_id' => $printer->id, 'updated_by' => $actor->id]);

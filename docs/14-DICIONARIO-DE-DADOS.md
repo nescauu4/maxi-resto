@@ -35,7 +35,7 @@ Campos comuns: `id`, `public_id`, `establishment_id`, `created_at`, `updated_at`
 
 | Entidade | Campos essenciais | Restrições/relações |
 | --- | --- | --- |
-| category | code, name, parent?, active, sort_order | Sem ciclo na hierarquia |
+| category | code, name, station, parent?, active, sort_order | Sem ciclo na hierarquia |
 | unit | code, dimension, decimal_scale | Unidades incompatíveis não convertem implicitamente |
 | product | code, name, category, base_unit, operational_type, sellable, stock_tracked, lot_tracked, expiry_required, active | Combinação de tipo/flags validada |
 | unit_conversion | product?, from_unit, to_unit, factor, version | fator > 0; snapshot nas operações |
@@ -116,7 +116,7 @@ Atualização 14/12/2026 (ERP-B): implementados `stock_locations`, `suppliers`, 
 | idempotency_record | scope, command, key, payload_hash, state, result_ref | Único no âmbito; conteúdo diferente recusa |
 | outbox_event | type, version, aggregate, payload, committed_at, attempts, processed_at? | Persistido na transação de negócio |
 | print_job | source, printer, document_version, copy_kind, state, attempts, result | Reimpressão identificada; resultado incerto explícito |
-| printer_setting | device, connection, target, columns, encoding, cut, kitchen_auto | Uma por impressora; só IP privado ou partilha Windows |
+| printer_setting | device, connection, target, columns, encoding, cut, station?, drawer_pin? | Uma por impressora; só IP privado ou partilha Windows |
 | media_asset | type, path, checksum, size, duration?, validation_state | Upload validado, sem código executável |
 | playlist_version | playlist, ordered_items, schedule, state | Versão publicada imutável |
 | screen_assignment | device, playlist_version, active_from, acknowledged_version | Independência por TV |
@@ -171,3 +171,5 @@ Atualização 19/12/2026 (DEV-B): `media_asset` é `tv_media` (MIME detetado no 
 Atualização 21/12/2026 (OPS-A): `backup_runs` (tipo `full`/`incremental`, estado `running`/`verified`/`failed`/`removed`, pasta, bytes, ficheiro e posição binária, registos copiados, erro, início/fim) e `restore_rehearsals` (cópia, responsável, estado `running`/`passed`/`failed`, ponto escolhido, restaurado até, duração, perda em segundos, verificações JSON, relatório, erro). Servem só a evidência do ADM: a verdade de um restauro é a pasta da cópia e o seu `manifesto.json`. Nenhuma tem `establishment_id`: as cópias são do servidor.
 
 Atualização 22/12/2026 (DEC-026): implementados `tax_rates`, `invoice_settings`, `invoice_series`, `invoices` e `invoice_lines`; `establishments.live_at` (vazio = modo ensaio), `products.tax_rate_id` (vazio = taxa normal), `sales.invoice_name/invoice_nuit/invoice_address` e `printer_settings.drawer_pin`. `print_jobs` aceita os tipos `invoice` e `drawer`. Valores em centavos inteiros e taxas em pontos base (1600 = 16%).
+
+Atualização 22/12/2026 (DEC-027): `categories.station` e `kitchen_ticket_lines.station` (`kitchen` ou `snack_bar`; a linha guarda o posto com que foi enviada); `printer_settings.station` (vazio = não imprime pedidos sozinha) substitui `kitchen_auto`; tipo `snack_bar_ticket` em `print_jobs`, com `document_id` do mesmo pedido de cozinha.
