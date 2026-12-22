@@ -49,6 +49,7 @@ O instalador usa `.tools/`, sem alterar o PATH permanente. Não substitui bases 
 - [Entrega da fase 2 — ADM básico](docs/FASE-2-IMPLEMENTADA.md)
 - [Entrega da fase 1 e limites](docs/FASE-1-IMPLEMENTADA.md)
 - [Ambiente, arranque e recuperação](docs/AMBIENTE.md)
+- [Guião de ensaio de um dia completo](docs/GUIAO-DE-ENSAIO.md)
 - [Checklist da Fundação Técnica](docs/FUNDACAO-TECNICA.md)
 - [Catálogo de regras de negócio](docs/03-REGRAS-DE-NEGOCIO.md)
 - [Decisões e pendências](docs/11-DECISOES-E-PENDENCIAS.md)

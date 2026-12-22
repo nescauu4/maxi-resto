@@ -57,7 +57,7 @@
 
 @if($purchase->receipts->isNotEmpty())
 <section class="mt-4"><h2 class="h5">Conferências</h2>
-@foreach($purchase->receipts as $receipt)<div class="panel pad mb-3"><p class="mb-2"><strong>{{ $receipt->state==='confirmed' ? 'Receção confirmada' : 'Divergência' }}</strong> · revisão {{ $receipt->revision }} · {{ $receipt->created_at->format('d/m/Y H:i') }} · {{ $receipt->receiver->name }} · documento {{ $receipt->document_reference }}</p>
+@foreach($purchase->receipts as $receipt)<div class="panel pad mb-3"><p class="mb-2"><strong>{{ $receipt->state==='confirmed' ? 'Receção confirmada' : 'Divergência' }}</strong> · revisão {{ $receipt->revision }} · {{ $receipt->created_at->timezone('Africa/Maputo')->format('d/m/Y H:i') }} · {{ $receipt->receiver->name }} · documento {{ $receipt->document_reference }}</p>
 <ul class="small mb-0">@foreach($receipt->lines as $rl)@php($pl = $purchase->allLines->firstWhere('id',$rl->purchase_line_id))<li>{{ $pl->product->name }}: recebido {{ $q($rl->quantity) }} de {{ $q($pl->quantity) }} aprovado{{ $rl->lot_code ? ' · lote '.$rl->lot_code : '' }}{{ $rl->expires_at ? ' · val. '.$rl->expires_at->format('d/m/Y') : '' }}</li>@endforeach</ul></div>@endforeach
 </section>@endif
 @endsection

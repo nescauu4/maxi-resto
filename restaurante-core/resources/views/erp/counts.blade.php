@@ -6,7 +6,7 @@
 @endsection
 @section('erp-content')
 <div class="panel tableBox mb-4"><div class="panelTop"><h2>Contagens por local</h2></div><table class="table gridTable"><thead><tr><th>N.º</th><th>Local / âmbito</th><th>Corte</th><th>Estado</th><th></th></tr></thead><tbody>
-@forelse($counts as $count)<tr><td><a class="rowLink" href="{{ route('erp.counts.show',$count->id) }}">{{ $count->id }}</a></td><td>{{ $count->location->name }} · {{ $count->product?->name ?? 'todos os produtos' }}</td><td>{{ $count->cutoff_at->format('d/m/Y H:i') }}</td>
+@forelse($counts as $count)<tr><td><a class="rowLink" href="{{ route('erp.counts.show',$count->id) }}">{{ $count->id }}</a></td><td>{{ $count->location->name }} · {{ $count->product?->name ?? 'todos os produtos' }}</td><td>{{ $count->cutoff_at->timezone('Africa/Maputo')->format('d/m/Y H:i') }}</td>
 <td><x-state :is="$count->state" :done="'approved'">{{ \App\Models\StockCount::STATES[$count->state] }}</x-state></td><td class="text-end"><a class="rowGo" href="{{ route('erp.counts.show',$count->id) }}" aria-label="Abrir {{ $count->id }}">@include('ui.icon', ['name' => 'ChevronRight'])</a></td></tr>
 @empty<tr><td colspan="5" class="text-center text-secondary py-5">Ainda não há contagens.</td></tr>@endforelse
 </tbody></table></div>{{ $counts->links() }}

@@ -140,6 +140,7 @@ class ErpReportsTest extends FoundationTestCase
         $today = CarbonImmutable::now('Africa/Maputo');
         $this->assertSame(87000, app(FinanceReport::class)->summary($this->establishment->id, $today, $today)['net_sales_cents']);
         $this->assertSame(44500, $summary['Margem com custo definitivo']['value']);
+        $this->assertMatchesRegularExpression('/ · \d+,\d %$/', $summary['Margem com custo definitivo']['note']);
         $this->assertSame(15000, $summary['Receita sem custo definitivo']['value']);
 
         // Stock valuation: the lot without price is not valued at zero.

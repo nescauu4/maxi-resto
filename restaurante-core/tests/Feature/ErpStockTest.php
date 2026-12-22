@@ -236,6 +236,18 @@ class ErpStockTest extends FoundationTestCase
         $this->assertSame($before, [StockMovement::count(), ShortageCase::count()]);
     }
 
+    public function test_purchase_movement_and_count_pages_show_the_time_in_maputo(): void
+    {
+        $this->travelTo('2026-12-10 22:30:00');
+        $purchase = $this->approvedPurchase([['E01', '10', '5']]);
+        $this->command($this->stock, 'purchase-receive', ['id' => $purchase->id, 'version' => $purchase->version, 'document_reference' => 'G1',
+            'lines' => [$purchase->lines()->value('id') => ['quantity' => '10']]])->assertOk();
+        $count = $this->command($this->stock, 'count-start', ['location_id' => $this->warehouse->id])->assertOk()->json('id');
+        foreach ([route('erp.purchases.show', $purchase->id), route('erp.movements'), route('erp.counts'), route('erp.counts.show', $count)] as $page) {
+            $this->signedIn($this->stock)->get($page)->assertOk()->assertSee('11/12/2026 00:30')->assertDontSee('10/12/2026 22:30');
+        }
+    }
+
     public function test_count_is_blind_frozen_and_only_adjusts_after_manager_approval(): void
     {
         $lot = $this->entry('B01', '20', '25', ['lot_code' => 'R20']);

@@ -1,6 +1,6 @@
 @extends('erp.layout')
 @section('heading','Contagem n.º '.$count->id)
-@section('description',$count->location->name.' · '.($count->product?->name ?? 'todos os produtos').' · corte '.$count->cutoff_at->format('d/m/Y H:i'))
+@section('description',$count->location->name.' · '.($count->product?->name ?? 'todos os produtos').' · corte '.$count->cutoff_at->timezone('Africa/Maputo')->format('d/m/Y H:i'))
 @section('actions')<x-state :is="$count->state" :done="'approved'">{{ \App\Models\StockCount::STATES[$count->state] }}</x-state>@endsection
 @php($q = fn ($v) => \App\Support\Money::quantityDisplay($v))
 @section('erp-content')

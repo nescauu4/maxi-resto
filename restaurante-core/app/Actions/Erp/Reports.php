@@ -168,7 +168,7 @@ final class Reports
             'rows' => array_values($table),
             'summary' => [
                 ['label' => 'Receita líquida', 'value' => $totals['net'], 'note' => $finance === $totals['net'] ? 'Confere com Finanças · resumo' : 'Diferente de Finanças · resumo ('.Money::display($finance).')'],
-                ['label' => 'Margem com custo definitivo', 'value' => $knownMargin, 'note' => 'Receita '.Money::display($totals['known_net']).' − custo '.Money::display($totals['known_cost']).($totals['known_net'] > 0 ? ' · '.$this->percent($knownMargin, $totals['known_net']).' %' : '')],
+                ['label' => 'Margem com custo definitivo', 'value' => $knownMargin, 'note' => 'Receita '.Money::display($totals['known_net']).' − custo '.Money::display($totals['known_cost']).($totals['known_net'] > 0 ? ' · '.str_replace('.', ',', (string) $this->percent($knownMargin, $totals['known_net'])).' %' : '')],
                 ['label' => 'Receita sem custo definitivo', 'value' => $totals['uncertain_net'], 'note' => 'Não entra na margem; custo provisório conhecido '.Money::display($totals['provisional_cost'])],
             ],
         ];
