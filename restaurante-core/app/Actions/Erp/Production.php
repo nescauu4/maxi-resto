@@ -9,6 +9,7 @@ use App\Models\ProductionBatch;
 use App\Models\ProductionOrder;
 use App\Models\StockLot;
 use App\Models\User;
+use App\Support\LocalDate;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\Validator;
@@ -141,8 +142,8 @@ final class Production
         $data['expires_at'] = trim((string) ($data['expires_at'] ?? '')) ?: null;
         $valid = Validator::make($data, [
             'lot_code' => [Rule::requiredIf($product->lot_tracked), 'nullable', 'string', 'max:60'],
-            'expires_at' => [Rule::requiredIf($product->expiry_required), 'nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
-        ], [], ['lot_code' => 'lote', 'expires_at' => 'validade'])->validate();
+            'expires_at' => [Rule::requiredIf($product->expiry_required), 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.LocalDate::today()],
+        ], ['expires_at.after_or_equal' => 'Um lote vencido não entra como stock utilizável.'], ['lot_code' => 'lote', 'expires_at' => 'validade'])->validate();
         $cost = $batch->provisional ? null : (string) BigDecimal::of($batch->cost_cents)->dividedBy(BigDecimal::of($good)->multipliedBy(100), 6, RoundingMode::HalfUp);
         $lot = StockLot::create(['establishment_id' => $actor->establishment_id, 'product_id' => $product->id,
             'lot_code' => $valid['lot_code'] ?? $order->reference().'-'.$batch->sequence, 'expires_at' => $valid['expires_at'] ?? null,

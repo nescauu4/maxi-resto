@@ -10,6 +10,7 @@ use App\Models\PurchaseOrder;
 use App\Models\StockLot;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\LocalDate;
 use App\Support\Money;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Validator;
@@ -184,7 +185,7 @@ final class Purchasing
                 if ($arrived && $line->product->expiry_required && ! $expires) {
                     $errors["$field.expires_at"] = 'A validade de '.$line->product->name.' é obrigatória.';
                 }
-                if ($expires && Validator::make(['d' => $expires], ['d' => ['date_format:Y-m-d', 'after_or_equal:today']])->fails()) {
+                if ($expires && Validator::make(['d' => $expires], ['d' => ['date_format:Y-m-d', 'after_or_equal:'.LocalDate::today()]])->fails()) {
                     $errors["$field.expires_at"] = 'Validade inválida ou já vencida: um lote vencido não entra como stock utilizável.';
                 }
                 $checked[] = ['line' => $line, 'quantity' => $quantity, 'lot_code' => $lot, 'expires_at' => $expires];

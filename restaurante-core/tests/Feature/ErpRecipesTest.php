@@ -301,7 +301,11 @@ class ErpRecipesTest extends FoundationTestCase
         [$a, $b] = ProductionBatch::orderBy('sequence')->get()->all();
         $this->erp($this->cook, 'production-complete', ['order_id' => $order->id, 'version' => $order->fresh()->version, 'batch_id' => $a->id, 'good_quantity' => '5.5'])
             ->assertUnprocessable()->assertJsonValidationErrors('manager_username');
-        $this->erp($this->cook, 'production-complete', ['order_id' => $order->id, 'version' => $order->fresh()->version, 'batch_id' => $a->id, 'good_quantity' => '6'])->assertOk();
+        // 01:30 in Maputo: the UTC date is already yesterday, so it is no longer a valid expiry for what comes out.
+        $this->travelTo(now()->addDay()->setTime(23, 30));
+        $this->erp($this->cook, 'production-complete', ['order_id' => $order->id, 'version' => $order->fresh()->version, 'batch_id' => $a->id, 'good_quantity' => '6', 'expires_at' => now()->toDateString()])
+            ->assertUnprocessable()->assertJsonValidationErrors(['expires_at' => 'Um lote vencido não entra como stock utilizável.']);
+        $this->erp($this->cook, 'production-complete', ['order_id' => $order->id, 'version' => $order->fresh()->version, 'batch_id' => $a->id, 'good_quantity' => '6', 'expires_at' => now('Africa/Maputo')->toDateString()])->assertOk();
         $this->erp($this->cook, 'production-complete', ['order_id' => $order->id, 'version' => $order->fresh()->version, 'batch_id' => $b->id, 'good_quantity' => '4'])
             ->assertOk()->assertJsonPath('state', 'completed');
         $lot = StockLot::where('origin', 'production')->where('production_batch_id', $a->id)->sole();

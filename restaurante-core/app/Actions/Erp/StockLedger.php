@@ -10,6 +10,7 @@ use App\Models\StockLocation;
 use App\Models\StockLot;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Support\LocalDate;
 use App\Support\Money;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
@@ -59,7 +60,7 @@ final class StockLedger
             ->join('stock_lots', 'stock_lots.id', '=', 'stock_balances.lot_id')
             ->where('stock_balances.product_id', $product->id)->where('stock_balances.location_id', $locationId)
             ->where('stock_balances.quantity', '>', 0)
-            ->where(fn ($q) => $q->whereNull('stock_lots.expires_at')->orWhere('stock_lots.expires_at', '>=', today()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('stock_lots.expires_at')->orWhere('stock_lots.expires_at', '>=', LocalDate::today()))
             ->orderByRaw('stock_lots.expires_at IS NULL')->orderBy('stock_lots.expires_at')->orderBy('stock_lots.received_at')->orderBy('stock_lots.id')
             ->lockForUpdate()->with('lot')->get();
     }

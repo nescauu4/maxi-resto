@@ -166,10 +166,10 @@ class ErpStockTest extends FoundationTestCase
 
         $send([$meat->id => ['quantity' => '5', 'lot_code' => ''], $drink->id => ['quantity' => '24', 'lot_code' => 'R1']])
             ->assertUnprocessable()->assertJsonValidationErrors(["lines.{$meat->id}.lot_code", "lines.{$meat->id}.expires_at"]);
-        $send([$meat->id => ['quantity' => '5', 'lot_code' => 'C1', 'expires_at' => today()->subDay()->toDateString()], $drink->id => ['quantity' => '24', 'lot_code' => 'R1']])
+        $send([$meat->id => ['quantity' => '5', 'lot_code' => 'C1', 'expires_at' => now('Africa/Maputo')->subDay()->toDateString()], $drink->id => ['quantity' => '24', 'lot_code' => 'R1']])
             ->assertUnprocessable()->assertJsonValidationErrors("lines.{$meat->id}.expires_at");
         $this->assertSame([0, 0, 0, 'approved'], [GoodsReceipt::count(), StockLot::count(), StockMovement::count(), $purchase->fresh()->state]);
-        $send([$meat->id => ['quantity' => '5.000', 'lot_code' => 'C1', 'expires_at' => today()->addDays(4)->toDateString()], $drink->id => ['quantity' => '24', 'lot_code' => 'R1']])->assertOk();
+        $send([$meat->id => ['quantity' => '5.000', 'lot_code' => 'C1', 'expires_at' => now('Africa/Maputo')->addDays(4)->toDateString()], $drink->id => ['quantity' => '24', 'lot_code' => 'R1']])->assertOk();
         $this->assertSame(2, StockLot::count());
         $this->signedIn($this->stock)->get(route('erp.stock', ['alert' => 'expiring']))->assertOk()->assertSee('C1 · val.')->assertSee('Vence em 4 dia(s)')->assertDontSee('<br>Refrigerante</td>', false);
     }
@@ -202,14 +202,14 @@ class ErpStockTest extends FoundationTestCase
     public function test_expired_lots_stay_blocked_and_shortage_needs_authorisation_with_provisional_cost(): void
     {
         $meat = $this->products['I01'];
-        $old = $this->entry('I01', '1', '300', ['lot_code' => 'VELHO', 'expires_at' => today()->addDay()->toDateString()]);
+        $old = $this->entry('I01', '1', '300', ['lot_code' => 'VELHO', 'expires_at' => now('Africa/Maputo')->addDay()->toDateString()]);
         $this->travel(3)->days();
         $this->assertTrue($old->fresh()->expired());
         $this->expectsNoShortageWithout($meat, '0.3');
         $this->assertSame([true, 0], [$this->issue($meat, '0.3', true)['provisional'], $this->issue($meat, '0.1', true)['cost_cents']]);
         $this->assertSame('1.000000', StockBalance::where('lot_id', $old->id)->value('quantity'));
 
-        $fresh = $this->entry('I01', '0.2', '400', ['lot_code' => 'NOVO', 'expires_at' => today()->addDays(10)->toDateString()]);
+        $fresh = $this->entry('I01', '0.2', '400', ['lot_code' => 'NOVO', 'expires_at' => now('Africa/Maputo')->addDays(10)->toDateString()]);
         $this->expectsNoShortageWithout($meat, '0.3');
         $result = $this->issue($meat, '0.3', true);
         $this->assertSame([8000, true], [$result['cost_cents'], $result['provisional']]);
@@ -218,10 +218,42 @@ class ErpStockTest extends FoundationTestCase
         $this->assertNull(StockMovement::where('kind', 'shortage')->latest('id')->value('unit_cost'));
 
         $this->command($this->stock, 'shortage-resolve', ['id' => $case->id, 'version' => $case->version, 'resolution' => 'lot', 'reason' => 'Receção atrasada'])->assertConflict();
-        $this->entry('I01', '1', '500', ['lot_code' => 'REPOSICAO', 'expires_at' => today()->addDays(10)->toDateString()]);
+        $this->entry('I01', '1', '500', ['lot_code' => 'REPOSICAO', 'expires_at' => now('Africa/Maputo')->addDays(10)->toDateString()]);
         $this->command($this->stock, 'shortage-resolve', ['id' => $case->id, 'version' => $case->version, 'resolution' => 'lot', 'reason' => 'Receção atrasada'])->assertOk()->assertJsonPath('cost_cents', 5000);
         $this->assertSame(['resolved', '-0.400000'], [$case->fresh()->state, StockBalance::whereNull('lot_id')->value('quantity')]);
         $this->signedIn($this->stock)->get(route('erp.stock'))->assertOk()->assertSee('Faltas por regularizar')->assertSee('Vencido · bloqueado');
+    }
+
+    public function test_lot_expiry_follows_the_day_in_maputo_and_not_the_utc_day(): void
+    {
+        $this->travelTo('2026-12-15 12:00:00');
+        $old = $this->entry('I01', '1', '300', ['lot_code' => 'VELHO', 'expires_at' => '2026-12-15']);
+        $new = $this->entry('I01', '1', '400', ['lot_code' => 'NOVO', 'expires_at' => '2026-12-16']);
+        $purchase = $this->approvedPurchase([['I01', '2', '300']]);
+        $line = $purchase->lines()->value('id');
+        $receive = fn (string $expires) => $this->command($this->stock, 'purchase-receive', ['id' => $purchase->id, 'version' => $purchase->fresh()->version, 'document_reference' => 'G9',
+            'lines' => [$line => ['quantity' => '2', 'lot_code' => 'C9', 'expires_at' => $expires]]]);
+
+        // 23:59 in Maputo: the lot can still be used on its last day.
+        $this->travelTo('2026-12-15 21:59:00');
+        $this->assertSame([false, 0, 1], [$old->fresh()->expired(), $old->fresh()->daysToExpiry(), $new->fresh()->daysToExpiry()]);
+
+        // 01:30 of the 16th in Maputo, still the 15th in UTC: yesterday's lot is blocked, counted as expired and never issued.
+        $this->travelTo('2026-12-15 23:30:00');
+        $this->assertSame([true, -1, false, 0], [$old->fresh()->expired(), $old->fresh()->daysToExpiry(), $new->fresh()->expired(), $new->fresh()->daysToExpiry()]);
+        $this->signedIn($this->stock)->get(route('erp.stock', ['alert' => 'expired']))->assertOk()
+            ->assertSee('VELHO · val. 15/12/2026<br>', false)->assertSee('Vencido · bloqueado')->assertDontSee('NOVO · val. 16/12/2026<br>', false);
+        $this->signedIn($this->stock)->get(route('erp.stock', ['alert' => 'expiring']))->assertOk()
+            ->assertSee('NOVO · val. 16/12/2026<br>', false)->assertSee('Vence em 0 dia(s)')->assertDontSee('VELHO · val. 15/12/2026<br>', false);
+        $this->expectsNoShortageWithout($this->products['I01'], '1.5');
+        $this->assertSame([40000, false], array_values(array_intersect_key($this->issue($this->products['I01'], '1', false), ['cost_cents' => 0, 'provisional' => 0])));
+        $this->assertSame(['1.000000', '0.000000'], [StockBalance::where('lot_id', $old->id)->value('quantity'), StockBalance::where('lot_id', $new->id)->value('quantity')]);
+
+        // Entries and deliveries refuse that same lot, and accept one that expires today.
+        $this->command($this->stock, 'entry', ['origin' => 'opening', 'product_id' => $this->products['I01']->id, 'location_id' => $this->warehouse->id, 'quantity' => '1', 'unit_cost' => '300',
+            'lot_code' => 'TARDE', 'expires_at' => '2026-12-15'] + $this->approval())->assertUnprocessable()->assertJsonValidationErrors('expires_at');
+        $receive('2026-12-15')->assertUnprocessable()->assertJsonValidationErrors("lines.$line.expires_at");
+        $receive('2026-12-16')->assertOk();
     }
 
     private function expectsNoShortageWithout(Product $product, string $quantity): void

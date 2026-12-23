@@ -81,7 +81,7 @@ class ErpB2bTest extends FoundationTestCase
     private function quotation(string $quantity, string $terms = 'prepaid', ?string $price = null, ?Customer $customer = null): Quotation
     {
         return Quotation::findOrFail($this->erp($this->finance, 'quotation-save', ['customer_id' => ($customer ?? $this->customer)->id, 'payment_terms' => $terms,
-            'valid_until' => today()->addDays(7)->toDateString(), 'lines' => [['product_id' => $this->sauce->id, 'quantity' => $quantity, 'unit_price' => $price ?? ''], ['product_id' => '']]])
+            'valid_until' => now('Africa/Maputo')->addDays(7)->toDateString(), 'lines' => [['product_id' => $this->sauce->id, 'quantity' => $quantity, 'unit_price' => $price ?? ''], ['product_id' => '']]])
             ->assertOk()->json('id'));
     }
 
@@ -139,7 +139,7 @@ class ErpB2bTest extends FoundationTestCase
         $this->issue($special)->assertUnprocessable()->assertJsonValidationErrors('manager_username');
         $this->issue($special, $this->approval('Preço de volume acordado'))->assertOk()->assertJsonPath('special_prices', 1);
         $this->assertDatabaseHas('pos_approvals', ['operation' => 'quotation_price', 'approver_id' => $this->manager->id]);
-        $this->erp($this->finance, 'quotation-save', ['customer_id' => $this->customer->id, 'payment_terms' => 'credit', 'valid_until' => today()->addDay()->toDateString(),
+        $this->erp($this->finance, 'quotation-save', ['customer_id' => $this->customer->id, 'payment_terms' => 'credit', 'valid_until' => now('Africa/Maputo')->addDay()->toDateString(),
             'lines' => [['product_id' => $this->sauce->id, 'quantity' => '1']]])->assertOk();
         $this->issue(Quotation::latest('id')->first())->assertConflict()->assertJsonPath('message', fn (string $m) => str_contains($m, 'não está autorizado'));
     }
@@ -151,7 +151,7 @@ class ErpB2bTest extends FoundationTestCase
         $this->erp($this->finance, 'quotation-reject', ['quotation_id' => $v1->id, 'version' => $v1->fresh()->version, 'note' => 'Caro'])->assertOk();
         $v2 = Quotation::findOrFail($this->erp($this->finance, 'quotation-revise', ['quotation_id' => $v1->id, 'version' => $v1->fresh()->version])->assertOk()->json('id'));
         $this->erp($this->finance, 'quotation-save', ['quotation_id' => $v2->id, 'version' => $v2->version, 'payment_terms' => 'prepaid',
-            'valid_until' => today()->addDays(7)->toDateString(), 'lines' => [['product_id' => $this->sauce->id, 'quantity' => '12']]])->assertOk();
+            'valid_until' => now('Africa/Maputo')->addDays(7)->toDateString(), 'lines' => [['product_id' => $this->sauce->id, 'quantity' => '12']]])->assertOk();
         $this->issue($v2)->assertOk();
 
         // Reviving the rejected v1 would leave two live versions of one quotation, each acceptable once.
@@ -247,7 +247,7 @@ class ErpB2bTest extends FoundationTestCase
         // Delivering on credit turns the commitment into a balance with a due date; exposure is not added twice.
         $this->openCash();
         $result = $this->deliver($first, '30')->assertOk()->json();
-        $this->assertSame(['dispatched', 30000, today()->addDays(30)->toDateString()], [$result['state'], $result['balance_cents'], $result['credit_due_at']]);
+        $this->assertSame(['dispatched', 30000, now('Africa/Maputo')->addDays(30)->toDateString()], [$result['state'], $result['balance_cents'], $result['credit_due_at']]);
         $this->assertSame(95000, app(Credit::class)->exposure($this->customer->fresh()));
 
         // A lower limit applies at the next commitment.
@@ -303,7 +303,7 @@ class ErpB2bTest extends FoundationTestCase
         $this->erp($this->manager, 'customer-credit', ['id' => $this->customer->id, 'version' => $this->customer->fresh()->version, 'enabled' => 1, 'credit_limit' => '1000', 'credit_days' => 30, 'current_password' => $this->password])->assertOk();
         $sale = Sale::findOrFail($this->deliver($this->accepted('20', 'credit'), '20')->assertOk()->assertJsonStructure(['invoice'])->json('id'));
         $credit = Invoice::latest('id')->first();
-        $this->assertSame([20000, 0, 20000, today()->addDays(30)->toDateString()], [$credit->total_cents, $credit->paid_cents, $credit->unpaid(), $credit->due_on->toDateString()]);
+        $this->assertSame([20000, 0, 20000, now('Africa/Maputo')->addDays(30)->toDateString()], [$credit->total_cents, $credit->paid_cents, $credit->unpaid(), $credit->due_on->toDateString()]);
         $this->pos('payment', ['sale_id' => $sale->id, 'version' => $sale->fresh()->version, 'method' => 'cash', 'amount' => '200', 'tendered' => '200'])->assertOk()->assertJsonMissingPath('invoice');
         $this->assertSame(2, Invoice::count());
     }

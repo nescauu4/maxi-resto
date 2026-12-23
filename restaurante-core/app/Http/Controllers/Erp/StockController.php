@@ -9,6 +9,7 @@ use App\Models\StockBalance;
 use App\Models\StockCount;
 use App\Models\StockLocation;
 use App\Models\StockMovement;
+use App\Support\LocalDate;
 use App\Support\Money;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
@@ -42,8 +43,8 @@ final class StockController extends Controller
             ->when($filters['location_id'] ?? null, fn ($q, $id) => $q->where('stock_balances.location_id', $id))
             ->when($filters['product_id'] ?? null, fn ($q, $id) => $q->where('stock_balances.product_id', $id))
             ->when($filters['alert'] ?? null, fn ($q, $alert) => $q->whereHas('lot', fn ($lot) => $alert === 'expired'
-                ? $lot->where('expires_at', '<', today()->toDateString())
-                : $lot->whereBetween('expires_at', [today()->toDateString(), today()->addDays(self::EXPIRY_WARNING_DAYS)->toDateString()])));
+                ? $lot->where('expires_at', '<', LocalDate::today())
+                : $lot->whereBetween('expires_at', [LocalDate::today(), LocalDate::addDays(self::EXPIRY_WARNING_DAYS)])));
         $all = (clone $query)->with('lot')->get();
         $totals = ['value_cents' => 0, 'provisional_rows' => 0, 'expired_rows' => 0];
         foreach ($all as $balance) {

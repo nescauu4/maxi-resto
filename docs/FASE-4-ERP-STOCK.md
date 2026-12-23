@@ -26,7 +26,7 @@ Unidades: quantidades na unidade base (kg, L, un) com até seis casas; «un» ex
 | Desperdício e ajuste (ST-09) | Por lote, com motivo e autorização do gerente. Lotes vencidos só saem por desperdício |
 | Entrada sem compra | Inventário de abertura ou mercadoria encontrada: lote próprio, com custo conhecido ou provisório, autorização do gerente |
 | Contagens (ST-10, ERP-05, TS-41) | Por local (ou um produto). O âmbito fica bloqueado desde o corte; o contador não vê o esperado; o gerente aprova (ajustes com motivo), pede recontagem ou cancela. Uma contagem aprovada não volta a ser aprovada |
-| Validade (ST-07, RN-12) | Lotes a vencer em 7 dias e vencidos assinalados; vencidos bloqueados e fora do stock utilizável |
+| Validade (ST-07, RN-12) | Lotes a vencer em 7 dias e vencidos assinalados; vencidos bloqueados e fora do stock utilizável. O dia é o de Maputo: o lote serve até às 23:59 da data de validade e fica bloqueado às 00:00 |
 | Saída por lotes e faltas (PR-07, TS-38/39) | Motor de saída pronto para o consumo do ERP-C: validade mais próxima primeiro; sem stock suficiente recusa, salvo falta autorizada pelo gerente, que vai para um saldo de exceção sem lote, com custo provisório e caso de regularização. Regularização com stock que entretanto entrou (custo real) ou por ajuste aprovado |
 
 Permissões existentes (AccessSeeder): stock cria compras, recebe, transfere e conta; gerente aprova compras, ajustes, contagens e faltas; cozinha e gerente consultam o stock.
@@ -43,5 +43,7 @@ Navegador: fornecedor, compra com duas linhas, aprovação pelo gerente, confer�
 - Antes de ativar o consumo real: fazer o inventário de abertura (entradas sem compra) e um corte explícito; não lançar consumos retroativos.
 - Sem devoluções a fornecedor, obrigações/pagamentos a fornecedor, custos adicionais de compra, transferências com etapa «em trânsito», quarentena manual, reservas, importação de contagens nem conversões de unidade.
 - O primeiro produto com stock precisa de ser marcado no catálogo antes da primeira compra.
+
+Atualização 23/12/2026: a validade dos lotes contava o dia UTC, por isso entre as 00:00 e as 02:00 de Maputo um lote vencido na véspera ainda saía como bom e ainda era aceite na receção, nas entradas e na produção. Agora saída, bloqueio, filtros, aviso «Vence em N dia(s)» e as três validações usam `App\Support\LocalDate`. Coberto em `ErpStockTest` (agora 9 testes) e `ErpRecipesTest` com o relógio às 23:30 UTC.
 
 Atualização 15/12/2026: o ERP-C (DEC-011) ligou o KDS, o balcão e as entregas ao stock; ver [FASE-4-ERP-C-RECEITAS.md](FASE-4-ERP-C-RECEITAS.md). O primeiro limite acima deixou de se aplicar depois da ativação do stock automático.

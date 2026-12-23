@@ -11,6 +11,7 @@ use App\Models\StockLot;
 use App\Models\StockMovement;
 use App\Models\StockTransfer;
 use App\Models\User;
+use App\Support\LocalDate;
 use App\Support\Money;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Validator;
@@ -95,7 +96,7 @@ final class Stock
             $valid = Validator::make($data, [
                 'origin' => ['required', Rule::in(['opening', 'found'])],
                 'lot_code' => [Rule::requiredIf($product->lot_tracked), 'nullable', 'string', 'max:60'],
-                'expires_at' => [Rule::requiredIf($product->expiry_required), 'nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+                'expires_at' => [Rule::requiredIf($product->expiry_required), 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.LocalDate::today()],
             ], ['expires_at.after_or_equal' => 'Um lote vencido não entra como stock utilizável.'])->validate();
             $cost = $data['unit_cost'] === null ? null : Money::decimal($data['unit_cost'], 'unit_cost', 6, 12);
             $this->approval->consume($actor, $command, 'stock_entry', [

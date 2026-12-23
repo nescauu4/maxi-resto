@@ -74,7 +74,7 @@ class ErpFinanceTest extends FoundationTestCase
     private function expense(string $amount = '500'): FinanceObligation
     {
         return FinanceObligation::findOrFail($this->erp($this->finance, 'expense-save', ['category' => 'maintenance', 'description' => 'Reparação do fogão',
-            'beneficiary' => 'Oficina Ensaio', 'amount' => $amount, 'due_at' => today()->addDays(5)->toDateString()])->assertOk()->json('id'));
+            'beneficiary' => 'Oficina Ensaio', 'amount' => $amount, 'due_at' => now('Africa/Maputo')->addDays(5)->toDateString()])->assertOk()->json('id'));
     }
 
     private function sale(string $quantity): Sale
@@ -99,7 +99,7 @@ class ErpFinanceTest extends FoundationTestCase
         $first = $this->pos('obligation-pay-cash', $cash)->assertOk()->assertJsonPath('balance_cents', 30000)->json();
         $this->assertEquals($first, $this->pos('obligation-pay-cash', $cash)->assertOk()->json());
         $this->pos('obligation-pay-cash', ['id' => $expense->id, 'version' => $expense->fresh()->version, 'amount' => '1200'])->assertConflict();
-        $transfer = ['id' => $expense->id, 'version' => $expense->fresh()->version, 'method' => 'transfer', 'amount' => '300', 'paid_at' => today()->toDateString(),
+        $transfer = ['id' => $expense->id, 'version' => $expense->fresh()->version, 'method' => 'transfer', 'amount' => '300', 'paid_at' => now('Africa/Maputo')->toDateString(),
             'paid_from' => 'Banco · conta corrente', 'external_reference' => 'TRF 001'];
         $this->erp($this->cashier, 'obligation-pay', $transfer)->assertForbidden();
         $this->erp($this->finance, 'obligation-pay', $transfer)->assertOk()->assertJsonPath('balance_cents', 0)->assertJsonPath('state', 'paid');
@@ -150,7 +150,7 @@ class ErpFinanceTest extends FoundationTestCase
         $approved = $purchase('approved');
         $received = $purchase('received');
         $this->erp($this->finance, 'invoice-register', ['purchase_id' => $approved->id, 'document_reference' => 'FT 1'])->assertConflict();
-        $this->erp($this->finance, 'invoice-register', ['purchase_id' => $received->id, 'document_reference' => 'FT 1', 'due_at' => today()->subDay()->toDateString()])
+        $this->erp($this->finance, 'invoice-register', ['purchase_id' => $received->id, 'document_reference' => 'FT 1', 'due_at' => now('Africa/Maputo')->subDay()->toDateString()])
             ->assertOk()->assertJsonPath('amount_cents', 123456);
         $this->erp($this->finance, 'invoice-register', ['purchase_id' => $received->id, 'document_reference' => 'FT 2'])->assertConflict();
         $this->erp($this->finance, 'invoice-register', ['purchase_id' => $purchase('received')->id, 'document_reference' => 'ft1'])->assertUnprocessable()->assertJsonValidationErrors('document_reference');
@@ -166,7 +166,7 @@ class ErpFinanceTest extends FoundationTestCase
     public function test_unallocated_customer_credit_is_refunded_once_with_the_manager(): void
     {
         $customer = $this->erp($this->finance, 'customer', ['code' => 'C1', 'kind' => 'company', 'name' => 'Escola Central'])->assertOk()->json('id');
-        $quotation = $this->erp($this->finance, 'quotation-save', ['customer_id' => $customer, 'payment_terms' => 'prepaid', 'valid_until' => today()->toDateString(),
+        $quotation = $this->erp($this->finance, 'quotation-save', ['customer_id' => $customer, 'payment_terms' => 'prepaid', 'valid_until' => now('Africa/Maputo')->toDateString(),
             'lines' => [['product_id' => $this->product->id, 'quantity' => '10']]])->assertOk()->json('id');
         $this->erp($this->finance, 'quotation-issue', ['quotation_id' => $quotation, 'version' => 1])->assertOk();
         $order = $this->erp($this->finance, 'quotation-accept', ['quotation_id' => $quotation, 'version' => 2])->assertOk()->json('id');
@@ -180,7 +180,7 @@ class ErpFinanceTest extends FoundationTestCase
         $this->pos('customer-credit-refund', $refund)->assertOk()->assertJsonPath('available_cents', 25000);
         $this->assertSame([-15000], CashMovement::where('kind', 'customer_refund')->pluck('amount_cents')->all());
         $this->assertSame([40000, 0, 15000], [CustomerReceipt::findOrFail($receipt)->amount_cents, CustomerReceipt::findOrFail($receipt)->allocated_cents, CustomerReceipt::findOrFail($receipt)->refunded_cents]);
-        $this->assertSame(25000, (new FinanceReport)->summary($this->establishment->id, CarbonImmutable::today(), CarbonImmutable::today())['customer_credit_cents']);
+        $this->assertSame(25000, (new FinanceReport)->summary($this->establishment->id, CarbonImmutable::today('Africa/Maputo'), CarbonImmutable::today('Africa/Maputo'))['customer_credit_cents']);
         $this->signedIn($this->cashier)->withSession(['pos_terminal' => ['id' => $this->pos->id, 'fingerprint' => $this->pos->credential_hash]])
             ->get(route('pos.payouts'))->assertOk()->assertSee('Escola Central')->assertSee('250,00 MZN');
     }
@@ -191,7 +191,7 @@ class ErpFinanceTest extends FoundationTestCase
         $payment = PaymentAttempt::findOrFail($this->pos('payment', ['sale_id' => $sale->id, 'version' => $sale->fresh()->version, 'method' => 'mpesa', 'amount' => '300',
             'account_id' => $this->account->id, 'external_reference' => 'MP 555'])->assertOk()->json('payment_id'));
         $line = fn (string $reference, string $amount) => $this->erp($this->finance, 'reconciliation-record', ['account_id' => $this->account->id,
-            'observed_on' => today()->toDateString(), 'external_reference' => $reference, 'amount' => $amount]);
+            'observed_on' => now('Africa/Maputo')->toDateString(), 'external_reference' => $reference, 'amount' => $amount]);
 
         $line('mp555', '300')->assertOk()->assertJsonPath('status', 'matched')->assertJsonPath('match_id', $payment->id)->assertJsonPath('match_state', 'pending');
         $this->assertSame('pending', $payment->fresh()->state);
@@ -219,7 +219,7 @@ class ErpFinanceTest extends FoundationTestCase
             'quantity' => '1', 'physical_state' => 'not_used'] + $this->approval())->assertOk();
         $this->pos('payment', ['sale_id' => $sale->id, 'version' => $sale->fresh()->version, 'method' => 'cash', 'amount' => '600', 'tendered' => '600'])->assertOk();
         $this->pos('payment', ['sale_id' => $sale->id, 'version' => $sale->fresh()->version, 'method' => 'mpesa', 'amount' => '300', 'account_id' => $this->account->id, 'external_reference' => 'MP 1'])->assertOk();
-        $summary = (new FinanceReport)->summary($this->establishment->id, CarbonImmutable::today(), CarbonImmutable::today());
+        $summary = (new FinanceReport)->summary($this->establishment->id, CarbonImmutable::today('Africa/Maputo'), CarbonImmutable::today('Africa/Maputo'));
         $this->assertSame([100000, 10000, 90000, 60000, 30000, 30000],
             [$summary['sales_cents'], $summary['adjustments_cents'], $summary['net_sales_cents'], $summary['net_received_cents'], $summary['balance_due_cents'], $summary['pending_cents']]);
         $yesterday = (new FinanceReport)->summary($this->establishment->id, CarbonImmutable::yesterday(), CarbonImmutable::yesterday());

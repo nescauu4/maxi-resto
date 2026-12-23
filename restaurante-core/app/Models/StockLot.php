@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\LocalDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -32,7 +34,13 @@ class StockLot extends Model
     /** Expired lots stay blocked for normal use (RN-12). */
     public function expired(): bool
     {
-        return $this->expires_at !== null && $this->expires_at->lt(today());
+        return LocalDate::past($this->expires_at);
+    }
+
+    /** Whole days from the restaurant's today until the expiry date: 0 on the last usable day, negative once expired. */
+    public function daysToExpiry(): ?int
+    {
+        return $this->expires_at === null ? null : (int) CarbonImmutable::parse(LocalDate::today())->diffInDays($this->expires_at->toDateString(), false);
     }
 
     public function label(): string
